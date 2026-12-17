@@ -6,6 +6,8 @@
  *   graph/_rels/course.json.rels         the AI conversations
  *   graph/ai/conversations/<id>.json     the course's AI conversations (Common)
  *   graph/ai/legacy-conversations.json   conversations kept by versions 2.19-2.20, when there were any
+ *   graph/editor/this-graph.json         Settings → This graph (the AI instructions), when set: the
+ *                                        editor's, for testing the course; never part of the course, so never in an .egf
  *
  * `course` is an Edukors Graph course exactly as the .egf schema describes it: the schema never changes, and an
  * exported .egf is that course as it is. Media files of their own (pictures, videos) are not part of this version.
@@ -29,6 +31,19 @@ export const EXTENSION = ".egrx";
 
 const REL_LEGACY = "https://edukors.org/package/relationships/legacy-conversations";
 const LEGACY_PART = "graph/ai/legacy-conversations.json";
+const REL_THIS_GRAPH = "https://edukors.org/package/relationships/graph-editor-settings";
+const THIS_GRAPH_PART = "graph/editor/this-graph.json";
+
+/** Settings → This graph, as the .egrx keeps them. */
+export interface ThisGraphFile {
+  aiInstructions: string;
+}
+
+const thisGraphOf = (raw: unknown): ThisGraphFile | undefined => {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const value = { aiInstructions: typeof r.aiInstructions === "string" ? r.aiInstructions : "" };
+  return value.aiInstructions ? value : undefined;
+};
 
 export interface CourseFile {
   course: Course;
@@ -38,6 +53,8 @@ export interface CourseFile {
   conversations: unknown[];
   /** conversations of versions 2.19-2.20, kept whole (JSON bytes) */
   legacyConversations?: Uint8Array;
+  /** Settings → This graph, when anything is set */
+  thisGraph?: ThisGraphFile;
 }
 
 export class CourseFileError extends Error {}
@@ -70,6 +87,11 @@ export async function encodeEgrx(file: CourseFile, { version = "dev" }: { versio
     parts.push({ name: LEGACY_PART, contentType: "application/json", content: file.legacyConversations });
     relationships.push({ id: "rIdLegacyConversations", type: REL_LEGACY, target: "ai/legacy-conversations.json" });
   }
+  const thisGraph = thisGraphOf(file.thisGraph);
+  if (thisGraph) {
+    parts.push({ name: THIS_GRAPH_PART, contentType: "application/json", content: new TextEncoder().encode(JSON.stringify(thisGraph, null, 2)) });
+    relationships.push({ id: "rIdThisGraph", type: REL_THIS_GRAPH, target: "editor/this-graph.json" });
+  }
   const conversations = conversationsLayer().toPackage(APP, file.conversations ?? []);
   const language = (file.course as any)?.info?.["source-language"];
   return pkg().write({
@@ -99,13 +121,28 @@ export async function decodeEgrx(bytes: Uint8Array): Promise<CourseFile> {
   if (!Number.isInteger(raw.version) || raw.version > VERSION) throw new CourseFileError("This course was saved by a newer version of the editor.");
   if (!isCourse(raw.course)) throw new CourseFileError("The course in this file is damaged.");
   const legacy = doc.relationships(MAIN).find((rel: any) => !rel.external && rel.type === REL_LEGACY && rel.target === LEGACY_PART);
+  const thisGraphRel = doc.relationships(MAIN).find((rel: any) => !rel.external && rel.type === REL_THIS_GRAPH && rel.target === THIS_GRAPH_PART);
+  let thisGraph: ThisGraphFile | undefined;
+  if (thisGraphRel) {
+    try {
+      thisGraph = thisGraphOf(doc.json(thisGraphRel.target));
+    } catch {
+      thisGraph = undefined;
+    }
+  }
   let conversations: unknown[] = [];
   try {
     conversations = conversationsLayer().fromPackage(doc);
   } catch {
     conversations = [];
   }
-  return { course: raw.course, style: styleOf(raw.style), conversations, ...(legacy ? { legacyConversations: doc.bytes(legacy.target) } : {}) };
+  return {
+    course: raw.course,
+    style: styleOf(raw.style),
+    conversations,
+    ...(legacy ? { legacyConversations: doc.bytes(legacy.target) } : {}),
+    ...(thisGraph ? { thisGraph } : {}),
+  };
 }
 
 /** An .egf (or an older .json) course, opened as an import: its text checked, its JSON style kept. */

@@ -20,8 +20,11 @@ import { PreviewTab } from "../preview/PreviewTab";
 import { ProblemsPanel } from "../validate/ProblemsPanel";
 import { LanguagesModal } from "../i18n/LanguagesModal";
 import { ProbeDialog } from "../judge/ProbeDialog";
+import { StateModal } from "../preview/StateModal";
+import { StateIcon } from "../ui/icons";
 import { DialogHost, isDialogOpen } from "../ui/dialogs";
 import { GraphSettings } from "../prefs/GraphSettings";
+import { ThisGraphSettings } from "../prefs/ThisGraphSettings";
 import { duplicateNodes } from "../course/ops";
 import { NODE_TYPES } from "../course/nodeTypes";
 import { deleteSelectedNodes, deleteSelection, onCanvas, pasteClip, selectAllNodes, selectionClip, textSelected } from "../app/clipboard";
@@ -29,6 +32,7 @@ import { insertNode } from "../app/insert";
 import { exportCourse } from "../app/files";
 import { focusedEditor } from "../json/ref";
 import { stopPresenting } from "../app/present";
+import { keyLabel } from "../app/os";
 import { installDocument } from "./document";
 import { configureAssistant } from "./assistant";
 import { commonDocOf, syncTabs, watchChanges } from "./tabs";
@@ -71,21 +75,22 @@ const nodeGroup = slot("div", "toolbar-group document-action graph-node-actions"
 const sidebarSlot = slot("div", "graph-sidebar", (el) => document.querySelector("#sidebar-panel .panel-inner")?.append(el));
 document.getElementById("sidebar-placeholder")?.setAttribute("hidden", "");
 const workspaceSlot = slot("div", "graph-workspace", (el) => document.querySelector("main.workspace")!.append(el));
-const settingsSection = (() => {
+/** A section of Common's Settings, with its button in the side list. */
+function settingsPanel(id: string, icon: string) {
   const nav = document.querySelector(".settings-nav"), body = document.querySelector(".settings-body");
   if (!nav || !body) return null;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "settings-nav-item";
-  button.dataset.section = "graph-preview";
-  button.setAttribute("aria-controls", "graph-preview-panel");
-  button.innerHTML = common.EdukorsIcons.svg("graph-Key");
+  button.dataset.section = id;
+  button.setAttribute("aria-controls", `${id}-panel`);
+  button.innerHTML = common.EdukorsIcons.svg(icon);
   const label = document.createElement("span");
   button.append(label);
   nav.append(button);
   const section = document.createElement("section");
   section.className = "graph-settings-panel";
-  section.id = "graph-preview-panel";
+  section.id = `${id}-panel`;
   section.hidden = true;
   body.append(section);
   button.addEventListener("click", () => {
@@ -98,7 +103,9 @@ const settingsSection = (() => {
     }
   });
   return { label, section };
-})();
+}
+const settingsSection = settingsPanel("graph-preview", "graph-Key");
+const thisGraphSection = settingsPanel("graph-this", "graph-Map");
 
 // ---------- Commands: Common's toolbar and menu, and the keyboard ----------
 export function command(id: string) {
@@ -122,9 +129,13 @@ export function command(id: string) {
     case "fit":
       return store.fit();
     case "layout":
+      if (store.tab !== "canvas") store.setTab("canvas");
       return store.requestLayout();
     case "problems":
+      ui.showProblemsOf(null);
       return ui.toggleBottom("problems");
+    case "state":
+      return ui.modal === "state" ? ui.close() : ui.open("state");
     case "languages":
       return ui.open("languages");
     case "tab-canvas":
@@ -239,10 +250,11 @@ document.addEventListener("paste", (e) => {
 });
 
 // ---------- Interface ----------
-function Tool({ icon, label, keys, pressed, onClick }: { icon: string; label: string; keys?: string; pressed?: boolean; onClick: (button: HTMLButtonElement) => void }) {
+/** `icon`: a name in Common's catalog, or an icon of the editor's own (src/ui/icons.tsx). */
+function Tool({ icon, label, keys, pressed, onClick }: { icon: string | ReactNode; label: string; keys?: string; pressed?: boolean; onClick: (button: HTMLButtonElement) => void }) {
   return (
     <button type="button" className="tool" aria-label={label} aria-pressed={pressed} onMouseDown={(e) => e.preventDefault()} onClick={(e) => onClick(e.currentTarget)}>
-      <span className="graph-contents" dangerouslySetInnerHTML={svg(icon)} />
+      {typeof icon === "string" ? <span className="graph-contents" dangerouslySetInnerHTML={svg(icon)} /> : <span className="graph-contents">{icon}</span>}
       <span className="tooltip" aria-hidden="true">
         {keys ? `${label} (${keys})` : label}
       </span>
@@ -274,6 +286,7 @@ function Toolbar() {
   const tab = useEditor((s) => s.tab);
   const course = useEditor((s) => s.course);
   const bottom = useUi((s) => s.bottom);
+  const modal = useUi((s) => s.modal);
   if (!course) return null;
   return (
     <>
@@ -289,7 +302,10 @@ function Toolbar() {
       {createPortal(
         <>
           <Menu icon="graph-Plus" label={t("insert.button")} items={NODE_TYPES.flatMap((type, i) => [...(i === 4 || i === 7 ? [null] : []), { label: t(`type.${type}`), run: () => command(`insert:${type}`) }])} />
-          <Tool icon="graph-Target" label={t("canvas.fit")} onClick={() => command("fit")} />
+          <Tool icon="graph-Target" label={t("canvas.fit")} keys={keyLabel("⌘0")} onClick={() => command("fit")} />
+          <Tool icon="graph-Layout" label={t("canvas.layout")} keys={keyLabel("⇧⌘L")} onClick={() => command("layout")} />
+          <span className="separator" aria-hidden="true" />
+          <Tool icon={<StateIcon />} label={t("state.title")} pressed={modal === "state"} onClick={() => command("state")} />
           <Tool icon="graph-Warning" label={t("problems.title")} pressed={bottom === "problems"} onClick={() => command("problems")} />
         </>,
         nodeGroup,
@@ -359,6 +375,7 @@ function GraphApp() {
   const modal = useUi((s) => s.modal);
   useEffect(() => {
     if (settingsSection) settingsSection.label.textContent = t("prefs.previewAi");
+    if (thisGraphSection) thisGraphSection.label.textContent = t("graph.this");
     const title = document.getElementById("sidebar-title");
     if (title) title.textContent = t("insp.panel");
   });
@@ -372,8 +389,10 @@ function GraphApp() {
       {docId && createPortal(<Workspace />, workspaceSlot)}
       <Portal to={sidebarSlot}>{docId ? <Inspector /> : null}</Portal>
       {settingsSection && createPortal(<GraphSettings />, settingsSection.section)}
+      {thisGraphSection && createPortal(<ThisGraphSettings />, thisGraphSection.section)}
       {docId && modal === "languages" && <LanguagesModal />}
       {docId && modal === "probe" && <ProbeDialog />}
+      {docId && modal === "state" && <StateModal />}
       {docId && modal === "content" && createPortal(<ContentEditor />, workspaceSlot)}
       <DialogHost />
     </ReactFlowProvider>

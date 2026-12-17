@@ -17,9 +17,12 @@ _rels/.rels                              → graph/course.json (main part), docP
 docProps/core.xml                        title (the course's title in its source language), language
 docProps/app.xml                         app "graph" and the editor's version
 graph/course.json                        the course (below)
-graph/_rels/course.json.rels             → the AI conversations, the legacy conversations
+graph/_rels/course.json.rels             → the AI conversations, the legacy conversations, the editor's settings
 graph/ai/conversations/<id>.json         the course's AI conversations (Common's assistant)
 graph/ai/legacy-conversations.json       conversations kept by versions 2.19–2.20, when there were any
+graph/editor/this-graph.json             Settings → This graph, when set: {"aiInstructions"}, a string. The editor's
+                                         (the assistant's instructions for this graph). Never part of the course: an
+                                         exported .egf does not carry it.
 ```
 
 The main part's content type is `application/vnd.edukors.graph.course+json`; the package's MIME type, for file

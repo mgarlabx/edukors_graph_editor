@@ -1,6 +1,7 @@
 /** Every error and warning, with a click to the node or edge it points at (plan 5.4). */
 import { useState } from "react";
 import { useEditor } from "../store/editor";
+import { useUi } from "../store/ui";
 import { asScriptLines } from "./rules";
 import { issueText, issueWhere } from ".";
 import { t } from "../i18n";
@@ -10,8 +11,12 @@ export function ProblemsPanel() {
   const reveal = useEditor((s) => s.reveal);
   const select = useEditor((s) => s.select);
   const [filter, setFilter] = useState<"all" | "error" | "warning">("all");
+  // One node's problems alone, when its badge on the map was clicked.
+  const only = useUi((s) => s.problemsNode);
   if (!diagnostics) return null;
-  const list = diagnostics.issues.filter((i) => filter === "all" || i.level === filter);
+  const mine = only ? diagnostics.issues.filter((i) => i.node === only) : diagnostics.issues;
+  const counts = only ? { error: mine.filter((i) => i.level === "error").length, warning: mine.filter((i) => i.level === "warning").length } : { error: diagnostics.errors, warning: diagnostics.warnings };
+  const list = mine.filter((i) => filter === "all" || i.level === filter);
   return (
     <div className="bottom-panel">
       <div className="bottom-bar">
@@ -19,10 +24,18 @@ export function ProblemsPanel() {
           {(["all", "error", "warning"] as const).map((f) => (
             <button key={f} className={filter === f ? "is-on" : ""} onClick={() => setFilter(f)}>
               {t(`problems.${f}`)}
-              {f === "error" ? ` (${diagnostics.errors})` : f === "warning" ? ` (${diagnostics.warnings})` : ""}
+              {f === "error" ? ` (${counts.error})` : f === "warning" ? ` (${counts.warning})` : ""}
             </button>
           ))}
         </div>
+        {only && (
+          <span className="pill problems-only">
+            {t("problems.onlyNode", { node: only })}
+            <button className="link" title={t("problems.showAll")} aria-label={t("problems.showAll")} onClick={() => useUi.getState().showProblemsOf(null)}>
+              ×
+            </button>
+          </span>
+        )}
         <span className="spacer" />
         <button className="link small" onClick={() => navigator.clipboard?.writeText(asScriptLines(diagnostics.issues).join("\n"))} title={t("problems.copyHint")}>
           {t("problems.copy")}

@@ -13,6 +13,7 @@
  */
 import { create } from "zustand";
 import { isDirty, useEditor, type DocSlice } from "./editor";
+import { extrasDirty } from "./extras";
 import { useUi } from "./ui";
 import { forgetSession, switchSession } from "../preview/session";
 import type { Course } from "../schema/types";
@@ -161,7 +162,7 @@ export function dirtyDocs(): string[] {
   const active = useEditor.getState().docId;
   const dirty = useDocs.getState().order.filter((id) => {
     const doc = docState(id);
-    return !!doc && isDirty(doc);
+    return !!doc && (isDirty(doc) || extrasDirty(id));
   });
   return dirty.sort((a, b) => Number(b === active) - Number(a === active));
 }

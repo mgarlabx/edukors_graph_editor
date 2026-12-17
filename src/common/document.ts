@@ -5,7 +5,7 @@ import { decodeEgrx, encodeEgrx, importEgf, CourseFileError, type CourseFile } f
 import { docState, flushPending, openDoc, patchDoc } from "../store/docs";
 import { useEditor } from "../store/editor";
 import { positionsOf } from "../store/layout";
-import { extrasOf, setExtras } from "../store/extras";
+import { extrasOf, setExtras, type CourseExtras } from "../store/extras";
 import { graphIdOf, link, paused, type CommonDoc } from "./tabs";
 import { native } from "../app/platform";
 import { legacyConversationsOf } from "./legacy-conversations";
@@ -27,11 +27,11 @@ async function toBytes(doc: CommonDoc) {
   const extras = extrasOf(id);
   const course = state.course;
   const bytes = await encodeEgrx(
-    { course, style: state.style, conversations: common.EdukorsAiAssistant.conversationsOf(doc), legacyConversations: extras.legacyConversations },
+    { course, style: state.style, conversations: common.EdukorsAiAssistant.conversationsOf(doc), legacyConversations: extras.legacyConversations, thisGraph: extras.thisGraph },
     { version: typeof __PACKAGE_VERSION__ === "string" ? `v.${__PACKAGE_VERSION__}` : "dev" },
   );
   // What was written, not what the course may become while the file is being written.
-  return { bytes, committed: { id, course } };
+  return { bytes, committed: { id, course, thisGraph: extras.thisGraph } };
 }
 
 async function fromBytes(bytes: Uint8Array): Promise<Content> {
@@ -63,7 +63,8 @@ function adopt(doc: CommonDoc, content: Content) {
     // An import is a course not saved yet: closing it asks, and Save asks where to save the .egrx.
     const id = openDoc(content.course, { path: content.imported ? null : (doc.path ?? null), style: content.style, saved: !content.imported });
     link(doc.id, id);
-    setExtras(id, { legacyConversations: content.legacyConversations });
+    // Settings → This graph, as the file kept them: what is saved, so far.
+    setExtras(id, { legacyConversations: content.legacyConversations, thisGraph: content.thisGraph, thisGraphSaved: content.thisGraph });
     // An .egf of 2.19-2.20 brings the conversations that version kept about it, whole, into its .egrx.
     if (content.imported && doc.origin)
       void native
@@ -85,9 +86,10 @@ export function installDocument() {
   common.EdukorsAppDocument = Object.freeze({ toBytes, fromBytes, importFile, adopt, selectAll: () => document.dispatchEvent(new CustomEvent("graph:command", { detail: "select-all" })) });
   // Saved: the course as written becomes its saved state, and the tab is that file from now on.
   document.addEventListener("edukors:document-saved", ((event: CustomEvent) => {
-    const { doc, committed } = event.detail as { doc: CommonDoc; committed?: { id: string; course: Course } };
+    const { doc, committed } = event.detail as { doc: CommonDoc; committed?: { id: string; course: Course; thisGraph?: CourseExtras["thisGraph"] } };
     const id = graphIdOf(doc.id);
     if (!id) return;
+    if (committed?.id === id) setExtras(id, { thisGraphSaved: committed.thisGraph });
     patchDoc(id, { path: doc.path ?? null, ...(committed?.id === id ? { savedCourse: committed.course } : {}) });
   }) as EventListener);
 }

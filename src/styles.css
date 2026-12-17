@@ -755,6 +755,12 @@ kbd {
   font-size: 11px;
   font-weight: 700;
   color: #fff;
+  cursor: pointer;
+}
+
+.node-badge:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 30%, transparent);
 }
 
 .node-badge-error {
@@ -2396,4 +2402,91 @@ body.is-resizing {
 .prefs-card > .row:last-child,
 .prefs-card > p:last-child {
   margin-bottom: 14px;
+}
+
+/* ------------------------------------------------------- student's state -- */
+
+.state-tree-actions {
+  gap: 14px;
+  margin: 4px 0 8px;
+}
+
+.json-tree {
+  max-height: 60vh;
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.json-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.json-line.is-toggle {
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.json-line.is-toggle:hover {
+  background: var(--accent-soft);
+}
+
+.json-chevron {
+  display: inline-block;
+  width: 14px;
+  color: var(--muted);
+}
+
+.json-children {
+  padding-left: 16px;
+  border-left: 1px dashed var(--border);
+  margin-left: 5px;
+}
+
+.json-key {
+  color: var(--accent);
+}
+
+.json-string {
+  color: var(--ok);
+}
+
+.json-number,
+.json-bool {
+  color: var(--warning);
+}
+
+.json-null,
+.json-summary {
+  color: var(--muted);
+}
+
+.state-text {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  min-height: 50vh;
+}
+
+.state-note {
+  align-self: center;
+}
+
+.problems-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+}
+
+.problems-only .link {
+  font-size: 14px;
+  line-height: 1;
 }

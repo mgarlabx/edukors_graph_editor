@@ -7,7 +7,7 @@
 //     doc.modified follows whether the course differs from what was last saved (edukors:document-modified).
 import { activateDoc, docState, dropDoc, useDocs } from "../store/docs";
 import { isDirty, useEditor } from "../store/editor";
-import { forgetExtras, useMedia } from "../store/extras";
+import { extrasDirty, extrasOf, forgetExtras, useMedia } from "../store/extras";
 import { createCourse } from "../app/files";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -95,11 +95,14 @@ export function watchChanges() {
     for (const graphId of useDocs.getState().order) {
       const doc = docState(graphId);
       if (!doc) continue;
-      now.set(graphId, doc.course);
+      // The course and its Settings → This graph, both saved in its .egrx.
+      const thisGraph = extrasOf(graphId).thisGraph;
+      now.set(graphId, [doc.course, thisGraph]);
       const tab = commonDocOf(graphId);
       if (!tab) continue;
-      if (last.has(graphId) && last.get(graphId) !== doc.course) document.dispatchEvent(new CustomEvent("edukors:document-changed", { detail: { id: tab.id } }));
-      const modified = isDirty(doc);
+      const before = last.get(graphId) as [unknown, unknown] | undefined;
+      if (before && (before[0] !== doc.course || before[1] !== thisGraph)) document.dispatchEvent(new CustomEvent("edukors:document-changed", { detail: { id: tab.id } }));
+      const modified = isDirty(doc) || extrasDirty(graphId);
       if (!!tab.modified !== modified) {
         tab.modified = modified;
         document.dispatchEvent(new CustomEvent("edukors:document-modified", { detail: { id: tab.id } }));

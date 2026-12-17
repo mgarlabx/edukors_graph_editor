@@ -121,6 +121,24 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
+  // The edited course into the running player, the student kept where they are: on request, and when the course
+  // is saved.
+  const applyEdits = () => {
+    const now = useEditor.getState().course;
+    if (!now || now === courseRef.current) return;
+    const state = currentState(usePreview.getState());
+    usePreview.setState((s) => ({ seed: state, reload: s.reload + 1 }));
+    setFrozen(now);
+  };
+  const applyRef = useRef(applyEdits);
+  applyRef.current = applyEdits;
+  useEffect(() => {
+    // After the save has been taken in (Common's own listener marks the course saved), for the course on screen.
+    const onSaved = () => setTimeout(() => applyRef.current(), 0);
+    document.addEventListener("edukors:document-saved", onSaved);
+    return () => document.removeEventListener("edukors:document-saved", onSaved);
+  }, []);
+
   // The theme reaches the running player as a message, so changing it keeps the student where they are.
   const theme = useTheme();
   useEffect(() => {
@@ -149,11 +167,7 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
           {changed && (
             <button
               className="btn btn-small btn-primary"
-              onClick={() => {
-                const state = currentState(usePreview.getState());
-                usePreview.setState((s) => ({ seed: state, reload: s.reload + 1 }));
-                setFrozen(course);
-              }}
+              onClick={applyEdits}
               title={t("preview.reloadHint")}
             >
               ⟳ {t("preview.reload")}

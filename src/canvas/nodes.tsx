@@ -3,6 +3,7 @@
  * noul -- which the student only passes through while the AI decides -- are
  * diamonds (plan 5.1).
  */
+import { useUi } from "../store/ui";
 import { memo, useRef } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
 import type { CourseNode } from "../schema/types";
@@ -21,10 +22,25 @@ export interface CourseNodeData extends Record<string, unknown> {
 
 export type FlowNode = Node<CourseNodeData, "card" | "diamond">;
 
-const Badge = ({ issues }: { issues: Issue[] }) => {
+/** A click on it opens the problems panel on this node's problems alone. */
+const Badge = ({ issues, node }: { issues: Issue[]; node: string }) => {
   if (!issues.length) return null;
   const errors = issues.filter((i) => i.level === "error").length;
-  return <span className={`node-badge ${errors ? "node-badge-error" : "node-badge-warning"}`}>{errors ? `✖ ${errors}` : `⚠ ${issues.length}`}</span>;
+  return (
+    <span
+      role="button"
+      tabIndex={-1}
+      title={t("problems.ofNode", { node })}
+      className={`node-badge nodrag ${errors ? "node-badge-error" : "node-badge-warning"}`}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        useUi.getState().showProblemsOf(node);
+      }}
+    >
+      {errors ? `✖ ${errors}` : `⚠ ${issues.length}`}
+    </span>
+  );
 };
 
 /**
@@ -68,7 +84,7 @@ export const CardNode = memo(({ data, selected }: NodeProps<FlowNode>) => {
         )}
       </div>
       <div className={`card-title ${title ? "" : "is-empty"}`}>{title || t("canvas.untitled")}</div>
-      <Badge issues={issues} />
+      <Badge issues={issues} node={node.id} />
       {tip.bubble}
       <Handle type="source" position={Position.Bottom} className="handle" />
     </div>
@@ -93,7 +109,7 @@ export const DiamondNode = memo(({ data, selected }: NodeProps<FlowNode>) => {
       <div className={`diamond-title ${title ? "" : "is-empty"}`} title={t(`type.${node.type}`)}>
         {title || t("canvas.untitled")}
       </div>
-      <Badge issues={issues} />
+      <Badge issues={issues} node={node.id} />
       {tip.bubble}
       <Handle type="source" position={Position.Bottom} className="handle" />
     </div>

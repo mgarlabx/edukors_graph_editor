@@ -16,6 +16,7 @@ import { docLabel } from "../app/files";
 import { baseName } from "../app/os";
 import { localize } from "../course/localize";
 import { editorState } from "./editorTools";
+import { thisGraphOf } from "../store/thisGraph";
 
 export interface MessageContext {
   /** the block that goes in front of the message */
@@ -91,6 +92,11 @@ export function messageContext(withSelection: boolean, mode: "ask" | "auto" | "p
     }
     const open = openTextLine();
     if (open) lines.push(open);
+    const graph = thisGraphOf(s.docId).aiInstructions.trim();
+    if (graph)
+      lines.push(
+        `The author's AI instructions for this graph (Settings ▸ This graph). Follow them for this course, unless they conflict with the rules of your instructions or with what the person asks in the conversation:\n<graph-instructions>\n${graph.slice(0, 20_000)}\n</graph-instructions>`,
+      );
   }
   lines.push(`Mode: ${MODE[mode]}.`);
   return { block: `<editor-context>\n${lines.join("\n")}\n</editor-context>`, docId: s.docId };

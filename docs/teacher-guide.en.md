@@ -260,7 +260,7 @@ On Windows and Linux, ⌘ and ⌃ stand for Ctrl, ⌥ for Alt and ⇧ for Shift.
 | ⌘X / ⌘C / ⌘V | Cut, copy and paste steps (from one course tab to another too) |
 | ⌘A | Select all steps |
 | ⌘0 | Fit the graph |
-| ⇧⌘L | Auto layout |
+| ⇧⌘L | Arrange the graph |
 | ⇧⌘M | Open / close the problems panel |
 | ⌘M / ⌘E / ⌘P | Map / EGF / Preview view |
 | ⇧⌘P | Preview with map view |

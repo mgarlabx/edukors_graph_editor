@@ -401,3 +401,12 @@ export const WrapIcon = (p: P) => (
     <path d="m15 16-2 2 2 2" />
   </Svg>
 );
+
+/** The student's state: a stack of records. */
+export const StateIcon = (p: P) => (
+  <Svg {...p}>
+    <ellipse cx="12" cy="5.5" rx="7.5" ry="2.75" />
+    <path d="M4.5 5.5v13c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75v-13" />
+    <path d="M4.5 12c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75" />
+  </Svg>
+);

@@ -31,6 +31,7 @@ import { edgeTypes, type FlowEdge } from "./edges";
 import { nodeTypes, type CourseNodeData, type SectionData } from "./nodes";
 import { autoLayout, DIAMOND_LABEL, sizeOf } from "./elk";
 import { canvasView } from "./view";
+import { arrange, type AlignOp, type Box } from "./align";
 import { isJudge, TYPE_STYLE } from "../course/nodeTypes";
 import { summarize } from "../course/condition";
 import { localize } from "../course/localize";
@@ -284,6 +285,53 @@ export function Canvas() {
     if (item.type !== "section") useUi.setState({ inspector: true });
   }, []);
 
+  // A right click on two or more nodes picked: align them, or spread them out evenly. One step to undo.
+  const openArrangeMenu = useCallback(
+    (event: React.MouseEvent, ids: string[]) => {
+      const picked = ids.filter((id) => !id.startsWith("section-"));
+      if (picked.length < 2) return;
+      event.preventDefault();
+      const boxes: Box[] = [];
+      for (const id of picked) {
+        const n = rf.getNode(id) as Node<CourseNodeData> | undefined;
+        if (!n) continue;
+        const size = n.measured?.width ? { width: n.measured.width, height: n.measured.height ?? 0 } : sizeOf(n.data.node.type);
+        boxes.push({ id, x: n.position.x, y: n.position.y, ...size });
+      }
+      const run = (op: AlignOp) => () => {
+        const moves = arrange(boxes, op);
+        if (Object.keys(moves).length) useEditor.getState().setPositions(moves, true);
+      };
+      const item = (op: AlignOp, disabled = false) => ({ label: t(`align.${op}`), action: run(op), disabled });
+      (globalThis as unknown as { EdukorsContextMenu: { open(o: unknown): void } }).EdukorsContextMenu.open({
+        x: event.clientX,
+        y: event.clientY,
+        label: t("align.menu"),
+        items: [
+          item("top"),
+          item("middle"),
+          item("bottom"),
+          { separator: true },
+          item("left"),
+          item("center"),
+          item("right"),
+          { separator: true },
+          item("distribute-h", boxes.length < 3),
+          item("distribute-v", boxes.length < 3),
+        ],
+      });
+    },
+    [rf],
+  );
+  const onSelectionContextMenu = useCallback((event: React.MouseEvent, picked: Node[]) => openArrangeMenu(event, picked.map((n) => n.id)), [openArrangeMenu]);
+  const onNodeContextMenu = useCallback(
+    (event: React.MouseEvent, node: Node) => {
+      const { nodes } = useEditor.getState().selection;
+      if (nodes.length > 1 && nodes.includes(node.id)) openArrangeMenu(event, nodes);
+    },
+    [openArrangeMenu],
+  );
+
   const onPaneClick = useCallback(() => useEditor.getState().select({ nodes: [], edge: null }), []);
 
   const onDrop = useCallback(
@@ -402,6 +450,8 @@ export function Canvas() {
         onNodeClick={openInspector}
         onEdgeClick={openInspector}
         onPaneClick={onPaneClick}
+        onSelectionContextMenu={onSelectionContextMenu}
+        onNodeContextMenu={onNodeContextMenu}
         onMoveEnd={onMoveEnd}
         defaultViewport={savedViewport}
         deleteKeyCode={null}

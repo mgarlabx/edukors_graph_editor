@@ -10,6 +10,7 @@
  */
 import { useEditor, isDirty, courseLangs } from "../store/editor";
 import { positionsOf } from "../store/layout";
+import { extrasDirty } from "../store/extras";
 import { activateDoc, docState, openDoc, useDocs } from "../store/docs";
 import { docLabel } from "../app/files";
 import { baseName } from "../app/os";
@@ -54,7 +55,7 @@ const describe = (id: string) => {
   return {
     title: doc.course ? localize(doc.course.info?.title, doc.course.info?.["source-language"] ?? "en") : "",
     file: doc.path,
-    unsavedChanges: isDirty(doc),
+    unsavedChanges: isDirty(doc) || extrasDirty(id),
     languages: courseLangs(doc.course),
     nodes: doc.course?.nodes?.length ?? 0,
     edges: doc.course?.edges?.length ?? 0,

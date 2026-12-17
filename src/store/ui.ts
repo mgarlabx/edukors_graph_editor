@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type ModalId = "prefs" | "languages" | "probe" | "help" | "about" | "content" | "update" | null;
+export type ModalId = "prefs" | "languages" | "probe" | "help" | "about" | "content" | "update" | "state" | null;
 export type HelpTab = "quick" | "full" | "terms";
 export type BottomPanel = "problems" | null;
 /** The inspector's tabs, the same for the course, a node and an edge: its data, what its type specifies, its extras. */
@@ -27,6 +27,10 @@ interface UiState {
   /** the tab Help opens on */
   helpTab: HelpTab;
   bottom: BottomPanel;
+  /** the node whose problems alone the problems panel shows (its badge was clicked); null: all of them */
+  problemsNode: string | null;
+  /** Opens the problems panel on one node's problems; null shows them all again. */
+  showProblemsOf(node: string | null): void;
   /** the AI agent, at the right end of the window, beside whatever else is open */
   agent: boolean;
   /** the inspector, at the right of the stage; hidden, the stage takes its width */
@@ -61,6 +65,8 @@ export const useUi = create<UiState>()((set) => ({
   content: null,
   helpTab: "quick",
   bottom: null,
+  problemsNode: null,
+  showProblemsOf: (node) => set(node ? { problemsNode: node, bottom: "problems" } : { problemsNode: null }),
   agent: false,
   inspector: false,
   // The preview's panel (calls, state, path, console) starts closed; its button in the preview bar opens it.

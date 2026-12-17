@@ -260,7 +260,7 @@ No Windows e no Linux, ⌘ e ⌃ correspondem a Ctrl, ⌥ a Alt e ⇧ a Shift.
 | ⌘X / ⌘C / ⌘V         | Recortar, copiar e colar passos (de uma aba de curso para outra também) |
 | ⌘A                     | Selecionar todos os passos                            |
 | ⌘0                     | Enquadrar o grafo                                              |
-| ⇧⌘L                   | Organizar automaticamente                                      |
+| ⇧⌘L                   | Organizar o grafo                                              |
 | ⇧⌘M                   | Abrir / fechar o painel de problemas                           |
 | ⌘M / ⌘E / ⌘P         | Vista Mapa / EGF / Preview                                     |
 | ⇧⌘P                   | Vista Preview com mapa                                         |
