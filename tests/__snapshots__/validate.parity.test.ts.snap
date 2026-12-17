@@ -28,9 +28,17 @@ exports[`validator parity with the player's validate.php > world-cats-1-mini: ch
   "WARNING node n1: the state field 'a' reads 'c1.track', a mark already given: the AI would anchor on it instead of judging for itself -- give the judgement the work and the task, not an earlier verdict",
   "WARNING graph: several nodes end the course: sm5, n1 — branches should reunite unless every one of these is a real ending",
   "WARNING edge sm1 -> c1: 'c1.track' is produced by c1, which is not on any path to sm1; this condition can never hold",
-  "WARNING node n1: stores data no edge and no prompt ever reads — branch on it or use it in a prompt",
+  "WARNING node n1: stores data no edge, no prompt and no text ever reads — branch on it, or use it in a prompt or a text",
 ]
 `;
+
+exports[`validator parity with the player's validate.php > world-cats-1-mini: context edge and no fallback 1`] = `
+[
+  "ERROR   node sm1: this node tests the context but has no unconditional edge for a student whose player provides none — add an unconditional fallback edge last",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-1-mini: context edge before the fallback 1`] = `[]`;
 
 exports[`validator parity with the player's validate.php > world-cats-1-mini: duplicate id 1`] = `
 [
@@ -134,6 +142,24 @@ exports[`validator parity with the player's validate.php > world-cats-1-mini: so
 ]
 `;
 
+exports[`validator parity with the player's validate.php > world-cats-1-mini: storage in displayed text 1`] = `
+[
+  "ERROR   node sm1.content.item: {{STORAGE: f9.nothing}} reads a key no node produces",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-1-mini: storage in static-html, scripts left out 1`] = `
+[
+  "ERROR   node sh1.content.item: {{STORAGE: q9.none}} reads a key no node produces",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-1-mini: storage only in code and in plain text 1`] = `
+[
+  "WARNING node sm1.title: plain text is shown as written, so the {{STORAGE: key}} in it is never resolved — move it into a markdown field",
+]
+`;
+
 exports[`validator parity with the player's validate.php > world-cats-1-mini: system prompt without language 1`] = `
 [
   "WARNING info.system-prompt: does not mention the student's language; add 'Answer in the student's language.'",
@@ -172,7 +198,7 @@ exports[`validator parity with the player's validate.php > world-cats-1-mini: wr
   "ERROR   node sh1.content: missing required field 'items'",
   "ERROR   node sh1.content: unknown field 'item' (the format allows no extra fields)",
   "ERROR   node sh1.content.items: a quiz needs at least one question",
-  "WARNING node sh1: stores data no edge and no prompt ever reads — branch on it or use it in a prompt",
+  "WARNING node sh1: stores data no edge, no prompt and no text ever reads — branch on it, or use it in a prompt or a text",
 ]
 `;
 
@@ -218,7 +244,21 @@ exports[`validator parity with the player's validate.php > world-cats-2-short: c
   "WARNING node n1: the state field 'a' reads 'c1.track', a mark already given: the AI would anchor on it instead of judging for itself -- give the judgement the work and the task, not an earlier verdict",
   "WARNING graph: several nodes end the course: sm5, n1 — branches should reunite unless every one of these is a real ending",
   "WARNING edge sm1 -> c1: 'c1.track' is produced by c1, which is not on any path to sm1; this condition can never hold",
-  "WARNING node n1: stores data no edge and no prompt ever reads — branch on it or use it in a prompt",
+  "WARNING node n1: stores data no edge, no prompt and no text ever reads — branch on it, or use it in a prompt or a text",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-2-short: context edge and no fallback 1`] = `
+[
+  "ERROR   node sm1: this node tests the context but has no unconditional edge for a student whose player provides none — add an unconditional fallback edge last",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-2-short: context edge before the fallback 1`] = `[]`;
+
+exports[`validator parity with the player's validate.php > world-cats-2-short: context key not well formed 1`] = `
+[
+  "ERROR   edge q1 -> f1.when: invalid key 'ctx.Name' (expected '<node-id>.<name>' or 'ctx.<name>', e.g. 'q1.percent')",
 ]
 `;
 
@@ -410,6 +450,30 @@ exports[`validator parity with the player's validate.php > world-cats-2-short: s
 ]
 `;
 
+exports[`validator parity with the player's validate.php > world-cats-2-short: storage in displayed text 1`] = `
+[
+  "ERROR   node sm1.content.item: {{STORAGE: f9.nothing}} reads a key no node produces",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-2-short: storage in static-html, scripts left out 1`] = `
+[
+  "ERROR   node sh1.content.item: {{STORAGE: q9.none}} reads a key no node produces",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-2-short: storage of its own key in a quiz feedback 1`] = `
+[
+  "WARNING node q1.content.items[0].feedback: {{STORAGE: q1.score}} shows a key of this very node, which is saved only when the student moves on: the text shows an empty value, or the one of an earlier visit — show it in a later node",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-2-short: storage only in code and in plain text 1`] = `
+[
+  "WARNING node sm1.title: plain text is shown as written, so the {{STORAGE: key}} in it is never resolved — move it into a markdown field",
+]
+`;
+
 exports[`validator parity with the player's validate.php > world-cats-2-short: system prompt without language 1`] = `
 [
   "WARNING info.system-prompt: does not mention the student's language; add 'Answer in the student's language.'",
@@ -453,7 +517,7 @@ exports[`validator parity with the player's validate.php > world-cats-2-short: u
 exports[`validator parity with the player's validate.php > world-cats-2-short: unknown storage key 1`] = `
 [
   "ERROR   node dm1 prompt: {{STORAGE: f9.nothing}} reads a key no node produces",
-  "ERROR   node dm1 prompt: {{STORAGE: bad key}} is not a valid key ('<node-id>.<name>')",
+  "ERROR   node dm1 prompt: {{STORAGE: bad key}} is not a valid key ('<node-id>.<name>' or 'ctx.<name>')",
 ]
 `;
 
@@ -470,7 +534,7 @@ exports[`validator parity with the player's validate.php > world-cats-2-short: w
   "ERROR   node sh1.content: missing required field 'items'",
   "ERROR   node sh1.content: unknown field 'item' (the format allows no extra fields)",
   "ERROR   node sh1.content.items: a quiz needs at least one question",
-  "WARNING node sh1: stores data no edge and no prompt ever reads — branch on it or use it in a prompt",
+  "WARNING node sh1: stores data no edge, no prompt and no text ever reads — branch on it, or use it in a prompt or a text",
 ]
 `;
 
@@ -531,7 +595,30 @@ exports[`validator parity with the player's validate.php > world-cats-3-full: ch
   "WARNING node n1: the state field 'a' reads 'c1.track', a mark already given: the AI would anchor on it instead of judging for itself -- give the judgement the work and the task, not an earlier verdict",
   "WARNING graph: several nodes end the course: sm5, n1 — branches should reunite unless every one of these is a real ending",
   "WARNING edge sm1 -> c1: 'c1.track' is produced by c1, which is not on any path to sm1; this condition can never hold",
-  "WARNING node n1: stores data no edge and no prompt ever reads — branch on it or use it in a prompt",
+  "WARNING node n1: stores data no edge, no prompt and no text ever reads — branch on it, or use it in a prompt or a text",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-3-full: context edge and no fallback 1`] = `
+[
+  "ERROR   node sm1: this node tests the context but has no unconditional edge for a student whose player provides none — add an unconditional fallback edge last",
+  "WARNING node sm1: content is very short (32 words) for a teaching node",
+  "WARNING node sm5: content is very short (29 words) for a teaching node",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-3-full: context edge before the fallback 1`] = `
+[
+  "WARNING node sm1: content is very short (32 words) for a teaching node",
+  "WARNING node sm5: content is very short (29 words) for a teaching node",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-3-full: context key not well formed 1`] = `
+[
+  "ERROR   edge f1 -> sh1.when: invalid key 'ctx.Name' (expected '<node-id>.<name>' or 'ctx.<name>', e.g. 'q1.percent')",
+  "WARNING node sm1: content is very short (32 words) for a teaching node",
+  "WARNING node sm5: content is very short (29 words) for a teaching node",
 ]
 `;
 
@@ -791,6 +878,40 @@ exports[`validator parity with the player's validate.php > world-cats-3-full: st
 ]
 `;
 
+exports[`validator parity with the player's validate.php > world-cats-3-full: storage in displayed text 1`] = `
+[
+  "ERROR   node sm1.content.item: {{STORAGE: f9.nothing}} reads a key no node produces",
+  "WARNING node sm1: content is very short (32 words) for a teaching node",
+  "WARNING node sm5: content is very short (29 words) for a teaching node",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-3-full: storage in static-html, scripts left out 1`] = `
+[
+  "ERROR   node sh1.content.item: {{STORAGE: q9.none}} reads a key no node produces",
+  "WARNING node sm1: content is very short (32 words) for a teaching node",
+  "WARNING node sm5: content is very short (29 words) for a teaching node",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-3-full: storage of its own key in a quiz feedback 1`] = `
+[
+  "WARNING node sm1: content is very short (32 words) for a teaching node",
+  "WARNING node sm5: content is very short (29 words) for a teaching node",
+  "WARNING node q1.content.items[0].feedback: {{STORAGE: q1.score}} shows a key of this very node, which is saved only when the student moves on: the text shows an empty value, or the one of an earlier visit — show it in a later node",
+  "WARNING translations: 1 text(s) have no 'pt' version (node q1.content.items[0].feedback)",
+  "WARNING translations: 1 text(s) have no 'zh' version (node q1.content.items[0].feedback)",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-3-full: storage only in code and in plain text 1`] = `
+[
+  "WARNING node sm1: content is very short (32 words) for a teaching node",
+  "WARNING node sm5: content is very short (29 words) for a teaching node",
+  "WARNING node sm1.title: plain text is shown as written, so the {{STORAGE: key}} in it is never resolved — move it into a markdown field",
+]
+`;
+
 exports[`validator parity with the player's validate.php > world-cats-3-full: system prompt without language 1`] = `
 [
   "WARNING info.system-prompt: does not mention the student's language; add 'Answer in the student's language.'",
@@ -846,7 +967,7 @@ exports[`validator parity with the player's validate.php > world-cats-3-full: un
 exports[`validator parity with the player's validate.php > world-cats-3-full: unknown storage key 1`] = `
 [
   "ERROR   node dm1 prompt: {{STORAGE: f9.nothing}} reads a key no node produces",
-  "ERROR   node dm1 prompt: {{STORAGE: bad key}} is not a valid key ('<node-id>.<name>')",
+  "ERROR   node dm1 prompt: {{STORAGE: bad key}} is not a valid key ('<node-id>.<name>' or 'ctx.<name>')",
   "WARNING node sm1: content is very short (32 words) for a teaching node",
   "WARNING node sm5: content is very short (29 words) for a teaching node",
 ]

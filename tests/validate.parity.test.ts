@@ -202,6 +202,46 @@ const MUTATIONS: Mutation[] = [
     c.edges.push({ from: "c1", to: "n1", when: { key: "c1.track", operator: "eq", value: "x" } });
     return true;
   }],
+  ["context edge before the fallback", (c) => {
+    const i = c.edges.findIndex((e: C) => !e.when);
+    c.edges.splice(i, 0, { ...c.edges[i], when: { key: "ctx.prev.level", operator: "gte", value: 2 } });
+    return true;
+  }],
+  ["context edge and no fallback", (c) => {
+    const e = c.edges.find((x: C) => !x.when && c.edges.filter((y: C) => y.from === x.from).length === 1);
+    if (!e) return false;
+    e.when = { or: [{ key: "ctx.level", operator: "eq", value: 2 }, { key: "ctx.city", operator: "eq", value: "x" }] };
+    return true;
+  }],
+  ["context key not well formed", (c) => {
+    const e = c.edges.find((x: C) => x.when?.key);
+    if (!e) return false;
+    e.when.key = "ctx.Name";
+    return true;
+  }],
+  ["storage in displayed text", (c) => {
+    const sm = node(c, "static-md");
+    sm.content.item[0].text += " {{STORAGE: ctx.name}} {{STORAGE: f9.nothing}}";
+    return true;
+  }],
+  ["storage only in code and in plain text", (c) => {
+    const sm = node(c, "static-md");
+    sm.content.item[0].text += " `{{STORAGE: f9.nothing}}`\n\n```\n{{STORAGE: bad key}}\n```\n\n<code>{{STORAGE: x}}</code>";
+    c.nodes[0].title[0].text += " {{STORAGE: ctx.name}}";
+    return true;
+  }],
+  ["storage of its own key in a quiz feedback", (c) => {
+    const q = node(c, "quiz");
+    if (!q) return false;
+    q.content.items[0].feedback = [{ lang: c.info["source-language"], text: `You scored {{STORAGE: ${q.id}.score}}` }];
+    return true;
+  }],
+  ["storage in static-html, scripts left out", (c) => {
+    const sh = node(c, "static-html");
+    if (!sh) return false;
+    sh.content.item[0].text += '<script>var a = "{{STORAGE: bad key}}";</script><p>{{STORAGE: q9.none}}</p>';
+    return true;
+  }],
   ["system prompt without language", (c) => {
     c.info["system-prompt"] = "Be kind.";
     return true;

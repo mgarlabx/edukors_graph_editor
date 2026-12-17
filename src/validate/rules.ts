@@ -53,6 +53,13 @@ const DATE_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const KEY_RE = /^(dm|dh|q|f|b|c|s|n)[0-9]+\.[a-z][a-z0-9-]*$/;
 const STORAGE_RE = () => /\{\{\s*STORAGE:\s*([^}]+?)\s*\}\}/g;
+/** A key of the context the player hands over: 'ctx.name', 'ctx.prev.level'. No node produces one. */
+const CTX_KEY_RE = /^ctx(\.[a-z0-9][a-z0-9-]*)+$/;
+/** Any attempt at the tag, even a malformed one: what a plain-text field should not carry. */
+const STORAGE_ATTEMPT_RE = /\{\{\s*STORAGE/;
+const isContextKey = (key: string) => CTX_KEY_RE.test(key);
+/** A key a condition or {{STORAGE: key}} may read: '<node-id>.<name>' or 'ctx.<name>'. */
+const isKey = (key: unknown): key is string => typeof key === "string" && (KEY_RE.test(key) || CTX_KEY_RE.test(key));
 
 const PREFIX: Record<string, string> = {
   "static-md": "sm",
@@ -211,7 +218,7 @@ const MESSAGES = {
   "group-list": "must be a list of at least two conditions",
   "condition-unknown": "unknown field(s) {fields} in condition",
   "condition-missing": "condition is missing '{field}'",
-  "condition-key": "invalid key {value} (expected '<node-id>.<name>', e.g. 'q1.percent')",
+  "condition-key": "invalid key {value} (expected '<node-id>.<name>' or 'ctx.<name>', e.g. 'q1.percent')",
   "condition-operator": "invalid operator {value} (one of {allowed})",
   "condition-value": "'value' must be a string, number or boolean",
   "schema-string": "must be a string (the address of the schema)",
@@ -230,6 +237,9 @@ const MESSAGES = {
   "no-fallback":
     "every outgoing edge is conditional; a student matching none of them gets stuck — " +
     "add an unconditional fallback edge last",
+  "context-no-fallback":
+    "this node tests the context but has no unconditional edge for a student whose player " +
+    "provides none — add an unconditional fallback edge last",
   "fallbacks": "{count} unconditional edges; only the first can ever be taken",
   "fallback-not-last": "the unconditional edge is not last: the following {count} edge(s) are unreachable",
   "fallback-to-feedback":
@@ -249,12 +259,17 @@ const MESSAGES = {
     "'{key}' runs from 0 to {top}, over the levels of its own question, so " +
     "comparing it against {value} never holds. For a grade out of 100 give the " +
     "question 'points' and test {owner}.percent",
-  "storage-invalid": "{{STORAGE: {key}}} is not a valid key ('<node-id>.<name>')",
+  "storage-invalid": "{{STORAGE: {key}}} is not a valid key ('<node-id>.<name>' or 'ctx.<name>')",
   "storage-unproduced": "{{STORAGE: {key}}} reads a key no node produces",
   "storage-not-upstream":
     "{{STORAGE: {key}}} is produced by {producer}, which the student may not " +
     "have reached before {node}; the value will be empty",
-  "data-unused": "stores data no edge and no prompt ever reads — branch on it or use it in a prompt",
+  "storage-own":
+    "{{STORAGE: {key}}} shows a key of this very node, which is saved only when the student " +
+    "moves on: the text shows an empty value, or the one of an earlier visit — show it in a later node",
+  "storage-plain":
+    "plain text is shown as written, so the {{STORAGE: key}} in it is never resolved — move it into a markdown field",
+  "data-unused": "stores data no edge, no prompt and no text ever reads — branch on it, or use it in a prompt or a text",
 };
 
 export type Code = keyof typeof MESSAGES;
@@ -896,7 +911,7 @@ function collectConditionKeys(cond: unknown, where: string, rep: Report, edge: n
     }
   }
   const key = cond.key;
-  if (typeof key !== "string" || !KEY_RE.test(key)) {
+  if (!isKey(key)) {
     rep.error(where, "condition-key", { value: repr(key) }, edge);
     return [];
   }
@@ -905,6 +920,67 @@ function collectConditionKeys(cond: unknown, where: string, rep: Report, edge: n
   if (!["string", "number", "boolean"].includes(typeof cond.value))
     rep.error(where, "condition-value", {}, edge);
   return [[key, cond.value]];
+}
+
+/**
+ * The texts of a node shown to the student, which resolve {{STORAGE: key}}: what a static node shows (its HTML for
+ * static-html), the question, feedback and option labels of a quiz, the instructions and labels of a form, and the
+ * question of a bool.
+ */
+function displayedTexts(node: Dict, at: string): { where: string; texts: string[]; html: boolean }[] {
+  const content = isDict(node.content) ? node.content : {};
+  const out: { where: string; texts: string[]; html: boolean }[] = [];
+  const add = (where: string, value: unknown, html = false) => {
+    const texts = localizedTexts(value).filter((t): t is string => typeof t === "string");
+    if (texts.length) out.push({ where, texts, html });
+  };
+  const where = `${at}.content`;
+  switch (node.type) {
+    case "static-md":
+    case "static-html":
+      add(`${where}.item`, content.item, node.type === "static-html");
+      break;
+    case "quiz":
+      (Array.isArray(content.items) ? content.items : []).forEach((q, i) => {
+        if (!isDict(q)) return;
+        add(`${where}.items[${i}].question`, q.question);
+        add(`${where}.items[${i}].feedback`, q.feedback);
+        (Array.isArray(q.options) ? q.options : []).forEach((o, j) => isDict(o) && add(`${where}.items[${i}].options[${j}].label`, o.label));
+      });
+      break;
+    case "form":
+      add(`${where}.instructions`, content.instructions);
+      (Array.isArray(content.items) ? content.items : []).forEach((f, i) => {
+        if (!isDict(f)) return;
+        add(`${where}.items[${i}].label`, f.label);
+        (Array.isArray(f.options) ? f.options : []).forEach((o, j) => isDict(o) && add(`${where}.items[${i}].options[${j}].label`, o.label));
+      });
+      break;
+    case "bool":
+      add(`${where}.question`, content.question);
+      break;
+  }
+  return out;
+}
+
+/**
+ * The text without the code the player leaves unresolved: in markdown, the blocks fenced by ``` and the inline `code`
+ * spans, as its renderer reads them; in markdown and HTML alike, the content of <code>, <pre>, <script> and <style>.
+ */
+export function withoutCode(text: string, html: boolean): string {
+  if (!html) {
+    const kept: string[] = [];
+    let fence = false;
+    for (const line of text.split(/\r\n?|\n/)) {
+      if (/^\s*```/.test(line)) {
+        fence = !fence;
+        continue;
+      }
+      if (!fence) kept.push(line);
+    }
+    text = kept.join("\n").replace(/`[^`]+`/g, "");
+  }
+  return text.replace(/<(code|pre|script|style)\b[^>]*>(?:[\s\S]*?<\/\1\s*>|[\s\S]*$)/gi, "");
 }
 
 /** The whole of validate_course.py's main(), minus the printing. */
@@ -987,6 +1063,8 @@ export function validateRules(course: unknown): RulesResult {
   type Out = { edge: Dict; index: number };
   const outgoing = new Map<string, Out[]>([...ids.keys()].map((nid) => [nid, []]));
   const reads: [string, string, string, unknown, number][] = [];
+  // The nodes with an edge whose condition tests a 'ctx.' key, at any depth.
+  const testsContext = new Set<string>();
   edges.forEach((edge, i) => {
     let where = `edges[${i}]`;
     if (!checkKeys(edge, where, ["from", "to"], ["when", "extras"], rep)) return;
@@ -1006,7 +1084,10 @@ export function validateRules(course: unknown): RulesResult {
     if (!ok) return;
     outgoing.get(src)!.push({ edge, index: i });
     if (has(edge, "when"))
-      for (const [key, value] of collectConditionKeys(edge.when, `${where}.when`, rep, i)) reads.push([src, key, where, value, i]);
+      for (const [key, value] of collectConditionKeys(edge.when, `${where}.when`, rep, i)) {
+        reads.push([src, key, where, value, i]);
+        if (isContextKey(key)) testsContext.add(src);
+      }
   });
 
   for (const [nid, out] of outgoing) {
@@ -1014,6 +1095,10 @@ export function validateRules(course: unknown): RulesResult {
     if (!plain.length && out.length) {
       if (JUDGE_TYPES.includes(types.get(nid)!))
         rep.error(`node ${nid}`, "judge-no-fallback");
+      // A player may hand over no context at all, as in an anonymous session: then no comparison on a 'ctx.' key
+      // holds, and the student needs a way out.
+      else if (testsContext.has(nid))
+        rep.error(`node ${nid}`, "context-no-fallback");
       else
         rep.warn(`node ${nid}`, "no-fallback");
     }
@@ -1095,6 +1180,8 @@ export function validateRules(course: unknown): RulesResult {
       rep.error(`node ${nid}`, "from-bypassed", { judge: origin });
 
   for (const [reader, key, where, value, edge] of reads) {
+    // A key of the context is produced by no node: the player hands it over, or it is simply absent.
+    if (isContextKey(key)) continue;
     if (!produced.has(key)) {
       rep.error(where, "key-unproduced", { key }, edge);
       continue;
@@ -1109,12 +1196,15 @@ export function validateRules(course: unknown): RulesResult {
       rep.warn(where, "key-levels", { key, top: count - 1, value: str(value), owner }, edge);
   }
 
+  const used = new Set(reads.map((r) => r[1]));
   for (const [nid, prompts] of promptsByNode) {
     for (const prompt of prompts) {
       for (const m of String(prompt ?? "").matchAll(STORAGE_RE())) {
         const key = m[1].trim();
+        used.add(key);
         const where = `node ${nid} prompt`;
-        if (!KEY_RE.test(key)) rep.error(where, "storage-invalid", { key });
+        if (!isKey(key)) rep.error(where, "storage-invalid", { key });
+        else if (isContextKey(key)) continue;
         else if (!produced.has(key)) rep.error(where, "storage-unproduced", { key });
         else if (ancestors.size && !upstreamOf(produced.get(key)!, nid))
           rep.warn(where, "storage-not-upstream", { key, producer: produced.get(key)!, node: nid });
@@ -1122,9 +1212,41 @@ export function validateRules(course: unknown): RulesResult {
     }
   }
 
-  const used = new Set(reads.map((r) => r[1]));
-  for (const prompts of promptsByNode.values())
-    for (const prompt of prompts) for (const m of String(prompt ?? "").matchAll(STORAGE_RE())) used.add(m[1].trim());
+  // Keys shown in the text the student reads, through {{STORAGE: key}}. Code is left out, as the player leaves it
+  // unresolved.
+  for (const nid of order) {
+    for (const { where, texts, html } of displayedTexts(ids.get(nid)!, `node ${nid}`)) {
+      const keys = new Set<string>();
+      for (const text of texts) for (const m of withoutCode(text, html).matchAll(STORAGE_RE())) keys.add(m[1].trim());
+      for (const key of keys) {
+        used.add(key);
+        if (!isKey(key)) rep.error(where, "storage-invalid", { key });
+        else if (isContextKey(key)) continue;
+        else if (!produced.has(key)) rep.error(where, "storage-unproduced", { key });
+        // A node saves its keys only when the student moves on from it, and the feedback of a quiz question appears
+        // as soon as the question is answered.
+        else if (produced.get(key) === nid) rep.warn(where, "storage-own", { key });
+        else if (ancestors.size && !upstreamOf(produced.get(key)!, nid))
+          rep.warn(where, "storage-not-upstream", { key, producer: produced.get(key)!, node: nid });
+      }
+    }
+  }
+
+  // Plain-text fields are shown as written: a {{STORAGE: key}} in them is never resolved.
+  const plain = (value: unknown, where: string) => {
+    if (localizedTexts(value).some((text) => STORAGE_ATTEMPT_RE.test(String(text ?? "")))) rep.warn(where, "storage-plain");
+  };
+  const info = isDict(doc.info) ? doc.info : {};
+  plain(info.title, "info.title");
+  if (has(info, "description")) plain(info.description, "info.description");
+  if (Array.isArray(info.sections))
+    info.sections.forEach((sec, i) => isDict(sec) && plain(sec.title, `info.sections[${i}].title`));
+  for (const nid of order) {
+    const n = ids.get(nid)!;
+    plain(n.title, `node ${nid}.title`);
+    if (n.type === "bool" && isDict(n.content))
+      for (const label of ["yes-label", "no-label"]) if (has(n.content, label)) plain(n.content[label], `node ${nid}.content.${label}`);
+  }
   for (const nid of order) {
     if (["quiz", "form", "bool", ...JUDGE_TYPES].includes(types.get(nid)!)) {
       const keys = [...produced.entries()].filter(([, owner]) => owner === nid).map(([k]) => k);
