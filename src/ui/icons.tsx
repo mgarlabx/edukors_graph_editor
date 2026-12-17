@@ -197,19 +197,10 @@ export const CloseIcon = (p: P) => (
   </Svg>
 );
 
-/** The AI agent: a large sparkle and a small one. */
 export const SidebarIcon = (p: P) => (
   <Svg {...p}>
     <rect x="3" y="4" width="18" height="16" rx="2" />
     <path d="M15 4v16" />
-  </Svg>
-);
-
-export const AiIcon = (p: P) => (
-  <Svg {...p}>
-    <path d="M10 3.5c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7z" />
-    <path d="M18.5 2.5c.25 1.7.95 2.4 2.5 2.6-1.55.2-2.25.9-2.5 2.6-.25-1.7-.95-2.4-2.5-2.6 1.55-.2 2.25-.9 2.5-2.6z" />
-    <path d="M18 15.5c.2 1.3.75 1.85 2 2-1.25.15-1.8.7-2 2-.2-1.3-.75-1.85-2-2 1.25-.15 1.8-.7 2-2z" />
   </Svg>
 );
 

@@ -8,7 +8,7 @@
  *
  * The AI assistant (Common's panel) stays beside the text, so it can work on
  * the text being written: what it changes appears in the box at once, since
- * both read the course. The ✦ in the title bar opens and closes it.
+ * both read the course. The ✦ in the window's toolbar opens and closes it.
  */
 import { useEffect, useRef, useState } from "react";
 import { courseLangs, useEditor } from "../store/editor";
@@ -19,7 +19,7 @@ import { localize } from "../course/localize";
 import { commandKey } from "../app/os";
 import { isDialogOpen } from "../ui/dialogs";
 import { IconButton, Tabs } from "../ui/controls";
-import { AiIcon, BoldIcon, HeadingIcon, ImageIcon, ItalicIcon, LinkIcon, ListIcon, ListOrderedIcon, ParagraphIcon, WrapIcon } from "../ui/icons";
+import { BoldIcon, HeadingIcon, ImageIcon, ItalicIcon, LinkIcon, ListIcon, ListOrderedIcon, ParagraphIcon, WrapIcon } from "../ui/icons";
 import { RichPreview, StorageKeySelect, useStorageCompletion, writeText } from "./fields";
 import { applyMarkup, COMMANDS, storageRef, type MarkupCommand, type TextEdit } from "./markup";
 import { t } from "../i18n";
@@ -75,8 +75,6 @@ function caretPoint(el: HTMLTextAreaElement, index: number) {
 export function ContentEditor() {
   const target = useUi((s) => s.content);
   const close = useUi((s) => s.close);
-  // Common's AI assistant panel, beside the text (the shell's own toggle).
-  const [agent, setAgent] = useState(() => document.querySelector('.toolbar [data-command="assistant"]')?.getAttribute("aria-pressed") === "true");
   const course = useEditor((s) => s.course);
   const canvasLang = useEditor((s) => s.canvasLang);
   const wrap = usePrefs((s) => s.editorWrap);
@@ -182,18 +180,6 @@ export function ContentEditor() {
               ))}
             </select>
           )}
-          <IconButton
-            title={t("agent.title")}
-            className={`ce-agent ${agent ? "is-on" : ""}`}
-            aria-pressed={agent}
-            onClick={() => {
-              const toggle = document.querySelector<HTMLElement>('.toolbar [data-command="assistant"]');
-              toggle?.click();
-              setAgent(toggle?.getAttribute("aria-pressed") === "true");
-            }}
-          >
-            <AiIcon size={17} />
-          </IconButton>
           <button className="btn btn-primary" onClick={close}>
             {t("content.done")}
           </button>

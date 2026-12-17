@@ -197,7 +197,6 @@
   "agent.stop": "Stop (Esc)",
   "agent.thinking": "Thinking…",
   "agent.thought": "Reasoning",
-  "agent.title": "AI assistant",
   "agent.today": "Today",
   "agent.tool.AskUserQuestion": "Question",
   "agent.tool.Bash": "Run command",
