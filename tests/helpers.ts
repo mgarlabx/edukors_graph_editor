@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 /** The edukors_graph repository: the reference the editor is held to. */
 export const GRAPH =
-  process.env.EDUKORS_GRAPH ?? join(process.env.HOME ?? "", "Library/CloudStorage/Dropbox/EDUKORS/edukors_graph");
+  process.env.EDUKORS_GRAPH ?? join(process.env.HOME ?? "", "Library/CloudStorage/Dropbox/EDUKORS/edukors_apps/edukors_graph");
 
 export const PLAYER_SRC = join(GRAPH, "player/src");
 export const hasReference = ["ai.php", "course.php", "validate.php"].every((f) => existsSync(join(PLAYER_SRC, f)));
