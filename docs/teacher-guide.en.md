@@ -64,11 +64,12 @@ With no course open, the bar shows only New, Open, Recent, Settings and Help.
 
 ### Settings and Help
 
-**Settings** (⚙, or ⌘,) has three parts:
+**Settings** (⚙, or ⌘,) has four parts:
 
 - **Interface**: the **Interface language** (the editor's texts; the course's language does not change), the **Theme** (System, Light or Dark) and the **Font size**, from 80% to 200% (also with ⇧⌘+ and ⇧⌘−). In Chinese and Hindi, the editor's own texts and this guide show in English.
 - **AI assistant**: the assistant's accounts and options (section 12).
 - **Preview AI**: the OpenRouter key and the Preview's models (section 9).
+- **This graph**, with a course open: this course's **AI Instructions**, which the assistant reads along with your preferences, and the **Test context** (section 9). They are kept in the `.egrx` file and never go into the exported `.egf`.
 
 **Help** has three tabs: **Quick guide**, **Full guide** (this guide) and **Terms of use**.
 
@@ -118,7 +119,8 @@ The content of a *Text* (markdown) or *HTML* step, and the prompt of an *AI text
 
 - **Raw** shows the text as it is written; **View**, as the student sees it.
 - The bar has the main commands: heading, bold, italic, bulleted list, numbered list, link and image (in HTML, paragraph too). They act on the selected passage; ⌘B, ⌘I and ⌘K apply bold, italic and link.
-- A prompt is written in markdown, with the same bar plus the **Insert {{STORAGE: …}}** list; typing `{{` opens the list of keys right at the cursor.
+- A prompt is written in markdown, with the same bar. In it, and in any step's content, the **Insert {{STORAGE: …}}** list puts a saved value into the text; typing `{{` opens the list of keys right at the cursor (section 6).
+- In **View**, each `{{STORAGE: …}}` shows as a tag with the key's name (green for the context's keys), where the student will see the value.
 - The icon at the right end of the bar turns the wrapping of long lines on and off.
 - In a course with several languages, the selector at the top switches the text's language.
 - The ✦ at the top opens and closes the **AI assistant** beside the text. It knows which text you have open and in which language: ask it to "make this shorter", "add an example here", "translate this into Spanish", and what it writes appears in the box (⌘Z undoes).
@@ -140,6 +142,23 @@ When a step has more than one arrow leaving it, the student follows **the first 
 - The grade of a *Score (AI)* step goes from 0 to the number of levels minus one (for example, from 0 to 2) and is not a whole number. To compare with a grade from 0 to 100, give the levels **points** and use `s1.percent`.
 - Avoid "equal to" on numbers the AI produces; use ≥ or <.
 
+### Showing a saved value
+
+`{{STORAGE: key}}` shows the student something they already did: "You chose **{{STORAGE: f1.cat}}**", "You got {{STORAGE: q1.percent}}% of the quiz right". It works in every text the student reads (the content of a *Text* or *HTML* step, a quiz's question, feedback and options, a form's instructions and labels, the question of a *Yes/no*), in an AI step's prompt and in an assessment's state. In all these fields, typing `{{` opens the list of keys.
+
+- The key must come from an **earlier** step. A step's answers are saved only when the student moves on, so the editor warns when a text shows a key of its own step (a quiz's feedback, for example, would show up empty).
+- Titles, the course's description, section titles and the *Yes* and *No* labels show as they are written: there the tag is not replaced, and the editor warns.
+- Inside code (`` `like this` `` or in a ``` block), the tag also shows as it is. Use this when you want to show the tag itself, in a course about the editor, for example.
+
+### The context: what the player already knows about the student
+
+The platform that opens the course may hand it a **context**: the student's name, their city, the level they reached in an earlier course. Each piece becomes a key starting with `ctx.`, such as `ctx.name` or `ctx.prev.level`, and the platform chooses these names. No step of the course produces these keys, but they can be used:
+
+- **on an arrow**, to change the path: `ctx.prev.level ≥ 2` takes those who did the earlier course to a more advanced part;
+- **in a text**, with `{{STORAGE: ctx.name}}`.
+
+Not every platform hands over a context, and an anonymous session has none. Without the key, the text is left empty and the condition does not hold. So a step whose arrow tests a `ctx.` key needs **an arrow without a condition** (the editor reports an error without it), and the text should make sense even without the value. To try it out, use the **Test context** (section 9).
+
 ## 7. A writing task assessed by the AI
 
 The pattern is **Form → Score (AI) → AI text**:
@@ -157,6 +176,7 @@ The **Problems** button on the top bar (or ⇧⌘M) opens and closes the problem
 
 - **Errors** keep the course from working (an arrow to a step that doesn't exist, a quiz without a correct answer).
 - **Warnings** are advice (a very short text, a missing translation). The course works, but they are worth reading.
+- **ℹ notes** appear only under **All**, with the *test context* tag: the course reads a `ctx.` key your test context does not have. It is no problem of the course; it only tells you the preview will treat the student as someone without that information.
 
 The editor applies the same rules the player uses to check a course before importing it.
 
@@ -175,6 +195,8 @@ In the **Preview** view you take the course as the student would, with the real 
 5. If you edit the course with the preview open, click **Apply changes** to reload while keeping the student where they are.
 6. The links in a step open in your computer's browser, and the preview stays where it was.
 7. The **Preview with map** view (⇧⌘P) is the same preview with the course map beside it, as the student sees it on the platform: the map marks the steps already done and the path taken, and follows the current step. The arrows on the line between the two halves widen one of them. Switching between the two views does not restart the student.
+
+**The test context.** In **Settings → This graph → Test context**, write what a platform would know about the student, as a JSON object: `{"name": "Ana", "prev": {"level": 2}}`. The preview hands it to the course as the player would, and the keys show up as `ctx.name` and `ctx.prev.level` (letters become lowercase; `_` and spaces become `-`). Whatever cannot become a key (an empty value, a list with numbers) is listed below the field, with the reason. The test context's keys also appear in the condition editor's list and in the `{{` list. Leave the field empty to test as an anonymous student; after changing it, click **Restart**.
 
 Without a key, the preview runs in a reduced mode: the AI texts show "try again" and the AI's assessments become a panel where you pick the result yourself.
 

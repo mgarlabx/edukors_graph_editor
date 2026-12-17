@@ -64,11 +64,12 @@ Sin ningún curso abierto, la barra muestra solo Nuevo, Abrir, Recientes, Config
 
 ### Configuración y Ayuda
 
-**Configuración** (⚙, o ⌘,) tiene tres partes:
+**Configuración** (⚙, o ⌘,) tiene cuatro partes:
 
 - **Interfaz**: el **Idioma de la interfaz** (los textos del editor; el idioma del curso no cambia), el **Tema** (Sistema, Claro u Oscuro) y el **Tamaño de fuente**, del 80 % al 200 % (también con ⇧⌘+ y ⇧⌘−). En chino y en hindi, los textos propios del editor y esta guía aparecen en inglés.
 - **Asistente de IA**: las cuentas y las opciones del asistente (sección 12).
 - **IA en la vista previa**: la clave de OpenRouter y los modelos de la Vista previa (sección 9).
+- **Este grafo**, con un curso abierto: las **Instrucciones para la IA** de este curso, que el asistente lee junto con sus preferencias, y el **Contexto de prueba** (sección 9). Se guardan en el archivo `.egrx` y nunca van al `.egf` exportado.
 
 La **Ayuda** tiene tres pestañas: **Guía rápida**, **Guía completa** (esta guía) y **Términos de uso**.
 
@@ -118,7 +119,8 @@ El contenido de un paso *Texto* (markdown) o *HTML*, y el prompt de un paso *Tex
 
 - **Fuente** muestra el texto tal como se escribe; **Vista**, como lo ve el estudiante.
 - La barra tiene los comandos principales: título, negrita, cursiva, lista con viñetas, lista numerada, enlace e imagen (en HTML, también párrafo). Actúan sobre el fragmento seleccionado; ⌘B, ⌘I y ⌘K aplican negrita, cursiva y enlace.
-- El prompt se escribe en markdown, con la misma barra más la lista **Insertar {{STORAGE: …}}**; escribir `{{` abre la lista de claves allí mismo, en el cursor.
+- El prompt se escribe en markdown, con la misma barra. En él, y en el contenido de cualquier paso, la lista **Insertar {{STORAGE: …}}** pone un valor guardado en el texto; escribir `{{` abre la lista de claves allí mismo, en el cursor (sección 6).
+- En **Vista**, cada `{{STORAGE: …}}` aparece como una etiqueta con el nombre de la clave (verde para las claves del contexto), donde el estudiante verá el valor.
 - El icono del extremo derecho de la barra activa y desactiva el ajuste de las líneas largas.
 - En un curso con varios idiomas, el selector de arriba cambia el idioma del texto.
 - El ✦ de arriba abre y cierra el **asistente de IA** junto al texto. Sabe qué texto tiene abierto y en qué idioma: pídale "haz este texto más corto", "añade un ejemplo aquí", "traduce esto al español", y lo que escriba aparece en la caja (⌘Z deshace).
@@ -140,6 +142,23 @@ Cuando de un paso sale más de una flecha, el estudiante sigue **la primera cuya
 - La nota de un paso *Nota (IA)* va de 0 hasta el número de niveles menos uno (por ejemplo, de 0 a 2) y no es un número entero. Para comparar con una nota de 0 a 100, dé **puntos** a los niveles y use `s1.percent`.
 - Evite "igual a" con números que produce la IA; use ≥ o <.
 
+### Mostrar un valor guardado
+
+`{{STORAGE: clave}}` muestra al estudiante algo que ya hizo: "Usted eligió **{{STORAGE: f1.felino}}**", "Acertó el {{STORAGE: q1.percent}}% del cuestionario". Funciona en todo texto que el estudiante lee (el contenido de un paso *Texto* o *HTML*, la pregunta, el comentario y las opciones de un cuestionario, las instrucciones y las etiquetas de un formulario, la pregunta de un *Sí/no*), en el prompt de un paso con IA y en el state de una evaluación. En todos estos campos, escribir `{{` abre la lista de claves.
+
+- La clave debe venir de un paso **anterior**. Las respuestas de un paso se guardan solo cuando el estudiante sigue adelante; por eso el editor avisa cuando un texto muestra una clave de su propio paso (el comentario de un cuestionario, por ejemplo, aparecería vacío).
+- Los títulos, la descripción del curso, los títulos de sección y las etiquetas *Sí* y *No* aparecen tal como están escritos: allí la etiqueta no se reemplaza, y el editor avisa.
+- Dentro de código (`` `así` `` o en un bloque ```), la etiqueta también aparece tal cual. Úselo cuando quiera mostrar la etiqueta misma, en un curso sobre el editor, por ejemplo.
+
+### El contexto: lo que el reproductor ya sabe del estudiante
+
+La plataforma que abre el curso puede entregarle un **contexto**: el nombre del estudiante, su ciudad, el nivel que alcanzó en un curso anterior. Cada dato se convierte en una clave que empieza con `ctx.`, como `ctx.name` o `ctx.prev.level`, y es la plataforma la que elige esos nombres. Ningún paso del curso produce estas claves, pero pueden usarse:
+
+- **en una flecha**, para cambiar el camino: `ctx.prev.level ≥ 2` lleva a quien ya hizo el curso anterior a una parte más avanzada;
+- **en un texto**, con `{{STORAGE: ctx.name}}`.
+
+No toda plataforma entrega un contexto, y una sesión anónima no tiene ninguno. Sin la clave, el texto queda vacío y la condición no se cumple. Por eso el paso cuya flecha prueba una clave `ctx.` necesita **una flecha sin condición** (el editor marca un error sin ella), y el texto debe tener sentido aun sin el valor. Para probarlo, use el **Contexto de prueba** (sección 9).
+
 ## 7. Una tarea de escritura evaluada por la IA
 
 El patrón es **Formulario → Nota (IA) → Texto con IA**:
@@ -157,6 +176,7 @@ El botón **Problemas** de la barra superior (o ⇧⌘M) abre y cierra el panel 
 
 - Los **errores** impiden que el curso funcione (una flecha a un paso que no existe, un cuestionario sin respuesta correcta).
 - Los **avisos** son consejos (un texto muy corto, una traducción que falta). El curso funciona, pero vale la pena leerlos.
+- Las **notas ℹ** aparecen solo en **Todos**, con la etiqueta *contexto de prueba*: el curso lee una clave `ctx.` que su contexto de prueba no tiene. No es un problema del curso; solo le indica que la vista previa tratará al estudiante como alguien sin esa información.
 
 El editor aplica las mismas reglas que usa el player para revisar un curso antes de importarlo.
 
@@ -175,6 +195,8 @@ En la vista **Vista previa** usted hace el curso como el estudiante, con la IA r
 5. Si edita el curso con la vista previa abierta, haga clic en **Aplicar cambios** para recargar manteniendo al estudiante donde está.
 6. Los enlaces de un paso se abren en el navegador de su computadora, y la vista previa sigue donde estaba.
 7. La vista **Vista previa con mapa** (⇧⌘P) es la misma vista previa con el mapa del curso al lado, como lo ve el estudiante en la plataforma: el mapa marca los pasos ya hechos y el camino recorrido, y sigue el paso actual. Las flechas en la línea entre las dos mitades amplían una de ellas. Cambiar entre las dos vistas no reinicia al estudiante.
+
+**El contexto de prueba.** En **Configuración → Este grafo → Contexto de prueba**, escriba lo que una plataforma sabría del estudiante, como un objeto JSON: `{"name": "Ana", "prev": {"level": 2}}`. La vista previa se lo entrega al curso como lo haría el reproductor, y las claves aparecen como `ctx.name` y `ctx.prev.level` (las letras pasan a minúsculas; `_` y los espacios pasan a `-`). Lo que no pueda convertirse en clave (un valor vacío, una lista con números) aparece listado debajo del campo, con el motivo. Las claves del contexto de prueba también aparecen en las listas del editor de condiciones y del `{{`. Deje el campo vacío para probar como un estudiante anónimo; después de cambiarlo, haga clic en **Reiniciar**.
 
 Sin clave, la vista previa funciona en modo reducido: los textos con IA muestran "intentar de nuevo" y las evaluaciones de la IA se convierten en un panel en el que usted mismo elige el resultado.
 

@@ -64,11 +64,12 @@ Sem nenhum curso aberto, a barra mostra só Novo, Abrir, Recentes, Configuraçõ
 
 ### Configurações e Ajuda
 
-**Configurações** (⚙, ou ⌘,) tem três partes:
+**Configurações** (⚙, ou ⌘,) tem quatro partes:
 
 - **Interface**: o **Idioma da interface** (os textos do editor; o idioma do curso não muda), o **Tema** (Sistema, Claro ou Escuro) e o **Tamanho da fonte**, de 80% a 200% (também com ⇧⌘+ e ⇧⌘−). Em chinês e em hindi, os textos próprios do editor e este guia aparecem em inglês.
 - **Assistente de IA**: as contas e as opções do assistente (seção 12).
 - **IA no preview**: a chave da OpenRouter e os modelos do Preview (seção 9).
+- **Este grafo**, com um curso aberto: as **Instruções para a IA** deste curso, que o assistente lê junto com as suas preferências, e o **Contexto de teste** (seção 9). Ficam no arquivo `.egrx` e nunca vão para o `.egf` exportado.
 
 A **Ajuda** tem três abas: **Guia rápido**, **Guia completo** (este guia) e **Termos de uso**.
 
@@ -118,7 +119,8 @@ O conteúdo de um passo *Texto* (markdown) ou *HTML*, e o prompt de um passo *Te
 
 - **Raw** mostra o texto como ele é escrito; **View**, como o estudante o vê.
 - A barra tem os comandos principais: título, negrito, itálico, lista com marcadores, lista numerada, link e imagem (no HTML, também parágrafo). Eles agem sobre o trecho selecionado; ⌘B, ⌘I e ⌘K aplicam negrito, itálico e link.
-- O prompt se escreve em markdown, com a mesma barra, mais a lista **Inserir {{STORAGE: …}}**; digitar `{{` abre a lista de chaves ali mesmo, no ponto do cursor.
+- O prompt se escreve em markdown, com a mesma barra. Nele, e no conteúdo de qualquer passo, a lista **Inserir {{STORAGE: …}}** põe um valor salvo no texto; digitar `{{` abre a lista de chaves ali mesmo, no ponto do cursor (seção 6).
+- Em **View**, cada `{{STORAGE: …}}` aparece como uma etiqueta com o nome da chave (verde para as chaves do contexto), no lugar onde o estudante verá o valor.
 - O ícone na ponta direita da barra liga e desliga a quebra das linhas longas.
 - Num curso com vários idiomas, o seletor no alto troca o idioma do texto.
 - O ✦ no alto abre e fecha o **assistente de IA** ao lado do texto. Ele sabe qual texto você tem aberto e em qual idioma: peça "deixe este texto mais curto", "acrescente um exemplo aqui", "traduza isto para o espanhol", e o que ele escrever aparece na caixa (⌘Z desfaz).
@@ -140,6 +142,23 @@ Quando um passo tem mais de uma seta saindo, o estudante segue **a primeira cuja
 - A nota de um passo *Nota (IA)* vai de 0 até o número de níveis menos um (por exemplo, de 0 a 2) e não é inteira. Para comparar com uma nota de 0 a 100, dê **pontos** aos níveis e use `s1.percent`.
 - Evite "igual a" em números produzidos pela IA; use ≥ ou <.
 
+### Mostrar um valor salvo
+
+`{{STORAGE: chave}}` mostra ao estudante algo que ele já fez: "Você escolheu **{{STORAGE: f1.felino}}**", "Você acertou {{STORAGE: q1.percent}}% do quiz". Funciona em todo texto que o estudante lê (o conteúdo de um passo *Texto* ou *HTML*, a pergunta, o comentário e as opções de um quiz, as instruções e os rótulos de um formulário, a pergunta de um *Sim/não*), no prompt de um passo com IA e no state de uma avaliação. Em todos esses campos, digitar `{{` abre a lista de chaves.
+
+- A chave precisa vir de um passo **anterior**. As respostas de um passo só são gravadas quando o estudante segue adiante; por isso o editor avisa quando um texto mostra uma chave do próprio passo (o comentário de um quiz, por exemplo, apareceria vazio).
+- Títulos, a descrição do curso, os títulos de seção e os rótulos *Sim* e *Não* aparecem como estão escritos: ali a etiqueta não é trocada, e o editor avisa.
+- Dentro de código (`` `assim` `` ou num bloco ```), a etiqueta também aparece como está. Use isso quando quiser mostrar a própria etiqueta, num curso sobre o editor, por exemplo.
+
+### O contexto: o que o player já sabe do estudante
+
+A plataforma que abre o curso pode entregar a ele um **contexto**: o nome do estudante, a cidade, o nível a que ele chegou num curso anterior. Cada informação vira uma chave que começa com `ctx.`, como `ctx.name` ou `ctx.prev.level`, e quem escolhe esses nomes é a plataforma. Nenhum passo do curso produz essas chaves, mas elas podem ser usadas:
+
+- **numa seta**, para mudar o caminho: `ctx.prev.level ≥ 2` leva quem já fez o curso anterior para uma parte mais avançada;
+- **num texto**, com `{{STORAGE: ctx.name}}`.
+
+Nem toda plataforma entrega um contexto, e uma sessão anônima não tem nenhum. Sem a chave, o texto fica vazio e a condição não vale. Por isso o passo cuja seta testa uma chave `ctx.` precisa de **uma seta sem condição** (o editor acusa erro sem ela), e o texto deve fazer sentido mesmo sem o valor. Para experimentar, use o **Contexto de teste** (seção 9).
+
 ## 7. Uma tarefa de escrita avaliada pela IA
 
 O padrão é **Formulário → Nota (IA) → Texto com IA**:
@@ -157,6 +176,7 @@ O botão **Problemas** na barra de cima (ou ⇧⌘M) abre e fecha o painel de pr
 
 - **Erros** impedem o curso de funcionar (uma seta para um passo que não existe, um quiz sem resposta correta).
 - **Avisos** são conselhos (um texto muito curto, uma tradução que falta). O curso funciona, mas vale a pena ler.
+- **Notas ℹ** aparecem só em **Todos**, com a etiqueta *contexto de teste*: o curso lê uma chave `ctx.` que o seu contexto de teste não tem. Não é problema do curso; é só para você saber que o preview vai tratar o estudante como alguém sem essa informação.
 
 O editor aplica as mesmas regras que o player usa para conferir um curso antes de importá-lo.
 
@@ -175,6 +195,8 @@ Na vista **Preview** você faz o curso como o estudante, com a IA de verdade.
 5. Se você editar o curso com o preview aberto, clique em **Aplicar alterações** para recarregar mantendo o estudante onde está.
 6. Os links de um passo abrem no navegador do seu computador, e o preview continua onde estava.
 7. A vista **Preview com mapa** (⇧⌘P) é o mesmo preview com o mapa do curso ao lado, como o estudante o vê na plataforma: o mapa marca os passos já feitos e o caminho percorrido, e acompanha o passo atual. As setas na divisa entre as duas metades ampliam uma delas. Trocar entre as duas vistas não reinicia o estudante.
+
+**O contexto de teste.** Em **Configurações → Este grafo → Contexto de teste**, escreva o que uma plataforma saberia sobre o estudante, como um objeto JSON: `{"name": "Ana", "prev": {"level": 2}}`. O preview entrega isso ao curso como o player faria, e as chaves aparecem como `ctx.name` e `ctx.prev.level` (as letras viram minúsculas; `_` e espaços viram `-`). O que não puder virar chave (um valor vazio, uma lista com números) aparece listado abaixo do campo, com o motivo. As chaves do contexto de teste também aparecem nas listas do editor de condições e do `{{`. Deixe o campo vazio para testar como um estudante anônimo; depois de mudá-lo, clique em **Recomeçar**.
 
 Sem chave, o preview funciona em modo reduzido: os textos com IA mostram "tentar de novo" e as avaliações da IA viram um painel em que você mesmo escolhe o resultado.
 
