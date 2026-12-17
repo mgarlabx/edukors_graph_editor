@@ -1472,7 +1472,7 @@ kbd {
   border-radius: 6px;
   padding: 6px 8px;
   background: var(--panel-2);
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.5;
   cursor: pointer;
 }
@@ -1491,7 +1491,7 @@ kbd {
 }
 
 .content-peek.mono {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .content-peek.is-empty {
@@ -2164,7 +2164,7 @@ kbd {
   background: var(--panel);
   color: var(--text);
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.6;
   tab-size: 2;
 }
@@ -2182,7 +2182,7 @@ kbd {
   border-radius: 0;
   /* the text in a column a person can read, however wide the window */
   padding: 16px max(20px, calc((100% - 860px) / 2));
-  font-size: 14px;
+  font-size: 17px;
   line-height: 1.6;
 }
 

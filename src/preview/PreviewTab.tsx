@@ -13,7 +13,7 @@ import { useResizable } from "../ui/resize";
 import { currentState, usePreview, type CallLog, type ConsoleLevel, type PlayerState } from "./session";
 import { previewHtml } from "./shim";
 import { testContextValue } from "../course/graphSettings";
-import { currentThisGraph } from "../store/thisGraph";
+import { useCurrentThisGraph } from "../store/thisGraph";
 import { buildViewer } from "../app/export";
 import { answer } from "./host";
 import { chooseEdge, summarize } from "../course/condition";
@@ -53,7 +53,10 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
   );
   const frame = useRef<HTMLIFrameElement>(null);
   const [frozen, setFrozen] = useState<Course>(course);
-  const changed = frozen !== course;
+  // The test context (Settings → This graph) in the running player, taken in like the course: on request and on save.
+  const testContext = useCurrentThisGraph().testContext;
+  const [frozenContext, setFrozenContext] = useState(testContext);
+  const changed = frozen !== course || frozenContext !== testContext;
   const courseRef = useRef(frozen);
   courseRef.current = frozen;
 
@@ -61,9 +64,9 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
   // when the author asks for the edited course -- never behind their back.
   const html = useMemo(
     // The player is handed the test context (Settings → This graph), as a host hands it the student's.
-    () => previewHtml(frozen, { seed, lang, manualJudges: !hasKey, theme: currentTheme(), context: testContextValue(currentThisGraph().testContext) }),
+    () => previewHtml(frozen, { seed, lang, manualJudges: !hasKey, theme: currentTheme(), context: testContextValue(frozenContext) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [reload, frozen, hasKey],
+    [reload, frozen, frozenContext, hasKey],
   );
   const playerDoc = useFrameDoc(html);
 
@@ -124,14 +127,15 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  // The edited course into the running player, the student kept where they are: on request, and when the course
-  // is saved.
+  // The edited course and test context into the running player, the student kept where they are: on request, and
+  // when the course is saved. The player puts the context's ctx. keys in place of those of the kept state.
   const applyEdits = () => {
     const now = useEditor.getState().course;
-    if (!now || now === courseRef.current) return;
+    if (!now || (now === courseRef.current && testContext === frozenContext)) return;
     const state = currentState(usePreview.getState());
     usePreview.setState((s) => ({ seed: state, reload: s.reload + 1 }));
     setFrozen(now);
+    setFrozenContext(testContext);
   };
   const applyRef = useRef(applyEdits);
   applyRef.current = applyEdits;
