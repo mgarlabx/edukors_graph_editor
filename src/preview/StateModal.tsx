@@ -7,7 +7,8 @@ import { useMemo, useState } from "react";
 import { useEditor } from "../store/editor";
 import { useUi } from "../store/ui";
 import { currentState, usePreview, type PlayerState } from "./session";
-import { firstNodeId } from "../course/graphSettings";
+import { startState } from "../course/graphSettings";
+import { currentThisGraph } from "../store/thisGraph";
 import { titleOf } from "../app/export";
 import { slug } from "../app/files";
 import { Modal } from "../ui/controls";
@@ -91,7 +92,7 @@ function playerState(): PlayerState {
   return (
     currentState(usePreview.getState()) ??
     usePreview.getState().seed ??
-    { lang: lang ?? course.info["source-language"], isLanguageChosen: false, currentId: firstNodeId(course), history: [], vars: {}, answers: {} }
+    startState(course, lang, currentThisGraph().testContext)
   );
 }
 

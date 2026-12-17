@@ -12,6 +12,8 @@ import { useUi } from "../store/ui";
 import { useResizable } from "../ui/resize";
 import { currentState, usePreview, type CallLog, type ConsoleLevel, type PlayerState } from "./session";
 import { previewHtml } from "./shim";
+import { testContextValue } from "../course/graphSettings";
+import { currentThisGraph } from "../store/thisGraph";
 import { buildViewer } from "../app/export";
 import { answer } from "./host";
 import { chooseEdge, summarize } from "../course/condition";
@@ -58,7 +60,8 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
   // The page is rebuilt on restart, on "back to node", on a language change and
   // when the author asks for the edited course -- never behind their back.
   const html = useMemo(
-    () => previewHtml(frozen, { seed, lang, manualJudges: !hasKey, theme: currentTheme() }),
+    // The player is handed the test context (Settings → This graph), as a host hands it the student's.
+    () => previewHtml(frozen, { seed, lang, manualJudges: !hasKey, theme: currentTheme(), context: testContextValue(currentThisGraph().testContext) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [reload, frozen, hasKey],
   );

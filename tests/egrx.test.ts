@@ -54,7 +54,7 @@ describe("reading is strict", () => {
 describe("Settings → This graph", () => {
   it("is kept in the .egrx, beside the course, and never reaches the .egf", async () => {
     const raw = readFileSync(SAMPLES[0].path, "utf8");
-    const thisGraph = { aiInstructions: "Second module." };
+    const thisGraph = { aiInstructions: "Second module.", testContext: '{"prev": {"level": 2}}' };
     const opened = await decodeEgrx(await encodeEgrx({ ...importEgf(raw), thisGraph }));
     expect(opened.thisGraph).toEqual(thisGraph);
     expect(exportEgf(opened)).toBe(raw);
@@ -62,7 +62,7 @@ describe("Settings → This graph", () => {
 
   it("is left out when nothing is set", async () => {
     const raw = readFileSync(SAMPLES[0].path, "utf8");
-    const opened = await decodeEgrx(await encodeEgrx({ ...importEgf(raw), thisGraph: { aiInstructions: "" } }));
+    const opened = await decodeEgrx(await encodeEgrx({ ...importEgf(raw), thisGraph: { aiInstructions: "", testContext: "" } }));
     expect(opened.thisGraph).toBeUndefined();
   });
 });

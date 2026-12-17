@@ -14,6 +14,8 @@ import { useEditor } from "../store/editor";
 import { enumDescription } from "../schema/describe";
 import { isNumeric, keysOfCourse, OPERATOR_SYMBOL, OPPOSITE, operatorsFor, scaleLabel, type KeyInfo } from "../course/keys";
 import { IconButton } from "../ui/controls";
+import { contextKeys } from "../course/graphSettings";
+import { useCurrentThisGraph } from "../store/thisGraph";
 import { t } from "../i18n";
 
 type Cmp = { key: string; operator: Operator; value: string | number | boolean };
@@ -49,7 +51,9 @@ const defaultValue = (k: KeyInfo | undefined): string | number | boolean => {
 export function ConditionEditor({ value, onChange }: { value: Condition; onChange: (c: Condition) => void }) {
   const course = useEditor((s) => s.course)!;
   const lang = useEditor((s) => s.canvasLang);
-  const keys = useMemo(() => keysOfCourse(course, lang), [course, lang]);
+  // The course's keys, and those of the test context (Settings → This graph), read as ctx.<name>.
+  const testContext = useCurrentThisGraph().testContext;
+  const keys = useMemo(() => [...keysOfCourse(course, lang), ...contextKeys(testContext)], [course, lang, testContext]);
   return (
     <div className="condition">
       <ConditionNode value={value} onChange={onChange} keys={keys} depth={0} />

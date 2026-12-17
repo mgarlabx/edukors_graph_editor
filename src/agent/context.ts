@@ -17,6 +17,7 @@ import { baseName } from "../app/os";
 import { localize } from "../course/localize";
 import { editorState } from "./editorTools";
 import { thisGraphOf } from "../store/thisGraph";
+import { testContextVars } from "../course/graphSettings";
 
 export interface MessageContext {
   /** the block that goes in front of the message */
@@ -92,6 +93,11 @@ export function messageContext(withSelection: boolean, mode: "ask" | "auto" | "p
     }
     const open = openTextLine();
     if (open) lines.push(open);
+    const ctx = Object.keys(testContextVars(thisGraphOf(s.docId).testContext));
+    if (ctx.length)
+      lines.push(
+        `Keys of the test context (Settings ▸ This graph), what the author's preview hands the course as the player's context: ${ctx.join(", ")}. A real player may provide other keys or none, so a node whose edges test a ctx. key needs an unconditional edge; no node produces them.`,
+      );
     const graph = thisGraphOf(s.docId).aiInstructions.trim();
     if (graph)
       lines.push(

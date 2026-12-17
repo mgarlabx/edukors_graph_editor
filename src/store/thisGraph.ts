@@ -22,9 +22,9 @@ export function setThisGraph(patch: Partial<GraphSettingsValues>) {
   if (!docId) return;
   const now = thisGraphOf(docId);
   const next = { ...now, ...patch };
-  if (next.aiInstructions === now.aiInstructions) return;
+  if (next.aiInstructions === now.aiInstructions && next.testContext === now.testContext) return;
   // Back to what was saved: the same object, so the course is no longer unsaved on its account.
   const saved = extrasOf(docId).thisGraphSaved ?? EMPTY_SETTINGS;
-  const same = next.aiInstructions === saved.aiInstructions;
+  const same = next.aiInstructions === saved.aiInstructions && next.testContext === saved.testContext;
   setExtras(docId, { thisGraph: same ? extrasOf(docId).thisGraphSaved : next });
 }

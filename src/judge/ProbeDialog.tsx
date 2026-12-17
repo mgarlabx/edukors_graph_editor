@@ -5,6 +5,8 @@
  * answer does not count, why. A pasted answer can be tried without a call.
  */
 import { useMemo, useState } from "react";
+import { testContextVars } from "../course/graphSettings";
+import { currentThisGraph } from "../store/thisGraph";
 import { useEditor } from "../store/editor";
 import { usePrefs } from "../store/prefs";
 import { useUi } from "../store/ui";
@@ -24,7 +26,7 @@ export function ProbeDialog() {
   const course = useEditor((s) => s.course)!;
   const hasKey = usePrefs((s) => s.hasKey);
   const node = course.nodes.find((n) => n.id === nodeId);
-  const latest = currentState(usePreview.getState())?.vars ?? {};
+  const latest = currentState(usePreview.getState())?.vars ?? testContextVars(currentThisGraph().testContext);
   const reads = useMemo(() => {
     if (!node) return [];
     const texts = [

@@ -290,9 +290,15 @@ const shimSource = (seed: PlayerState | null, theme: "system" | "light" | "dark"
 `;
 
 /** The player, with the course in its boot block and the shim before its own script. */
-export function previewHtml(course: Course, opts: { seed: PlayerState | null; lang: string | null; manualJudges: boolean; theme: "system" | "light" | "dark" }): string {
+export function previewHtml(
+  course: Course,
+  opts: { seed: PlayerState | null; lang: string | null; manualJudges: boolean; theme: "system" | "light" | "dark"; context?: Record<string, unknown> | null },
+): string {
   const boot: Record<string, unknown> = { scope: PREVIEW_SCOPE };
   if (opts.lang) boot.lang = opts.lang;
+  // The context, as a host hands it: the player turns it into ctx. keys (Player.contextVars) and puts them in place
+  // of every ctx. key of the saved state. None, and the student runs as an anonymous one does.
+  if (opts.context) boot.context = opts.context;
   // With no key the author's panel replaces the judgement, as in the builder's copy.
   if (opts.manualJudges) boot.preview = true;
   const OPEN = '<script type="application/json" id="edukors-player-boot">';

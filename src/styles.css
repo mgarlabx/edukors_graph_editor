@@ -2474,6 +2474,20 @@ body.is-resizing {
   align-self: center;
 }
 
+.test-context-editor {
+  height: 260px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.test-context-dropped {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--warning);
+}
+
 .problems-only {
   display: inline-flex;
   align-items: center;

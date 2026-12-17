@@ -13,6 +13,8 @@ import { useUi } from "../store/ui";
 import { getText, setText, type TextKind } from "../i18n/texts";
 import { withText } from "../course/localize";
 import { keysOfCourse, scaleLabel, type KeyInfo } from "../course/keys";
+import { contextKeys } from "../course/graphSettings";
+import { useCurrentThisGraph } from "../store/thisGraph";
 import { openLink } from "../app/platform";
 import { useFrameDoc } from "../app/frames";
 import { AutoTextarea, Field, IconButton } from "../ui/controls";
@@ -213,11 +215,18 @@ export function RichPreview({ kind, text, className = "" }: { kind: TextKind; te
   return <div className={`md-preview ${className}`} onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-/** The keys the course produces, for {{STORAGE: key}}: all but those of `owner`, the node being written. */
+/**
+ * The keys the course produces, for {{STORAGE: key}}: all but those of `owner`, the node being written; and those of
+ * the test context (Settings → This graph), as ctx.<name>.
+ */
 export function useStorageKeys(owner?: string): KeyInfo[] {
   const course = useEditor((s) => s.course);
   const lang = useEditor((s) => s.canvasLang);
-  return useMemo(() => (course ? keysOfCourse(course, lang).filter((k) => k.node !== owner) : []), [course, lang, owner]);
+  const testContext = useCurrentThisGraph().testContext;
+  return useMemo(
+    () => (course ? [...keysOfCourse(course, lang).filter((k) => k.node !== owner), ...contextKeys(testContext)] : []),
+    [course, lang, owner, testContext],
+  );
 }
 
 /**

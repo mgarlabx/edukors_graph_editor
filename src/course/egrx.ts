@@ -6,7 +6,7 @@
  *   graph/_rels/course.json.rels         the AI conversations
  *   graph/ai/conversations/<id>.json     the course's AI conversations (Common)
  *   graph/ai/legacy-conversations.json   conversations kept by versions 2.19-2.20, when there were any
- *   graph/editor/this-graph.json         Settings → This graph (the AI instructions), when set: the
+ *   graph/editor/this-graph.json         Settings → This graph (AI instructions, test context), when set: the
  *                                        editor's, for testing the course; never part of the course, so never in an .egf
  *
  * `course` is an Edukors Graph course exactly as the .egf schema describes it: the schema never changes, and an
@@ -37,12 +37,13 @@ const THIS_GRAPH_PART = "graph/editor/this-graph.json";
 /** Settings → This graph, as the .egrx keeps them. */
 export interface ThisGraphFile {
   aiInstructions: string;
+  testContext: string;
 }
 
 const thisGraphOf = (raw: unknown): ThisGraphFile | undefined => {
   const r = (raw ?? {}) as Record<string, unknown>;
-  const value = { aiInstructions: typeof r.aiInstructions === "string" ? r.aiInstructions : "" };
-  return value.aiInstructions ? value : undefined;
+  const value = { aiInstructions: typeof r.aiInstructions === "string" ? r.aiInstructions : "", testContext: typeof r.testContext === "string" ? r.testContext : "" };
+  return value.aiInstructions || value.testContext ? value : undefined;
 };
 
 export interface CourseFile {
