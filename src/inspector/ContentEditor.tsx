@@ -1,6 +1,6 @@
 /**
  * The full-screen editor of a node's content (Markdown or HTML) or of a
- * dynamic node's prompt (Markdown, with {{STORAGE: key}}), opened by the
+ * dynamic node's prompt (Markdown), both with {{STORAGE: key}}, opened by the
  * inspector's ✎: the text as written (Raw) or as it reads (View), a toolbar
  * with the commands that matter most, and long lines broken at the edge or
  * kept whole. What is typed goes into the course at once, as in the inspector,
@@ -136,6 +136,8 @@ export function ContentEditor() {
   const textOf = (l: string) => list.find((e) => e?.lang === l)?.text ?? "";
   const value = textOf(active);
   const node = target.node ? course.nodes.find((n) => n.id === target.node) : undefined;
+  // Saved values can be embedded with {{STORAGE: key}} in a prompt and in whatever a node shows.
+  const storage = prompt || kind === "markdown" || kind === "html";
 
   const run = (command: MarkupCommand) => {
     const el = box.current;
@@ -205,7 +207,7 @@ export function ContentEditor() {
                 </span>
               );
             })}
-            {prompt && (
+            {storage && (
               <span className="ce-tool">
                 <span className="ce-sep" />
                 <StorageKeySelect
@@ -244,17 +246,17 @@ export function ContentEditor() {
               placeholder={placeholder}
               onChange={(e) => {
                 writeText(path, active, e.target.value);
-                if (prompt) complete(e.target);
+                if (storage) complete(e.target);
               }}
               onKeyDown={(e) => {
-                if (prompt && completion.onKeyDown(e)) return;
+                if (storage && completion.onKeyDown(e)) return;
                 const command = commandKey(e) && !e.altKey && !e.shiftKey ? KEYS[e.key.toLowerCase()] : undefined;
                 if (!command) return;
                 e.preventDefault();
                 run(command);
               }}
-              onBlur={prompt ? () => setTimeout(completion.close, 150) : undefined}
-              onScroll={prompt ? completion.close : undefined}
+              onBlur={storage ? () => setTimeout(completion.close, 150) : undefined}
+              onScroll={storage ? completion.close : undefined}
             />
           ) : (
             <RichPreview kind={markup} text={value} className="ce-view" />

@@ -1,11 +1,12 @@
 /**
  * The fields every node form is built from: a localized text, shown and written
- * in the language chosen at the inspector's head (the map's language), and a
- * prompt box that completes {{STORAGE: key}}. A node's content (Markdown or HTML) and a dynamic
+ * in the language chosen at the inspector's head (the map's language), completing
+ * {{STORAGE: key}} in every text the student reads or the AI is sent (never in a plain one: a title, a button's
+ * label). A node's content (Markdown or HTML) and a dynamic
  * node's prompt are not typed here: the field shows them, and its ✎ opens the
  * full-screen editor (ContentEditor.tsx).
  */
-import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
+import { useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import DOMPurify from "dompurify";
 import { marked } from "marked";
 import { courseLangs, useEditor } from "../store/editor";
@@ -50,13 +51,14 @@ interface LocalizedProps {
   /** optional, and its box shown even while the course has no such text: typing in it adds it */
   open?: boolean;
   minRows?: number;
-  /** the node whose own keys {{STORAGE}} should not offer */
+  /** the node whose own keys {{STORAGE}} should not offer; by default, the node the path is in */
   owner?: string;
   /** a node's content (kind markdown or html) or a prompt: shown here, written in the full-screen editor */
   fullEditor?: boolean;
 }
 
-export function LocalizedField({ path, label, help, kind, optional, open, minRows, owner, fullEditor }: LocalizedProps) {
+export function LocalizedField({ path, label, help, kind, optional, open, minRows, owner: ownerGiven, fullEditor }: LocalizedProps) {
+  const owner = ownerGiven ?? (path.startsWith("node:") ? path.slice(5).split("/")[0] : undefined);
   const course = useEditor((s) => s.course)!;
   const update = useEditor((s) => s.update);
   const langs = courseLangs(course);
@@ -86,7 +88,7 @@ export function LocalizedField({ path, label, help, kind, optional, open, minRow
       kind: kind as "markdown" | "html" | "prompt",
       lang: active,
       label,
-      node: path.startsWith("node:") ? path.slice(5).split("/")[0] : undefined,
+      node: owner,
     });
 
   const value = text(active);
@@ -180,12 +182,26 @@ function LangEditor(props: {
   owner?: string;
 }) {
   const { value, sourceText, isSource, onChange, kind, minRows, owner } = props;
-  const single = kind === "plain" || kind === "inline";
   return (
     <div className="lang-editor">
       {kind === "prompt" ? (
         <StorageTextarea value={value} onChange={onChange} minRows={minRows ?? 5} owner={owner} placeholder={isSource ? t("loc.promptPlaceholder") : t("loc.optionalLang")} />
-      ) : single ? (
+      ) : kind === "markdown" ? (
+        // Shown to the student, so it may show a saved value: the player fills the tag in, outside code.
+        <StorageTextarea
+          value={value}
+          onChange={onChange}
+          minRows={minRows ?? 4}
+          owner={owner}
+          className={value.trim() ? "" : "is-empty"}
+          placeholder={isSource ? "" : sourceText.slice(0, 300)}
+          spellCheck
+          mono={false}
+        />
+      ) : kind === "inline" ? (
+        // An option's or a field's label: one line, with the completion but no "Insert" list under each one.
+        <StorageTextarea value={value} onChange={onChange} owner={owner} className={value.trim() ? "" : "is-empty"} placeholder={isSource ? "" : sourceText} single />
+      ) : kind === "plain" ? (
         <input className={`input wide ${value.trim() ? "" : "is-empty"}`} value={value} onChange={(e) => onChange(e.target.value)} placeholder={isSource ? "" : sourceText} />
       ) : (
         <AutoTextarea
@@ -234,7 +250,11 @@ export function useStorageKeys(owner?: string): KeyInfo[] {
  * the keys that match what follows, ↑ ↓ choose, ↵ or ⇥ write the key, Esc
  * closes the list. `write` puts a text in place of a part of the box's text.
  */
-export function useStorageCompletion(box: RefObject<HTMLTextAreaElement | null>, owner: string | undefined, write: (from: number, to: number, text: string) => void) {
+export function useStorageCompletion(
+  box: RefObject<HTMLTextAreaElement | HTMLInputElement | null>,
+  owner: string | undefined,
+  write: (from: number, to: number, text: string) => void,
+) {
   const keys = useStorageKeys(owner);
   const [query, setQuery] = useState<StorageQuery | null>(null);
   const [active, setActive] = useState(0);
@@ -242,8 +262,8 @@ export function useStorageCompletion(box: RefObject<HTMLTextAreaElement | null>,
   const open = matches.length > 0;
 
   /** Reads what is before the caret: a "{{" being typed opens the list. */
-  const detect = (el: HTMLTextAreaElement) => {
-    const next = storageQuery(el.value.slice(0, el.selectionStart));
+  const detect = (el: HTMLTextAreaElement | HTMLInputElement) => {
+    const next = storageQuery(el.value.slice(0, el.selectionStart ?? el.value.length));
     setQuery(next);
     setActive(0);
     return next;
@@ -251,11 +271,11 @@ export function useStorageCompletion(box: RefObject<HTMLTextAreaElement | null>,
   const pick = (key: string) => {
     const el = box.current;
     if (!el || !query) return;
-    write(query.start, el.selectionStart, storageRef(key));
+    write(query.start, el.selectionStart ?? el.value.length, storageRef(key));
     setQuery(null);
   };
   /** The list's keys while it is open; true when the key pressed was the list's. */
-  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>) => {
     if (!open) return false;
     if (e.key === "ArrowDown") setActive((a) => (a + 1) % matches.length);
     else if (e.key === "ArrowUp") setActive((a) => (a - 1 + matches.length) % matches.length);
@@ -300,7 +320,11 @@ export const StorageKeySelect = ({ keys, onPick, disabled }: { keys: KeyInfo[]; 
   </select>
 );
 
-/** A prompt box; typing "{{" offers every key the course produces. */
+/**
+ * A box for a text that may show saved values: typing "{{" offers every key the course produces and those of the test
+ * context. A prompt, in monospace; a text the student reads (mono false); a label, on one line (single), with no
+ * "Insert" list.
+ */
 export function StorageTextarea({
   value,
   onChange,
@@ -308,6 +332,9 @@ export function StorageTextarea({
   owner,
   placeholder,
   className,
+  spellCheck,
+  mono = true,
+  single = false,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -315,8 +342,11 @@ export function StorageTextarea({
   owner?: string;
   placeholder?: string;
   className?: string;
+  spellCheck?: boolean;
+  mono?: boolean;
+  single?: boolean;
 }) {
-  const ref = useRef<HTMLTextAreaElement | null>(null);
+  const ref = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
   const completion = useStorageCompletion(ref, owner, (from, to, text) => {
     onChange(value.slice(0, from) + text + value.slice(to));
     const caret = from + text.length;
@@ -326,20 +356,32 @@ export function StorageTextarea({
     });
   });
 
+  const events = {
+    onChange: (e: ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
+      onChange(e.target.value);
+      completion.detect(e.target);
+    },
+    onKeyDown: completion.onKeyDown,
+    onBlur: () => setTimeout(completion.close, 150),
+  };
+
+  if (single)
+    return (
+      <div className="storage-box">
+        <input ref={(el) => void (ref.current = el)} className={`input wide ${className ?? ""}`} value={value} placeholder={placeholder} {...events} />
+        {completion.menu()}
+      </div>
+    );
   return (
     <div className="storage-box">
       <AutoTextarea
-        innerRef={ref}
-        className={`mono ${className ?? ""}`}
+        innerRef={(el) => void (ref.current = el)}
+        className={`${mono ? "mono" : ""} ${className ?? ""}`}
         value={value}
         minRows={minRows}
         placeholder={placeholder}
-        onChange={(e) => {
-          onChange(e.target.value);
-          completion.detect(e.target);
-        }}
-        onKeyDown={completion.onKeyDown}
-        onBlur={() => setTimeout(completion.close, 150)}
+        spellCheck={spellCheck}
+        {...events}
       />
       {completion.menu()}
       <div className="storage-insert">
