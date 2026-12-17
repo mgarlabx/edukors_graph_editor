@@ -1738,6 +1738,10 @@ kbd {
   color: var(--warning);
 }
 
+.problem-note .problem-icon {
+  color: var(--muted);
+}
+
 .problem-where {
   color: var(--muted);
   white-space: nowrap;

@@ -9,6 +9,7 @@
 import type { Course } from "../schema/types";
 import type { PlayerState } from "../preview/session";
 import type { KeyInfo } from "./keys";
+import type { ContextRead } from "../validate/rules";
 
 export interface GraphSettingsValues {
   aiInstructions: string;
@@ -103,6 +104,17 @@ export function contextKeys(testContext: string): KeyInfo[] {
     ...(Array.isArray(v) ? { options: v.map(String) } : {}),
     label: key.slice(CTX.length),
   }));
+}
+
+/**
+ * Where the course reads a 'ctx.' key the test context does not have: the preview runs those parts as for a student
+ * with no such key (an empty text, the edge not taken). Not a problem of the course, which a player may well hand that
+ * key: a note of the editor's, never an issue of the validator.
+ */
+export function missingContext(reads: ContextRead[], testContext: string): ContextRead[] {
+  const parsed = parseTestContext(testContext);
+  if (!parsed.ok) return [];
+  return reads.filter((r) => !(r.key in parsed.vars));
 }
 
 /** The test context, indented; the text as it was when it is not JSON. */

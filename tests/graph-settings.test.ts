@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { contextKeys, contextVars, firstNodeId, formatJson, parseTestContext, startState, testContextValue } from "../src/course/graphSettings";
+import { contextKeys, contextVars, firstNodeId, formatJson, missingContext, parseTestContext, startState, testContextValue } from "../src/course/graphSettings";
 import { diagnose } from "../src/validate";
 import { SAMPLES, clone, loadSample } from "./helpers";
 
@@ -117,5 +117,28 @@ describe("ctx. keys in the course", () => {
     expect(errors(course).length).toBe(before);
     sm.content.item[0].text += " {{STORAGE: q9.nothing}}";
     expect(errors(course).length).toBe(before + 1);
+  });
+});
+
+describe("ctx. keys the test context does not have", () => {
+  const context = () => JSON.parse(readFileSync(join(__dirname, "..", "..", "edukors_graph", "samples", "02_09_context.egf"), "utf8"));
+  const missing = (testContext: string) => missingContext(diagnose(context()).contextReads, testContext).map((r) => `${r.key} @ ${r.where}`);
+
+  it("are every read of the course, where it is, with no context at all", () => {
+    expect(missing("")).toEqual(["ctx.prev.level @ edge sm1 -> sm3", "ctx.name @ node sm1.content.item", "ctx.prev.level @ node sm3.content.item"]);
+  });
+
+  it("are none once the context has them, and the others stay", () => {
+    expect(missing('{"name": "Ana", "prev": {"level": 2}}')).toEqual([]);
+    expect(missing('{"Name": "Ana"}')).toEqual(["ctx.prev.level @ edge sm1 -> sm3", "ctx.prev.level @ node sm3.content.item"]);
+  });
+
+  it("are no issue of the course: the validator says the same with or without them", () => {
+    const course = context();
+    expect(diagnose(course).issues.filter((i) => i.message.includes("ctx."))).toEqual([]);
+  });
+
+  it("are not looked for while the context is not valid JSON", () => {
+    expect(missing("{")).toEqual([]);
   });
 });

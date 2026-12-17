@@ -1,10 +1,12 @@
 /** Every error and warning, with a click to the node or edge it points at (plan 5.4). */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useEditor } from "../store/editor";
 import { useUi } from "../store/ui";
 import { asScriptLines } from "./rules";
-import { issueText, issueWhere } from ".";
+import { issueText, issueWhere, type Issue } from ".";
 import { t } from "../i18n";
+import { missingContext } from "../course/graphSettings";
+import { useCurrentThisGraph } from "../store/thisGraph";
 
 export function ProblemsPanel() {
   const diagnostics = useEditor((s) => s.diagnostics);
@@ -13,7 +15,13 @@ export function ProblemsPanel() {
   const [filter, setFilter] = useState<"all" | "error" | "warning">("all");
   // One node's problems alone, when its badge on the map was clicked.
   const only = useUi((s) => s.problemsNode);
+  // The editor's notes on the test context: no problem of the course, so never counted, filtered or copied with them.
+  const testContext = useCurrentThisGraph().testContext;
+  const notes = useMemo(() => (diagnostics ? missingContext(diagnostics.contextReads, testContext) : []), [diagnostics, testContext]);
   if (!diagnostics) return null;
+  const course = useEditor.getState().course;
+  const nodeOf = (n: (typeof notes)[number]) => n.node ?? (n.edge !== undefined ? course?.edges[n.edge]?.from : undefined);
+  const myNotes = filter === "all" ? notes.filter((n) => !only || nodeOf(n) === only) : [];
   const mine = only ? diagnostics.issues.filter((i) => i.node === only) : diagnostics.issues;
   const counts = only ? { error: mine.filter((i) => i.level === "error").length, warning: mine.filter((i) => i.level === "warning").length } : { error: diagnostics.errors, warning: diagnostics.warnings };
   const list = mine.filter((i) => filter === "all" || i.level === filter);
@@ -41,7 +49,7 @@ export function ProblemsPanel() {
           {t("problems.copy")}
         </button>
       </div>
-      {!list.length ? (
+      {!list.length && !myNotes.length ? (
         <p className="pad muted">{diagnostics.errors + diagnostics.warnings === 0 ? t("problems.clean") : t("problems.noneHere")}</p>
       ) : (
         <ul className="problem-list">
@@ -59,6 +67,16 @@ export function ProblemsPanel() {
                 <code className="problem-where">{issueWhere(i)}</code>
                 <span className="problem-message">{issueText(i)}</span>
                 {i.source === "schema" && <span className="pill">schema</span>}
+              </button>
+            </li>
+          ))}
+          {myNotes.map((n, k) => (
+            <li key={`ctx-${k}`}>
+              <button className="problem problem-note" onClick={() => (n.node ? reveal({ node: n.node }) : n.edge !== undefined && reveal({ edge: n.edge }))}>
+                <span className="problem-icon">ℹ</span>
+                <code className="problem-where">{issueWhere({ where: n.where } as Issue)}</code>
+                <span className="problem-message">{t("problems.contextMissing", { key: n.key })}</span>
+                <span className="pill">{t("problems.testContext")}</span>
               </button>
             </li>
           ))}

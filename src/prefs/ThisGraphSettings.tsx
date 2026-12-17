@@ -5,7 +5,7 @@
 import { lazy, Suspense } from "react";
 import { useEditor } from "../store/editor";
 import { setThisGraph, useCurrentThisGraph } from "../store/thisGraph";
-import { formatJson, parseTestContext } from "../course/graphSettings";
+import { formatJson, missingContext, parseTestContext } from "../course/graphSettings";
 import { Field } from "../ui/controls";
 import { t } from "../i18n";
 
@@ -13,9 +13,13 @@ const TestContextEditor = lazy(() => import("./TestContextEditor"));
 
 export function ThisGraphSettings() {
   const docId = useEditor((s) => s.docId);
+  const reads = useEditor((s) => s.diagnostics?.contextReads);
   const values = useCurrentThisGraph();
   if (!docId) return <p className="muted">{t("graph.noCourse")}</p>;
   const parsed = parseTestContext(values.testContext);
+  // The ctx. keys the course reads and this context leaves out, once each: the preview runs them as for a student
+  // with no such key.
+  const missing = [...new Set(missingContext(reads ?? [], values.testContext).map((r) => r.key))];
 
   return (
     <div className="graph-settings">
@@ -55,6 +59,17 @@ export function ThisGraphSettings() {
                 ))}
               </ul>
             </>
+          )}
+          {missing.length > 0 && (
+            <p className="muted small">
+              {t("graph.testContextMissing")}{" "}
+              {missing.map((k, n) => (
+                <span key={k}>
+                  {n > 0 && ", "}
+                  <code>{k}</code>
+                </span>
+              ))}
+            </p>
           )}
         </Field>
       </div>

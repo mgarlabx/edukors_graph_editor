@@ -43,6 +43,18 @@ export interface RulesResult {
   order: string[];
   langs: string[];
   reachable: Set<string>;
+  /**
+   * Where the course reads a 'ctx.' key: an edge's condition, a prompt, a text the student reads. The editor's own,
+   * for the test context (Settings → This graph); validate.php has no such list, and no issue comes from it.
+   */
+  contextReads: ContextRead[];
+}
+
+export interface ContextRead {
+  key: string;
+  where: string;
+  node?: string;
+  edge?: number;
 }
 
 const LANG_RE = /^[a-z]{2}(-[A-Z]{2})?$/;
@@ -1063,6 +1075,7 @@ export function validateRules(course: unknown): RulesResult {
   type Out = { edge: Dict; index: number };
   const outgoing = new Map<string, Out[]>([...ids.keys()].map((nid) => [nid, []]));
   const reads: [string, string, string, unknown, number][] = [];
+  const contextReads: ContextRead[] = [];
   // The nodes with an edge whose condition tests a 'ctx.' key, at any depth.
   const testsContext = new Set<string>();
   edges.forEach((edge, i) => {
@@ -1086,7 +1099,10 @@ export function validateRules(course: unknown): RulesResult {
     if (has(edge, "when"))
       for (const [key, value] of collectConditionKeys(edge.when, `${where}.when`, rep, i)) {
         reads.push([src, key, where, value, i]);
-        if (isContextKey(key)) testsContext.add(src);
+        if (isContextKey(key)) {
+          testsContext.add(src);
+          contextReads.push({ key, where, edge: i });
+        }
       }
   });
 
@@ -1204,7 +1220,7 @@ export function validateRules(course: unknown): RulesResult {
         used.add(key);
         const where = `node ${nid} prompt`;
         if (!isKey(key)) rep.error(where, "storage-invalid", { key });
-        else if (isContextKey(key)) continue;
+        else if (isContextKey(key)) contextReads.push({ key, where, node: nid });
         else if (!produced.has(key)) rep.error(where, "storage-unproduced", { key });
         else if (ancestors.size && !upstreamOf(produced.get(key)!, nid))
           rep.warn(where, "storage-not-upstream", { key, producer: produced.get(key)!, node: nid });
@@ -1221,7 +1237,7 @@ export function validateRules(course: unknown): RulesResult {
       for (const key of keys) {
         used.add(key);
         if (!isKey(key)) rep.error(where, "storage-invalid", { key });
-        else if (isContextKey(key)) continue;
+        else if (isContextKey(key)) contextReads.push({ key, where, node: nid });
         else if (!produced.has(key)) rep.error(where, "storage-unproduced", { key });
         // A node saves its keys only when the student moves on from it, and the feedback of a quiz question appears
         // as soon as the question is answered.
@@ -1265,6 +1281,7 @@ export function validateRules(course: unknown): RulesResult {
     order,
     langs,
     reachable,
+    contextReads,
   };
 }
 
