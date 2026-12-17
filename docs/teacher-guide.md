@@ -123,7 +123,7 @@ O conteúdo de um passo *Texto* (markdown) ou *HTML*, e o prompt de um passo *Te
 - Em **View**, cada `{{STORAGE: …}}` aparece como uma etiqueta com o nome da chave (verde para as chaves do contexto), no lugar onde o estudante verá o valor.
 - O ícone na ponta direita da barra liga e desliga a quebra das linhas longas.
 - Num curso com vários idiomas, o seletor no alto troca o idioma do texto.
-- O ✦ no alto abre e fecha o **assistente de IA** ao lado do texto. Ele sabe qual texto você tem aberto e em qual idioma: peça "deixe este texto mais curto", "acrescente um exemplo aqui", "traduza isto para o espanhol", e o que ele escrever aparece na caixa (⌘Z desfaz).
+- O botão **Assistente de IA**, na ponta direita da barra de cima, abre e fecha o assistente ao lado do texto. Ele sabe qual texto você tem aberto e em qual idioma: peça "deixe este texto mais curto", "acrescente um exemplo aqui", "traduza isto para o espanhol", e o que ele escrever aparece na caixa (⌘Z desfaz).
 - O que você digita vai para o curso na hora: **Concluir** (ou Esc) fecha o editor sem perder nada, e ⌘Z desfaz.
 
 ## 6. Caminhos diferentes para estudantes diferentes
@@ -222,7 +222,7 @@ O arquivo é gravado ao lado do `.egrx`, com o mesmo nome (por exemplo, `meu-cur
 
 ## 12. O assistente de IA
 
-O botão **Assistente de IA**, na ponta direita da barra de cima, abre o painel do assistente na ponta direita da janela, ao lado do mapa; clique de novo (ou no ✕ do painel) para fechá-lo. O assistente trabalha no curso da conversa: lê os passos, escreve, liga setas, traduz, valida, corrige e organiza o mapa. Com o editor de conteúdo aberto, o ✦ do alto dele traz o assistente para o lado do texto, para trabalhar naquele texto (seção 5).
+O botão **Assistente de IA**, na ponta direita da barra de cima, abre o painel do assistente na ponta direita da janela, ao lado do mapa; clique de novo (ou no ✕ do painel) para fechá-lo. O assistente trabalha no curso da conversa: lê os passos, escreve, liga setas, traduz, valida, corrige e organiza o mapa. Com o editor de conteúdo aberto, o mesmo botão abre o assistente ao lado do texto, para trabalhar naquele texto (seção 5).
 
 **Antes de usar.** O assistente responde com uma conta sua no **Claude Code** (Anthropic) ou no **Codex** (OpenAI), programas que você instala no seu computador. Em **Configurações → Assistente de IA**:
 

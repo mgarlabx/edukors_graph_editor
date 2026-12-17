@@ -123,7 +123,7 @@ The content of a *Text* (markdown) or *HTML* step, and the prompt of an *AI text
 - In **View**, each `{{STORAGE: …}}` shows as a tag with the key's name (green for the context's keys), where the student will see the value.
 - The icon at the right end of the bar turns the wrapping of long lines on and off.
 - In a course with several languages, the selector at the top switches the text's language.
-- The ✦ at the top opens and closes the **AI assistant** beside the text. It knows which text you have open and in which language: ask it to "make this shorter", "add an example here", "translate this into Spanish", and what it writes appears in the box (⌘Z undoes).
+- The **AI assistant** button, at the far right of the top bar, opens and closes the assistant beside the text. It knows which text you have open and in which language: ask it to "make this shorter", "add an example here", "translate this into Spanish", and what it writes appears in the box (⌘Z undoes).
 - What you type goes into the course right away: **Done** (or Esc) closes the editor without losing anything, and ⌘Z undoes.
 
 ## 6. Different paths for different students
@@ -222,7 +222,7 @@ The file is written next to the `.egrx`, with the same name (for example, `my-co
 
 ## 12. The AI assistant
 
-The **AI assistant** button, at the far right of the top bar, opens the assistant's panel at the right end of the window, beside the map; click it again (or the panel's ✕) to close it. The assistant works on the conversation's course: it reads the steps, writes, connects arrows, translates, validates, fixes and arranges the map. With the content editor open, its own ✦ brings the assistant beside the text, to work on that text (section 5).
+The **AI assistant** button, at the far right of the top bar, opens the assistant's panel at the right end of the window, beside the map; click it again (or the panel's ✕) to close it. The assistant works on the conversation's course: it reads the steps, writes, connects arrows, translates, validates, fixes and arranges the map. With the content editor open, the same button opens the assistant beside the text, to work on that text (section 5).
 
 **Before you start.** The assistant answers with an account of yours in **Claude Code** (Anthropic) or **Codex** (OpenAI), programs you install on your computer. In **Settings → AI assistant**:
 
