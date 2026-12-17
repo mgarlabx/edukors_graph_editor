@@ -1,15 +1,21 @@
 #!/usr/bin/env node
 /**
- * Brings the editor's copies up to date with the edukors_graph repository, and
- * says which of the editor's ports to review when the code they mirror moved.
+ * Brings the editor's copy of the schema up to date with the edukors_graph
+ * repository, and says what to review when the code the editor mirrors moved.
  *
- *   node scripts/update-assets.mjs            copy, record, warn
+ *   node scripts/update-assets.mjs            copy the schema, record, warn
  *   node scripts/update-assets.mjs --check    only report what differs
  *
- * Copied verbatim (plan §6): the schema, the player and the viewer. The
+ * Copied verbatim: the schema, the source of truth of the format, the same in
+ * every player. Nothing else: the players are independent code (EDUKORS/
+ * CLAUDE.md), so the editor's player and viewer (assets/course_player.html,
+ * assets/course_viewer.html) are never overwritten from the reference ones. A
+ * change there is made by reading and editing the editor's own file. The
  * samples are the editor's own. Not copied but watched, because the editor
- * carries a port of each and they must move together (plan §5.5, §8):
+ * carries its own version of each and they must agree (plan §5.5, §8):
  *
+ *   player/assets/course_player.html → assets/course_player.html
+ *   player/assets/course_viewer.html → assets/course_viewer.html
  *   player/public/assets/bridge.js   → src/preview/shim.ts
  *   player/src/ai.php                → src/judge/pipeline.ts
  *   player/src/course.php            → src/course/condition.ts, src/judge/pipeline.ts
@@ -25,7 +31,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const GRAPH = process.env.EDUKORS_GRAPH ?? join(process.env.HOME ?? "", "Library/CloudStorage/Dropbox/EDUKORS/edukors_graph");
+const GRAPH = process.env.EDUKORS_GRAPH ?? join(process.env.HOME ?? "", "Library/CloudStorage/Dropbox/EDUKORS/edukors_apps/edukors_graph");
 const CHECK = process.argv.includes("--check");
 const RECORD = join(ROOT, "assets", "VERSIONS.json");
 
@@ -37,11 +43,7 @@ if (!existsSync(GRAPH)) {
 const sha = (text) => createHash("sha256").update(text).digest("hex").slice(0, 16);
 const read = (path) => readFileSync(path, "utf8");
 
-const copies = [
-  [join(GRAPH, "schema/schema.json"), join(ROOT, "src/schema/schema.json")],
-  [join(GRAPH, "player/assets/course_player.html"), join(ROOT, "assets/course_player.html")],
-  [join(GRAPH, "player/assets/course_viewer.html"), join(ROOT, "assets/course_viewer.html")],
-];
+const copies = [[join(GRAPH, "schema/schema.json"), join(ROOT, "src/schema/schema.json")]];
 
 /** A class of the player's one-line script, by name, up to the next top-level class. */
 const playerSection = (html, name) => {
@@ -53,7 +55,11 @@ const playerSection = (html, name) => {
 };
 
 const player = read(join(GRAPH, "player/assets/course_player.html"));
+// The editor's own player: what the preview runs, and what the shim hooks into.
+const ownPlayer = read(join(ROOT, "assets/course_player.html"));
 const watched = {
+  "player": { text: player, review: "assets/course_player.html, the editor's own player (edit it by hand; never copy over it)" },
+  "viewer": { text: read(join(GRAPH, "player/assets/course_viewer.html")), review: "assets/course_viewer.html, the editor's own viewer (edit it by hand; never copy over it)" },
   "bridge.js": { text: read(join(GRAPH, "player/public/assets/bridge.js")), review: "src/preview/shim.ts" },
   "ai.php": { text: read(join(GRAPH, "player/src/ai.php")), review: "src/judge/pipeline.ts" },
   "course.php": { text: read(join(GRAPH, "player/src/course.php")), review: "src/course/condition.ts, src/judge/pipeline.ts (resolveStorage)" },
@@ -90,7 +96,7 @@ for (const [from, to] of copies) {
   }
 }
 
-console.log("\nPorts to keep in step");
+console.log("\nWatched: the editor has its own version of each");
 const warnings = [];
 for (const [name, { text, review }] of Object.entries(watched)) {
   const now = sha(text);
@@ -103,13 +109,13 @@ for (const [name, { text, review }] of Object.entries(watched)) {
   }
 }
 
-// The shim must still find what it hooks into.
+// The shim must still find what it hooks into, in the editor's own player.
 const bridge = watched["bridge.js"].text;
 const hooks = [
-  ["the player still asks api.anthropic.com", player.includes("https://api.anthropic.com/v1/messages")],
-  ["judgements still travel as #edukors:<id>", player.includes("#edukors:")],
-  ["the boot block is still #edukors-player-boot", player.includes('id="edukors-player-boot"')],
-  ["the player still saves under edukors.player.<scope>", player.includes('"edukors.player."')],
+  ["the editor's player still asks api.anthropic.com", ownPlayer.includes("https://api.anthropic.com/v1/messages")],
+  ["judgements still travel as #edukors:<id>", ownPlayer.includes("#edukors:")],
+  ["the boot block is still #edukors-player-boot", ownPlayer.includes('id="edukors-player-boot"')],
+  ["the editor's player still saves under edukors.player.<scope>", ownPlayer.includes('"edukors.player."')],
   ["bridge.js still intercepts fetch", /window\.fetch\s*=/.test(bridge)],
 ];
 console.log("\nHooks the shim relies on");

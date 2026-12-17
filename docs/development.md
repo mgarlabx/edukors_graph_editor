@@ -77,11 +77,11 @@ scripts/        build, package, smoke, update-assets, gen-types, gen-validators,
 ## Manter em dia com o repositório
 
 ```sh
-npm run update-assets          # copia schema, player e viewer
+npm run update-assets          # copia o schema; avisa se o player, o viewer ou o validador de referência mudaram
 node scripts/update-assets.mjs --check
 ```
 
-O script também vigia o código que o editor porta — `bridge.js`, `ai.php`, `course.php`, as classes `Ai`, `JudgeView` e `Course` do player e o `validate.php` — e avisa qual arquivo do editor revisar quando um deles muda. Depois, `npm test` diz se a paridade se manteve.
+Só o schema é copiado: ele é a fonte de verdade do formato. O player e o viewer do editor (`assets/course_player.html`, `assets/course_viewer.html`) são código do editor, independente dos outros players (ver `EDUKORS/CLAUDE.md`), e nunca são sobrescritos pelos de referência; uma mudança neles é feita lendo e editando o arquivo do editor. O script vigia o player e o viewer de referência e o código que o editor porta — `bridge.js`, `ai.php`, `course.php`, as classes `Ai`, `JudgeView` e `Course` do player e o `validate.php` — e avisa qual arquivo do editor revisar quando um deles muda. Os ganchos de que o shim depende são conferidos no player do editor. Depois, `npm test` diz se a paridade se manteve. O registro (`assets/VERSIONS.json`) só deve ser gravado depois de revisados os avisos, porque gravá-lo os silencia.
 
 ## Limitações conhecidas
 
