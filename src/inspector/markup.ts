@@ -162,3 +162,40 @@ export function storageQuery(before: string): StorageQuery | null {
 
 /** What a key picked from the list writes. */
 export const storageRef = (key: string) => `{{STORAGE: ${key}}}`;
+
+/** The elements whose content the player leaves as it is: a {{STORAGE}} there is shown as written. */
+const VERBATIM = new Set(["code", "pre", "script", "style", "textarea"]);
+const PILL_RE = /\{\{\s*STORAGE:\s*([^}]+?)\s*\}\}/g;
+const escapeAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * Rendered HTML with each {{STORAGE: key}} the player would fill in shown as a pill: the key, with the tag as its
+ * title. Code is left as written, as the player leaves it (<code>, <pre>, <script>, <style>, <textarea>; Markdown's
+ * `code` and ``` blocks render as those). The HTML is read as text, tag by tag, never through a document: the
+ * preview's own sanitizing, or its sandbox, stays what it was.
+ */
+export function storagePills(html: string): string {
+  if (!html.includes("{{")) return html;
+  let depth = 0;
+  return html
+    .split(/(<[^>]*>)/)
+    .map((part) => {
+      const tag = /^<(\/?)([a-zA-Z][a-zA-Z0-9-]*)[^>]*?(\/?)>$/.exec(part);
+      if (tag) {
+        if (VERBATIM.has(tag[2].toLowerCase()) && !tag[3]) depth = Math.max(0, depth + (tag[1] ? -1 : 1));
+        return part;
+      }
+      if (depth || part.startsWith("<")) return part;
+      return part.replace(PILL_RE, (whole, key: string) => {
+        const ctx = key.startsWith("ctx.") ? " is-ctx" : "";
+        return `<span class="storage-pill${ctx}" title="${escapeAttr(whole)}">${escapeAttr(key)}</span>`;
+      });
+    })
+    .join("");
+}
+
+/** The pill's look inside a static-html preview, whose frame does not see the editor's styles. */
+export const STORAGE_PILL_CSS =
+  ".storage-pill{display:inline-block;padding:0 7px;border-radius:999px;font:600 0.85em/1.5 ui-monospace,Menlo,monospace;" +
+  "background:#e6effc;color:#1d4f91;border:1px solid #b9d0f2;white-space:nowrap}" +
+  ".storage-pill.is-ctx{background:#eaf6ee;color:#1f6b3a;border-color:#bfe3cb}";

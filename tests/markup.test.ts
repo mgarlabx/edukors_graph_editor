@@ -4,7 +4,7 @@
  * prompt completes.
  */
 import { describe, expect, it } from "vitest";
-import { applyMarkup, storageQuery, storageRef, type Markup, type MarkupCommand } from "../src/inspector/markup";
+import { applyMarkup, storagePills, storageQuery, storageRef, type Markup, type MarkupCommand } from "../src/inspector/markup";
 
 /** Runs a command on a text whose selection is marked with [ and ], and marks the selection after it the same way. */
 const run = (kind: Markup, command: MarkupCommand, marked: string) => {
@@ -91,5 +91,27 @@ describe("{{STORAGE: key}} in a prompt", () => {
 
   it("writes the key picked", () => {
     expect(storageRef("f1.text")).toBe("{{STORAGE: f1.text}}");
+  });
+});
+
+describe("{{STORAGE}} as a pill in the rendered text", () => {
+  const pill = (key: string, cls = "") => `<span class="storage-pill${cls}" title="{{STORAGE: ${key}}}">${key}</span>`;
+
+  it("shows the key, a ctx. key apart", () => {
+    expect(storagePills("<p>You chose <strong>{{STORAGE: f1.cat}}</strong>, {{ STORAGE:ctx.name }}.</p>")).toBe(
+      `<p>You chose <strong>${pill("f1.cat")}</strong>, <span class="storage-pill is-ctx" title="{{ STORAGE:ctx.name }}">ctx.name</span>.</p>`,
+    );
+  });
+
+  it("leaves code as written, as the player does", () => {
+    const html = "<p><code>{{STORAGE: f1.cat}}</code></p><pre><code class=\"x\">{{STORAGE: f1.cat}}</code></pre><script>a('{{STORAGE: f1.cat}}')</script>";
+    expect(storagePills(html)).toBe(html);
+    expect(storagePills("<pre>{{STORAGE: a.b}}</pre><p>{{STORAGE: a.b}}</p>")).toBe(`<pre>{{STORAGE: a.b}}</pre><p>${pill("a.b")}</p>`);
+  });
+
+  it("escapes what it writes, and leaves a text with no tag untouched", () => {
+    expect(storagePills("<p>{{STORAGE: <b>x</b>}}</p>")).toBe("<p>{{STORAGE: <b>x</b>}}</p>");
+    expect(storagePills('<p>{{STORAGE: a"b}}</p>')).toBe('<p><span class="storage-pill" title="{{STORAGE: a&quot;b}}">a&quot;b</span></p>');
+    expect(storagePills("<p>plain</p>")).toBe("<p>plain</p>");
   });
 });

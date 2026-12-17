@@ -20,7 +20,7 @@ import { openLink } from "../app/platform";
 import { useFrameDoc } from "../app/frames";
 import { AutoTextarea, Field, IconButton } from "../ui/controls";
 import { EditIcon } from "../ui/icons";
-import { storageQuery, storageRef, type StorageQuery } from "./markup";
+import { STORAGE_PILL_CSS, storagePills, storageQuery, storageRef, type StorageQuery } from "./markup";
 import { t } from "../i18n";
 import type { Course, Loc } from "../schema/types";
 
@@ -217,9 +217,16 @@ function LangEditor(props: {
   );
 }
 
-/** Markdown as the student reads it, or HTML in a sandbox. A link opens in the computer's browser: the editor's window never leaves the editor. */
+/**
+ * Markdown as the student reads it, or HTML in a sandbox. A link opens in the computer's browser: the editor's window
+ * never leaves the editor. Each {{STORAGE: key}} the player fills in shows as a pill with the key (code aside).
+ */
 export function RichPreview({ kind, text, className = "" }: { kind: TextKind; text: string; className?: string }) {
-  const html = useMemo(() => (kind === "html" ? text : DOMPurify.sanitize(String(marked.parse(text ?? "", { async: false })))), [kind, text]);
+  const html = useMemo(() => {
+    if (kind !== "html") return storagePills(DOMPurify.sanitize(String(marked.parse(text ?? "", { async: false }))));
+    const pills = storagePills(text ?? "");
+    return pills === text ? text : `<style>${STORAGE_PILL_CSS}</style>${pills}`;
+  }, [kind, text]);
   const doc = useFrameDoc(kind === "html" ? html : "");
   if (kind === "html") return <iframe className={`html-preview ${className}`} sandbox="allow-scripts" {...doc} title="preview" />;
   const onClick = (e: MouseEvent<HTMLDivElement>) => {

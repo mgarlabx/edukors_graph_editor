@@ -2503,3 +2503,20 @@ body.is-resizing {
   font-size: 14px;
   line-height: 1;
 }
+
+/* {{STORAGE: key}} in a rendered text: the key, as a pill (a ctx. key in green). */
+.storage-pill {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: 999px;
+  font: 600 0.85em/1.5 var(--mono, ui-monospace, Menlo, monospace);
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.storage-pill.is-ctx {
+  background: color-mix(in srgb, var(--success, #2e8b57) 14%, transparent);
+  color: var(--success, #2e8b57);
+}
