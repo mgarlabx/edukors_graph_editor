@@ -8,7 +8,6 @@
  */
 import { useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import DOMPurify from "dompurify";
-import { marked } from "marked";
 import { courseLangs, useEditor } from "../store/editor";
 import { useUi } from "../store/ui";
 import { getText, setText, type TextKind } from "../i18n/texts";
@@ -20,6 +19,7 @@ import { openLink } from "../app/platform";
 import { useFrameDoc } from "../app/frames";
 import { AutoTextarea, Field, IconButton } from "../ui/controls";
 import { EditIcon } from "../ui/icons";
+import { renderMarkdown } from "./markdown";
 import { STORAGE_PILL_CSS, storagePills, storageQuery, storageRef, type StorageQuery } from "./markup";
 import { t } from "../i18n";
 import type { Course, Loc } from "../schema/types";
@@ -223,7 +223,7 @@ function LangEditor(props: {
  */
 export function RichPreview({ kind, text, className = "" }: { kind: TextKind; text: string; className?: string }) {
   const html = useMemo(() => {
-    if (kind !== "html") return storagePills(DOMPurify.sanitize(String(marked.parse(text ?? "", { async: false }))));
+    if (kind !== "html") return storagePills(DOMPurify.sanitize(renderMarkdown(text ?? "")));
     const pills = storagePills(text ?? "");
     return pills === text ? text : `<style>${STORAGE_PILL_CSS}</style>${pills}`;
   }, [kind, text]);

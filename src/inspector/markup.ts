@@ -71,6 +71,19 @@ export function applyMarkup(kind: Markup, command: MarkupCommand, value: string,
   }
 }
 
+/** The sizes of a Peek Frame, the window a link opens over the course: 1 small, 2 medium, 3 large. */
+export const PEEK_SIZES = [1, 2, 3] as const;
+export type PeekSize = (typeof PEEK_SIZES)[number];
+
+/** A Peek Frame link: the toolbar's link, with the mark and the size the player reads (PeekFrame in course_player.html). */
+export function applyPeekFrame(kind: Markup, size: PeekSize, value: string, start: number, end: number): TextEdit {
+  if (kind === "markdown") return reference(value, start, end, "[", "](", `){.peekframe size=${size}}`);
+  const edit = applyMarkup(kind, "link", value, start, end);
+  const attrs = `class="peekframe" data-size="${size}" `;
+  const at = "<a ".length;
+  return { ...edit, text: edit.text.slice(0, at) + attrs + edit.text.slice(at), select: [edit.select[0] + attrs.length, edit.select[1] + attrs.length] };
+}
+
 const HEADING = /^(\s*)#{1,6}\s+/;
 const BULLET = /^(\s*)[-*+]\s+/;
 const NUMBER = /^(\s*)\d+[.)]\s+/;

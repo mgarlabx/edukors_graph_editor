@@ -18,7 +18,7 @@
  *      node the player shows;
  *   5. what the course writes to the console, and its uncaught errors, go to
  *      the editor's Console tab; a link to a web page opens in the computer's
- *      browser. Both hold in the player and in the frames of its HTML steps,
+ *      browser, unless it is a Peek Frame link. Both hold in the player and in the frames of its HTML steps,
  *      which get the same hooks and report through the player;
  *   6. an action step finds a host (window.edukorsHost) that runs no service:
  *      the request goes to the editor, which shows it and answers with the
@@ -114,6 +114,8 @@ const PAGE_HOOKS = String.raw`function (post) {
     if (!a) { return; }
     var href = (a.getAttribute('href') || '').trim();
     if (!EXTERNAL.test(href)) { return; }
+    // A Peek Frame link is the player's: it opens over the course (PeekFrame.linkOf in course_player.html).
+    if (a.matches('.peekframe') && /^https?:/i.test(href) && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) { return; }
     e.preventDefault();
     post({ edukors: 'open', href: href });
   }, true);

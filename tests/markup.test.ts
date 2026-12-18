@@ -4,7 +4,7 @@
  * prompt completes.
  */
 import { describe, expect, it } from "vitest";
-import { applyMarkup, storagePills, storageQuery, storageRef, type Markup, type MarkupCommand } from "../src/inspector/markup";
+import { applyMarkup, applyPeekFrame, storagePills, storageQuery, storageRef, type Markup, type MarkupCommand } from "../src/inspector/markup";
 
 /** Runs a command on a text whose selection is marked with [ and ], and marks the selection after it the same way. */
 const run = (kind: Markup, command: MarkupCommand, marked: string) => {
@@ -113,5 +113,22 @@ describe("{{STORAGE}} as a pill in the rendered text", () => {
     expect(storagePills("<p>{{STORAGE: <b>x</b>}}</p>")).toBe("<p>{{STORAGE: <b>x</b>}}</p>");
     expect(storagePills('<p>{{STORAGE: a"b}}</p>')).toBe('<p><span class="storage-pill" title="{{STORAGE: a&quot;b}}">a&quot;b</span></p>');
     expect(storagePills("<p>plain</p>")).toBe("<p>plain</p>");
+  });
+});
+
+describe("a Peek Frame link", () => {
+  it("is the link with its mark and size, the address left to fill in", () => {
+    const md = applyPeekFrame("markdown", 1, "veja o site", 5, 11);
+    expect(md.text).toBe("[o site](url){.peekframe size=1}");
+    expect(("veja " + md.text).slice(...md.select)).toBe("url");
+    const html = applyPeekFrame("html", 3, "o site", 0, 6);
+    expect(html.text).toBe('<a class="peekframe" data-size="3" href="url">o site</a>');
+    expect(html.text.slice(...html.select)).toBe("url");
+  });
+  it("without a text, leaves the caret where the text goes", () => {
+    const md = applyPeekFrame("markdown", 2, "", 0, 0);
+    expect([md.text, md.select]).toEqual(["[](url){.peekframe size=2}", [1, 1]]);
+    const html = applyPeekFrame("html", 2, "", 0, 0);
+    expect(html.text.slice(0, html.select[0])).toBe('<a class="peekframe" data-size="2" href="url">');
   });
 });
