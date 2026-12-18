@@ -13,6 +13,7 @@ export const NODE_TYPES: NodeType[] = [
   "choice",
   "score",
   "noul",
+  "action",
 ];
 
 export const PREFIX: Record<NodeType, string> = {
@@ -26,6 +27,7 @@ export const PREFIX: Record<NodeType, string> = {
   choice: "c",
   score: "s",
   noul: "n",
+  action: "a",
 };
 
 export const TYPE_OF_PREFIX: Record<string, NodeType> = Object.fromEntries(
@@ -53,6 +55,7 @@ export const TYPE_STYLE: Record<NodeType, { color: string; icon: string }> = {
   choice: { color: "#0ca678", icon: "◇" },
   score: { color: "#2f9e44", icon: "▤" },
   noul: { color: "#1098ad", icon: "%" },
+  action: { color: "#5f3dc4", icon: "ϟ" },
 };
 
 /** The id with the next free number for a prefix: sm1, sm2… */
@@ -127,5 +130,7 @@ export const newNode = (type: NodeType, id: string, langs: string[]): CourseNode
       };
     case "noul":
       return { ...base, content: { state: { answer: "" }, items: [{ key: "ready", instructions: "" }] } };
+    case "action":
+      return { ...base, content: { service: "", parameters: {} } };
   }
 };

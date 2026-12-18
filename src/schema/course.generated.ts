@@ -26,14 +26,14 @@ export type LocalizedTextList1 = [LocalizedText, ...LocalizedText[]];
  */
 export type LocalizedTextList2 = [LocalizedText, ...LocalizedText[]];
 /**
- * A single node of the course. Most nodes are something the student sees. The choice, score and noul nodes are not: the student passes through them without stopping, while the AI judges what they have produced so far, the answer is stored, and the course carries on along the first edge whose condition that answer satisfies. A judgement that did not happen, because the call failed or because the player did not accept the answer, such as one less sure than the player requires, stores nothing at all, so no condition on its keys holds and the student takes the unconditional edge. Nothing in this format ever stores a made-up judgement: a grade and the feedback written from it are both worked out from the same answer, and an invented number would become a confident, false account of the student's own work.
+ * A single node of the course. Most nodes are something the student sees. The choice, score and noul nodes are not: the student passes through them without stopping, while the AI judges what they have produced so far, the answer is stored, and the course carries on along the first edge whose condition that answer satisfies. A judgement that did not happen, because the call failed or because the player did not accept the answer, such as one less sure than the player requires, stores nothing at all, so no condition on its keys holds and the student takes the unconditional edge. Nothing in this format ever stores a made-up judgement: a grade and the feedback written from it are both worked out from the same answer, and an invented number would become a confident, false account of the student's own work. An action asks the host to run a named service, writes any response under its own keys and continues along the first matching edge.
  *
  * This interface was referenced by `Course`'s JSON-Schema
  * via the `definition` "node".
  */
 export type Node = {
   /**
-   * Identifier of the node, unique within the course. The prefix must match the type: sm (static-md), sh (static-html), dm (dynamic-md), dh (dynamic-html), q (quiz), f (form), b (bool), c (choice), s (score), n (noul). The nodes that only show content written in advance carry a two-letter prefix; every other node stores data under keys of its own.
+   * Identifier of the node, unique within the course. The prefix must match the type: sm (static-md), sh (static-html), dm (dynamic-md), dh (dynamic-html), q (quiz), f (form), b (bool), a (action), c (choice), s (score), n (noul).
    */
   id: string;
   type: NodeType;
@@ -56,7 +56,17 @@ export type Node = {
  * via the `definition` "nodeType".
  */
 export type NodeType =
-  "static-md" | "static-html" | "dynamic-md" | "dynamic-html" | "quiz" | "form" | "bool" | "choice" | "score" | "noul";
+  | "static-md"
+  | "static-html"
+  | "dynamic-md"
+  | "dynamic-html"
+  | "quiz"
+  | "form"
+  | "bool"
+  | "action"
+  | "choice"
+  | "score"
+  | "noul";
 /**
  * Title of the node in each language. Plain text.
  *
@@ -92,7 +102,7 @@ export type LocalizedTextList5 = [LocalizedText, ...LocalizedText[]];
  */
 export type LocalizedTextList6 = [LocalizedText, ...LocalizedText[]];
 /**
- * The prompt, in markdown. It is recommended to write prompts in English and to instruct the AI to answer in the student's language. It can reference saved data with {{STORAGE: key}}, using a key produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score or noul node, or a key of the context ('ctx.<name>', as described for the key of a comparison), such as {{STORAGE: f1.goal}}. The spaces around the key are optional, but 'STORAGE' must be followed directly by the colon. Before the prompt is sent, a key the student has not produced yet is replaced by an empty text, and a list of answers (a 'check' field) by its values separated by ', '.
+ * The prompt, in markdown. It is recommended to write prompts in English and to instruct the AI to answer in the student's language. It can reference saved data with {{STORAGE: key}}, using a key produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score, noul or action node, or a key of the context ('ctx.<name>', as described for the key of a comparison), such as {{STORAGE: f1.goal}}. The spaces around the key are optional, but 'STORAGE' must be followed directly by the colon. Before the prompt is sent, a key the student has not produced yet is replaced by an empty text, and a list of answers (a 'check' field) by its values separated by ', '.
  *
  * @minItems 1
  */
@@ -105,7 +115,7 @@ export type LocalizedTextList7 = [LocalizedText, ...LocalizedText[]];
  */
 export type FeedbackFrom = string;
 /**
- * The prompt describing the HTML to build. It is recommended to write prompts in English and to instruct the AI to answer in the student's language. It can reference saved data with {{STORAGE: key}}, using a key produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score or noul node, or a key of the context ('ctx.<name>', as described for the key of a comparison), such as {{STORAGE: f1.goal}}, resolved as described for the prompt of dynamic-md nodes. The HTML returned is rendered like the item of a static-html node, except that a {{STORAGE: key}} in it is not resolved.
+ * The prompt describing the HTML to build. It is recommended to write prompts in English and to instruct the AI to answer in the student's language. It can reference saved data with {{STORAGE: key}}, using a key produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score, noul or action node, or a key of the context ('ctx.<name>', as described for the key of a comparison), such as {{STORAGE: f1.goal}}, resolved as described for the prompt of dynamic-md nodes. The HTML returned is rendered like the item of a static-html node, except that a {{STORAGE: key}} in it is not resolved.
  *
  * @minItems 1
  */
@@ -215,7 +225,7 @@ export type JudgeKey = string;
 export type JudgeInstructions = string;
 
 /**
- * A course: its metadata (info), its nodes (prewritten content, AI-generated content and student activities) and the edges that define the order between them.
+ * A course: its metadata (info), its nodes (content, student activities, AI judgements and actions) and the edges that define the order between them.
  */
 export interface Course {
   /**
@@ -230,7 +240,7 @@ export interface Course {
    */
   nodes: [Node, ...Node[]];
   /**
-   * Directed links between nodes. They define the sequence of the course. The edges leaving a node are evaluated from top to bottom, and the first one whose 'when' holds is the path taken, which is what makes the graph adaptive; an edge without 'when' always holds, so it works as the fallback and should come last. A condition on a key the student has not produced yet never holds, so an edge can safely test a node that may not have been answered. An edge may lead back to a node the student has already gone through, which is how a course sends a student to study again and retake an activity. Coming back to a node is a new visit: quiz, form and bool nodes are answered again, and choice, score and noul nodes are judged again, so that in either case the new answers overwrite the keys produced before, while dynamic-md and dynamic-html nodes keep showing the content already generated for the student. Every such cycle needs an edge out of it whose condition the student can eventually meet, or the student never leaves it. A choice, score or noul node decides nothing by itself: it only produces keys, and the edges leaving it are what read them. One of those edges must be unconditional, because a judgement that did not happen produces no key at all, and because a judgement that did happen can land anywhere in its range; without it a student can reach the node and have nowhere to go. That unconditional edge must not lead to a dynamic node written from this judgement, since there would be no judgement for it to write from. The same holds for the context: a node with an edge that tests a 'ctx.' key must also have an unconditional edge, because a player may provide no context at all.
+   * Directed links between nodes. They define the sequence of the course. The edges leaving a node are evaluated from top to bottom, and the first one whose 'when' holds is the path taken, which is what makes the graph adaptive; an edge without 'when' always holds, so it works as the fallback and should come last. A condition on a key the student has not produced yet never holds, so an edge can safely test a node that may not have been answered. An edge may lead back to a node the student has already gone through, which is how a course sends a student to study again and retake an activity. Coming back to a node is a new visit: quiz, form and bool nodes are answered again, and choice, score and noul nodes are judged again, so that in either case the new answers overwrite the keys produced before, while dynamic-md and dynamic-html nodes keep showing the content already generated for the student. Every such cycle needs an edge out of it whose condition the student can eventually meet, or the student never leaves it. A choice, score or noul node decides nothing by itself: it only produces keys, and the edges leaving it are what read them. One of those edges must be unconditional, because a judgement that did not happen produces no key at all, and because a judgement that did happen can land anywhere in its range; without it a student can reach the node and have nowhere to go. That unconditional edge must not lead to a dynamic node written from this judgement, since there would be no judgement for it to write from. The same holds for the context: a node with an edge that tests a 'ctx.' key must also have an unconditional edge, because a player may provide no context at all. An action must have an unconditional edge listed last among its outgoing edges. The player processes the result before testing those edges.
    */
   edges: Edge[];
 }
@@ -265,7 +275,7 @@ export interface CourseInfo {
    */
   date: string;
   /**
-   * id of the node the course starts at. It is the only entry point: every other node is reached by following edges from here. A choice, score or noul node cannot be the start, which is why their prefixes are not accepted here: they judge what the student has produced, and at the start there is nothing to judge.
+   * id of the node the course starts at. It is the only entry point: every other node is reached by following edges from here. A choice, score or noul node cannot be the start, which is why their prefixes are not accepted here: they judge what the student has produced, and at the start there is nothing to judge. An action may be the start, for example when its parameters are fixed or come from the context.
    */
   start: string;
   /**
@@ -332,11 +342,11 @@ export interface NodePosition {
  */
 export interface Edge {
   /**
-   * id of the source node.
+   * id of the source node, including action ids such as a1. The referenced node must exist in the course.
    */
   from: string;
   /**
-   * id of the target node.
+   * id of the target node, including action ids such as a1. The referenced node must exist in the course.
    */
   to: string;
   /**
@@ -353,7 +363,7 @@ export interface Edge {
  */
 export interface Comparison {
   /**
-   * Key of the value to test. It is either a key produced by a node, written as '<node-id>.<name>': one of the keys produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score or noul node; or a key of the context, written as 'ctx.<name>'. It is the same key used in {{STORAGE: key}}. The context is data the player already holds about the student before the course begins and hands to the course when it opens, such as the name of the student, their city or results from an earlier course. The course does not declare it and the schema does not list it: the player decides what to provide, and it may provide nothing at all, as in an anonymous session. Its keys are written 'ctx.' followed by one or more names separated by dots, each made of lowercase letters, digits and hyphens: 'ctx.name', 'ctx.school-year', 'ctx.prev.level'. The player converts what it receives into such names before handing them over: a nested object becomes names separated by dots, letters become lowercase, '_' and spaces become '-', and a name that still does not fit is dropped. Each value is a text, a number, true or false, or a list of texts; anything else is dropped. The player delivers each value in the type it means, a number as a number, since the comparisons that order values are for numbers. No node produces a 'ctx.' key, and the player is its only source: each time the course opens, the 'ctx.' keys are replaced by those the player hands over; a server that keeps the progress of the student ignores any 'ctx.' key that comes back from the browser; and whatever the server resolves itself, such as a prompt or the state of a judgement, uses its own copy. A context key the player did not provide behaves like a key not produced yet: it is an empty text in {{STORAGE: key}}, and no comparison on it holds. A course must therefore work without any of them, which is why a node with an edge that tests a 'ctx.' key must also have an unconditional edge.
+   * Key of the value to test. It is either a key produced by a node, written as '<node-id>.<name>': one of the keys produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score or noul node; a key of an action response, such as 'a1.moderation.status'; or a key of the context, written as 'ctx.<name>'. Action keys have one or more name segments after the action id, following the rules of actionContent. It is the same key used in {{STORAGE: key}}. The context is data the player already holds about the student before the course begins and hands to the course when it opens, such as the name of the student, their city or results from an earlier course. The course does not declare it and the schema does not list it: the player decides what to provide, and it may provide nothing at all, as in an anonymous session. Its keys are written 'ctx.' followed by one or more names separated by dots, each made of lowercase letters, digits and hyphens: 'ctx.name', 'ctx.school-year', 'ctx.prev.level'. The player converts what it receives into such names before handing them over: a nested object becomes names separated by dots, letters become lowercase, '_' and spaces become '-', and a name that still does not fit is dropped. Each value is a text, a number, true or false, or a list of texts; anything else is dropped. The player delivers each value in the type it means, a number as a number, since the comparisons that order values are for numbers. No node produces a 'ctx.' key, and the player is its only source: each time the course opens, the 'ctx.' keys are replaced by those the player hands over; a server that keeps the progress of the student ignores any 'ctx.' key that comes back from the browser; and whatever the server resolves itself, such as a prompt or the state of a judgement, uses its own copy. A context key the player did not provide behaves like a key not produced yet: it is an empty text in {{STORAGE: key}}, and no comparison on it holds. A course must therefore work without any of them, which is why a node with an edge that tests a 'ctx.' key must also have an unconditional edge.
    */
   key: string;
   /**
@@ -427,7 +437,7 @@ export interface CourseInfo1 {
    */
   date: string;
   /**
-   * id of the node the course starts at. It is the only entry point: every other node is reached by following edges from here. A choice, score or noul node cannot be the start, which is why their prefixes are not accepted here: they judge what the student has produced, and at the start there is nothing to judge.
+   * id of the node the course starts at. It is the only entry point: every other node is reached by following edges from here. A choice, score or noul node cannot be the start, which is why their prefixes are not accepted here: they judge what the student has produced, and at the start there is nothing to judge. An action may be the start, for example when its parameters are fixed or come from the context.
    */
   start: string;
   /**
@@ -575,7 +585,28 @@ export interface BoolContent {
   default?: boolean;
 }
 /**
- * What the AI is given to judge, written by the author as named fields. It is never shown to the student, and so it has no version per language. Each field is a piece of the case: a text written here as it stands, or saved data embedded with {{STORAGE: key}}, using a key produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score or noul node, or a key of the context ('ctx.<name>', as described for the key of a comparison), such as {{STORAGE: f1.text}}. The spaces around the key are optional, but 'STORAGE' must be followed directly by the colon. Before the call is made, a key the student has not produced yet is replaced by an empty text, and a list of answers (a 'check' field) by its values separated by ', '. Name the fields for what they hold, because the 'instructions' point at them by name, and give the AI the task as well as the answer: a judgement that sees only what the student wrote cannot tell whether they wrote what was asked. Write only what the judgement needs: what is named here is what the AI sees, and nothing else is sent.
+ * A request to the player's host to run a service on entry to this node. The host controls authorization and dispatch. When the attempt finishes, replace the keys belonging to this action id with the leaves of the JSON response object, using the context's name and value rules. For example, a response with a field 'moderation' containing the field 'status' produces 'a1.moderation.status' for node a1. Discard every sibling field whose name collides after normalization, with its descendants, and report discarded fields. Response fields are service-defined. Without a response, write no keys. Then evaluate the outgoing edges in order, with a required unconditional edge last. A reload or history review does not start another operation. The authoring preview uses a manually supplied test response without calling the service.
+ *
+ * This interface was referenced by `Course`'s JSON-Schema
+ * via the `definition` "actionContent".
+ */
+export interface ActionContent {
+  /**
+   * Logical identifier registered by the host. Each dot-separated segment starts with a lowercase ASCII letter and continues with lowercase ASCII letters, digits or hyphens. The host resolves the implementation and credentials.
+   */
+  service: string;
+  /**
+   * Named text parameters. Use an empty object for a service without arguments. If a referenced key is missing, report the missing input and skip the service call. An existing empty string, zero or false is a value.
+   */
+  parameters: {
+    /**
+     * A text literal or a template with any number of {{STORAGE: key}} references. Resolve once using the same text conversions as prompt templates. Keep inserted text verbatim, including line breaks, and never interpolate it again. A node reference must name a producer that can occur before this action. An action cannot read its own keys as inputs.
+     */
+    [k: string]: string;
+  };
+}
+/**
+ * What the AI is given to judge, written by the author as named fields. It is never shown to the student, and so it has no version per language. Each field is a piece of the case: a text written here as it stands, or saved data embedded with {{STORAGE: key}}, using a key produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score, noul or action node, or a key of the context ('ctx.<name>', as described for the key of a comparison), such as {{STORAGE: f1.text}}. The spaces around the key are optional, but 'STORAGE' must be followed directly by the colon. Before the call is made, a key the student has not produced yet is replaced by an empty text, and a list of answers (a 'check' field) by its values separated by ', '. Name the fields for what they hold, because the 'instructions' point at them by name, and give the AI the task as well as the answer: a judgement that sees only what the student wrote cannot tell whether they wrote what was asked. Write only what the judgement needs: what is named here is what the AI sees, and nothing else is sent.
  *
  * This interface was referenced by `Course`'s JSON-Schema
  * via the `definition` "judgeState".

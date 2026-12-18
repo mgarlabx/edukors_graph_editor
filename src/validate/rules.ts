@@ -48,6 +48,11 @@ export interface RulesResult {
    * for the test context (Settings → This graph); validate.php has no such list, and no issue comes from it.
    */
   contextReads: ContextRead[];
+  /**
+   * Where the course reads a key of an action's response ('a1.success'): the editor's own, for the test responses of
+   * the actions, as `contextReads` is for the test context. No issue comes from it.
+   */
+  actionReads: ContextRead[];
 }
 
 export interface ContextRead {
@@ -58,7 +63,7 @@ export interface ContextRead {
 }
 
 const LANG_RE = /^[a-z]{2}(-[A-Z]{2})?$/;
-const ID_RE = /^(sm|sh|dm|dh|q|f|b|c|s|n)[0-9]+$/;
+const ID_RE = /^(sm|sh|dm|dh|q|f|b|a|c|s|n)[0-9]+$/;
 const NAME_RE = /^[a-z][a-z0-9-]*$/;
 const VERSION_RE = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 const DATE_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
@@ -70,8 +75,17 @@ const CTX_KEY_RE = /^ctx(\.[a-z0-9][a-z0-9-]*)+$/;
 /** Any attempt at the tag, even a malformed one: what a plain-text field should not carry. */
 const STORAGE_ATTEMPT_RE = /\{\{\s*STORAGE/;
 const isContextKey = (key: string) => CTX_KEY_RE.test(key);
-/** A key a condition or {{STORAGE: key}} may read: '<node-id>.<name>' or 'ctx.<name>'. */
-const isKey = (key: unknown): key is string => typeof key === "string" && (KEY_RE.test(key) || CTX_KEY_RE.test(key));
+/** A key of an action's response: 'a1.success', 'a1.moderation.status'. What a service answers, not what the course declares. */
+const ACTION_KEY_RE = /^a[0-9]+(\.[a-z0-9][a-z0-9-]*)+$/;
+const isActionKey = (key: string) => ACTION_KEY_RE.test(key);
+/** A key a condition or {{STORAGE: key}} may read: '<node-id>.<name>', '<action-id>.<name>…' or 'ctx.<name>'. */
+const isKey = (key: unknown): key is string =>
+  typeof key === "string" && (KEY_RE.test(key) || CTX_KEY_RE.test(key) || ACTION_KEY_RE.test(key));
+/** The action's service: 'discussion.post'. */
+const SERVICE_RE = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$/;
+/** A whole {{STORAGE: key}} as a parameter of an action may write it: spaces and tabs only, a valid key. */
+const PARAMETER_STORAGE_RE = () =>
+  /\{\{[ \t]*STORAGE:[ \t]*((?:dm|dh|q|f|b|c|s|n)[0-9]+\.[a-z][a-z0-9-]*|(?:ctx|a[0-9]+)(?:\.[a-z0-9][a-z0-9-]*)+)[ \t]*\}\}/g;
 
 const PREFIX: Record<string, string> = {
   "static-md": "sm",
@@ -84,6 +98,7 @@ const PREFIX: Record<string, string> = {
   choice: "c",
   score: "s",
   noul: "n",
+  action: "a",
 };
 const NODE_TYPES = new Set(Object.keys(PREFIX));
 const JUDGE_TYPES = ["choice", "score", "noul"];
@@ -111,6 +126,7 @@ const CONTENT_FIELDS: Record<string, [string[], string[]]> = {
   choice: [["state", "items"], []],
   score: [["state", "items"], []],
   noul: [["state", "items"], []],
+  action: [["service", "parameters"], []],
 };
 
 /**
@@ -230,7 +246,7 @@ const MESSAGES = {
   "group-list": "must be a list of at least two conditions",
   "condition-unknown": "unknown field(s) {fields} in condition",
   "condition-missing": "condition is missing '{field}'",
-  "condition-key": "invalid key {value} (expected '<node-id>.<name>' or 'ctx.<name>', e.g. 'q1.percent')",
+  "condition-key": "invalid key {value} (expected '<node-id>.<name>', '<action-id>.<name>' or 'ctx.<name>', e.g. 'q1.percent')",
   "condition-operator": "invalid operator {value} (one of {allowed})",
   "condition-value": "'value' must be a string, number or boolean",
   "schema-string": "must be a string (the address of the schema)",
@@ -271,7 +287,7 @@ const MESSAGES = {
     "'{key}' runs from 0 to {top}, over the levels of its own question, so " +
     "comparing it against {value} never holds. For a grade out of 100 give the " +
     "question 'points' and test {owner}.percent",
-  "storage-invalid": "{{STORAGE: {key}}} is not a valid key ('<node-id>.<name>' or 'ctx.<name>')",
+  "storage-invalid": "{{STORAGE: {key}}} is not a valid key ('<node-id>.<name>', '<action-id>.<name>' or 'ctx.<name>')",
   "storage-unproduced": "{{STORAGE: {key}}} reads a key no node produces",
   "storage-not-upstream":
     "{{STORAGE: {key}}} is produced by {producer}, which the student may not " +
@@ -282,6 +298,20 @@ const MESSAGES = {
   "storage-plain":
     "plain text is shown as written, so the {{STORAGE: key}} in it is never resolved — move it into a markdown field",
   "data-unused": "stores data no edge, no prompt and no text ever reads — branch on it, or use it in a prompt or a text",
+  "action-service": "the service must be a name like 'discussion.post': lowercase letters, digits and -, in parts joined by dots",
+  "action-parameters": "the parameters must be an object of named texts ({} for a service with none)",
+  "action-parameter-name": "the parameter name '{name}' must be lowercase letters, digits and -, starting with a letter",
+  "action-parameter-storage":
+    "a '{{STORAGE' here must be a whole reference, {{STORAGE: key}}, with a valid key and only spaces or tabs around it",
+  "action-own-input": "{{STORAGE: {key}}} reads this action's own response, which does not exist before the service is called",
+  "action-input-unproduced": "{{STORAGE: {key}}} reads a key no node produces",
+  "action-input-not-upstream":
+    "{{STORAGE: {key}}} is produced by {producer}, which cannot come before {node} on any path from the start",
+  "action-key-producer": "'{key}' reads the response of {owner}, which is not an action node",
+  "action-no-fallback":
+    "an action needs one unconditional edge, last among its edges: the service may answer nothing, " +
+    "or anything at all, and the student must still go on",
+  "action-fallbacks": "{count} unconditional edges; an action takes exactly one, last",
 };
 
 export type Code = keyof typeof MESSAGES;
@@ -627,6 +657,7 @@ function validateForm(content: Dict, where: string, rep: Report, langs: string[]
     } else if (ftype !== null && options !== undefined && options !== null) {
       rep.error(`${spot}.options`, "field-no-options", { type: ftype });
     }
+
   });
   return produced;
 }
@@ -787,6 +818,25 @@ function validateJudge(
   return [produced, prompts, levels];
 }
 
+/**
+ * An action: its service, and its parameters -- named texts, where a '{{STORAGE' must be a whole reference to a valid
+ * key (the schema's actionContent). What the references read is checked against the whole course, in validateRules.
+ */
+function validateAction(content: Dict, where: string, rep: Report) {
+  if (typeof content.service !== "string" || !SERVICE_RE.test(content.service)) rep.error(`${where}.content.service`, "action-service");
+  const params = content.parameters;
+  if (!isDict(params)) {
+    rep.error(`${where}.content.parameters`, "action-parameters");
+    return;
+  }
+  for (const [name, value] of Object.entries(params)) {
+    const spot = `${where}.content.parameters.${name}`;
+    if (!NAME_RE.test(name)) rep.error(spot, "action-parameter-name", { name });
+    if (typeof value !== "string") rep.error(spot, "text");
+    else if (/\{\{[ \t]*STORAGE/.test(value.replace(PARAMETER_STORAGE_RE(), ""))) rep.error(spot, "action-parameter-storage");
+  }
+}
+
 function validateNode(
   node: unknown,
   index: number,
@@ -888,6 +938,8 @@ function validateNode(
     produced = ["answer"];
   } else if (JUDGE_TYPES.includes(ntype)) {
     [produced, prompts, levels] = validateJudge(content, ntype, where, rep);
+  } else if (ntype === "action") {
+    validateAction(content, where, rep);
   }
 
   return [nid, produced.map((name) => `${nid}.${name}`), prompts, levels];
@@ -1076,6 +1128,7 @@ export function validateRules(course: unknown): RulesResult {
   const outgoing = new Map<string, Out[]>([...ids.keys()].map((nid) => [nid, []]));
   const reads: [string, string, string, unknown, number][] = [];
   const contextReads: ContextRead[] = [];
+  const actionReads: ContextRead[] = [];
   // The nodes with an edge whose condition tests a 'ctx.' key, at any depth.
   const testsContext = new Set<string>();
   edges.forEach((edge, i) => {
@@ -1108,7 +1161,11 @@ export function validateRules(course: unknown): RulesResult {
 
   for (const [nid, out] of outgoing) {
     const plain = out.map((e, i) => (has(e.edge, "when") ? -1 : i)).filter((i) => i !== -1);
-    if (!plain.length && out.length) {
+    const isAction = types.get(nid) === "action";
+    // Whatever the service answers, or if it answers nothing, the student goes on: an action takes exactly one
+    // unconditional edge, last -- even with no edge at all, which would end the course on a service's answer.
+    if (isAction && !plain.length) rep.error(`node ${nid}`, "action-no-fallback");
+    else if (!plain.length && out.length) {
       if (JUDGE_TYPES.includes(types.get(nid)!))
         rep.error(`node ${nid}`, "judge-no-fallback");
       // A player may hand over no context at all, as in an anonymous session: then no comparison on a 'ctx.' key
@@ -1118,7 +1175,10 @@ export function validateRules(course: unknown): RulesResult {
       else
         rep.warn(`node ${nid}`, "no-fallback");
     }
-    if (plain.length > 1) rep.warn(`node ${nid}`, "fallbacks", { count: plain.length });
+    if (plain.length > 1) {
+      if (isAction) rep.error(`node ${nid}`, "action-fallbacks", { count: plain.length });
+      else rep.warn(`node ${nid}`, "fallbacks", { count: plain.length });
+    }
     if (plain.length && plain[0] < out.length - 1) {
       const dead = out.length - 1 - plain[0];
       rep.error(`node ${nid}`, "fallback-not-last", { count: dead });
@@ -1195,9 +1255,27 @@ export function validateRules(course: unknown): RulesResult {
     if (ids.has(nid) && ids.has(origin) && reachable.has(nid) && reachesWithout(nid, origin))
       rep.error(`node ${nid}`, "from-bypassed", { judge: origin });
 
+  // A key of an action's response: what the service answers, so any name under an action is a key it may give; the
+  // node it names must be an action.
+  const actionOwner = (key: string) => key.slice(0, key.indexOf("."));
+  const isActionRead = (key: string, where: string, edge?: number) => {
+    const owner = actionOwner(key);
+    if (types.get(owner) === "action") return true;
+    rep.error(where, "action-key-producer", { key, owner }, edge);
+    return false;
+  };
+
   for (const [reader, key, where, value, edge] of reads) {
     // A key of the context is produced by no node: the player hands it over, or it is simply absent.
     if (isContextKey(key)) continue;
+    if (isActionKey(key)) {
+      if (!isActionRead(key, where, edge)) continue;
+      actionReads.push({ key, where, edge });
+      // An edge leaving the action reads the response it has just written.
+      if (ancestors.size && !upstreamOf(actionOwner(key), reader))
+        rep.warn(where, "key-not-upstream", { key, producer: actionOwner(key), reader }, edge);
+      continue;
+    }
     if (!produced.has(key)) {
       rep.error(where, "key-unproduced", { key }, edge);
       continue;
@@ -1221,9 +1299,42 @@ export function validateRules(course: unknown): RulesResult {
         const where = `node ${nid} prompt`;
         if (!isKey(key)) rep.error(where, "storage-invalid", { key });
         else if (isContextKey(key)) contextReads.push({ key, where, node: nid });
-        else if (!produced.has(key)) rep.error(where, "storage-unproduced", { key });
+        else if (isActionKey(key)) {
+          if (!isActionRead(key, where)) continue;
+          actionReads.push({ key, where, node: nid });
+          if (ancestors.size && !upstreamOf(actionOwner(key), nid))
+            rep.warn(where, "storage-not-upstream", { key, producer: actionOwner(key), node: nid });
+        } else if (!produced.has(key)) rep.error(where, "storage-unproduced", { key });
         else if (ancestors.size && !upstreamOf(produced.get(key)!, nid))
           rep.warn(where, "storage-not-upstream", { key, producer: produced.get(key)!, node: nid });
+      }
+    }
+  }
+
+  // What an action sends: each parameter's {{STORAGE: key}}, resolved before the service is called. A missing key
+  // makes the player skip the call, so a key that can never be there is an error, not a warning.
+  for (const nid of order) {
+    if (types.get(nid) !== "action") continue;
+    const content = ids.get(nid)!.content;
+    const params = isDict(content) && isDict(content.parameters) ? content.parameters : {};
+    for (const [name, value] of Object.entries(params)) {
+      if (typeof value !== "string") continue;
+      const where = `node ${nid}.content.parameters.${name}`;
+      for (const m of value.matchAll(PARAMETER_STORAGE_RE())) {
+        const key = m[1];
+        used.add(key);
+        if (isContextKey(key)) contextReads.push({ key, where, node: nid });
+        else if (isActionKey(key)) {
+          if (actionOwner(key) === nid) rep.error(where, "action-own-input", { key });
+          else if (!isActionRead(key, where)) continue;
+          else {
+            actionReads.push({ key, where, node: nid });
+            if (ancestors.size && !upstreamOf(actionOwner(key), nid))
+              rep.error(where, "action-input-not-upstream", { key, producer: actionOwner(key), node: nid });
+          }
+        } else if (!produced.has(key)) rep.error(where, "action-input-unproduced", { key });
+        else if (ancestors.size && !upstreamOf(produced.get(key)!, nid))
+          rep.error(where, "action-input-not-upstream", { key, producer: produced.get(key)!, node: nid });
       }
     }
   }
@@ -1238,7 +1349,12 @@ export function validateRules(course: unknown): RulesResult {
         used.add(key);
         if (!isKey(key)) rep.error(where, "storage-invalid", { key });
         else if (isContextKey(key)) contextReads.push({ key, where, node: nid });
-        else if (!produced.has(key)) rep.error(where, "storage-unproduced", { key });
+        else if (isActionKey(key)) {
+          if (!isActionRead(key, where)) continue;
+          actionReads.push({ key, where, node: nid });
+          if (ancestors.size && !upstreamOf(actionOwner(key), nid))
+            rep.warn(where, "storage-not-upstream", { key, producer: actionOwner(key), node: nid });
+        } else if (!produced.has(key)) rep.error(where, "storage-unproduced", { key });
         // A node saves its keys only when the student moves on from it, and the feedback of a quiz question appears
         // as soon as the question is answered.
         else if (produced.get(key) === nid) rep.warn(where, "storage-own", { key });
@@ -1282,6 +1398,7 @@ export function validateRules(course: unknown): RulesResult {
     langs,
     reachable,
     contextReads,
+    actionReads,
   };
 }
 

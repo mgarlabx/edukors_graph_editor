@@ -19,7 +19,11 @@
  *   5. what the course writes to the console, and its uncaught errors, go to
  *      the editor's Console tab; a link to a web page opens in the computer's
  *      browser. Both hold in the player and in the frames of its HTML steps,
- *      which get the same hooks and report through the player.
+ *      which get the same hooks and report through the player;
+ *   6. an action step finds a host (window.edukorsHost) that runs no service:
+ *      the request goes to the editor, which shows it and answers with the
+ *      response the author gives (preview/ActionDialog.tsx). Nothing leaves the
+ *      computer.
  *
  * window.claude.complete is defined to fail, so a step whose call failed shows
  * the player's own "try again" notice rather than a placeholder text.
@@ -286,6 +290,30 @@ const shimSource = (seed: PlayerState | null, theme: "system" | "light" | "dark"
     report();
   };
   if (document.body) { watch(); } else { document.addEventListener('DOMContentLoaded', watch); }
+
+  // -- 6. actions -------------------------------------------------------------
+  // The editor never runs a service: it shows the request and hands back the
+  // response the author gives, as a host would hand back the service's.
+  var actions = {};
+  window.edukorsHost = {
+    action: function (request) {
+      var id = ++nextId;
+      return new Promise(function (resolve) {
+        actions[id] = resolve;
+        parentWindow.postMessage({ edukors: 'action', id: id, request: request }, '*');
+      });
+    },
+    actionSkipped: function (info) {
+      parentWindow.postMessage({ edukors: 'action-skipped', info: info }, '*');
+    }
+  };
+  window.addEventListener('message', function (event) {
+    var m = event.data;
+    if (event.source !== parentWindow || !m || m.edukors !== 'action-result' || !actions[m.id]) { return; }
+    var resolve = actions[m.id];
+    delete actions[m.id];
+    resolve(m.response === undefined ? null : m.response);
+  });
 })();
 `;
 

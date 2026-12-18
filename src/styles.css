@@ -740,7 +740,8 @@ kbd {
 }
 
 .card-title.is-empty,
-.diamond-title.is-empty {
+.diamond-title.is-empty,
+.diamond-title .is-empty {
   color: var(--muted);
   font-style: italic;
   font-weight: 400;
@@ -825,6 +826,77 @@ kbd {
   font-size: 11.5px;
   font-weight: 600;
   line-height: 1.25;
+}
+
+.hexagon-node {
+  width: 120px;
+  height: 104px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hexagon-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hexagon-fill {
+  fill: var(--panel);
+  stroke: var(--type-color);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.12));
+}
+
+.hexagon-ring {
+  fill: none;
+  stroke: transparent;
+  stroke-linejoin: round;
+}
+
+.hexagon-node.has-error .hexagon-fill {
+  stroke: var(--error);
+}
+
+.hexagon-node.has-warning .hexagon-fill {
+  stroke: var(--warning);
+}
+
+.hexagon-node.trail-visited .hexagon-ring {
+  stroke: var(--ok-soft);
+  stroke-width: 3;
+}
+
+.hexagon-node.trail-current .hexagon-ring {
+  stroke: var(--ok);
+  stroke-width: 4;
+}
+
+.hexagon-node.is-selected .hexagon-ring {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.hexagon-node .diamond-title {
+  left: 126px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hexagon-service {
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .section-node {
@@ -2519,4 +2591,46 @@ body.is-resizing {
 .storage-pill.is-ctx {
   background: color-mix(in srgb, var(--success, #2e8b57) 14%, transparent);
   color: var(--success, #2e8b57);
+}
+
+/* ------------------------------------------------------- action (preview) -- */
+
+.action-dialog .test-context-editor {
+  height: 220px;
+}
+
+.action-request {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 10px 0;
+}
+
+.action-request dt {
+  color: var(--muted);
+}
+
+.action-request dd {
+  margin: 0;
+}
+
+.action-parameters th {
+  width: 1%;
+  white-space: nowrap;
+  vertical-align: top;
+  text-align: left;
+}
+
+.action-value {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  max-height: 160px;
+  overflow: auto;
+}
+
+.action-parameter + .action-parameter {
+  margin-top: 8px;
 }

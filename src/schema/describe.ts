@@ -59,4 +59,5 @@ export const CONTENT_DEF: Record<string, string> = {
   choice: "choiceContent",
   score: "scoreContent",
   noul: "noulContent",
+  action: "actionContent",
 };

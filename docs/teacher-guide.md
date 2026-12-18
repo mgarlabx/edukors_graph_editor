@@ -105,6 +105,12 @@ Também dá para colar no mapa um passo copiado da aba **EGF** (o objeto inteiro
 | Nota (IA)          | A IA situa o trabalho do estudante numa escala de níveis que você escreveu; com pontos, vira uma nota de 0 a 100. |
 | Probabilidade (IA) | A IA responde a uma pergunta de sim ou não com a probabilidade do sim.                                             |
 
+**O que o curso pede à plataforma** (grupo **Execução** em **Inserir nó**)
+
+| Tipo | Para quê |
+| ---- | -------- |
+| Ação | Pede à plataforma que execute um serviço, como publicar o texto do estudante no fórum da turma. A resposta do serviço fica guardada e decide o caminho. |
+
 ## 5. Criar um curso, passo a passo
 
 1. **Novo curso.** Clique em **Novo** na barra de cima (ou no ＋ ao lado das abas de curso). Com nada selecionado, preencha no inspetor o título, o autor e, se quiser, a descrição.
@@ -159,6 +165,17 @@ A plataforma que abre o curso pode entregar a ele um **contexto**: o nome do est
 
 Nem toda plataforma entrega um contexto, e uma sessão anônima não tem nenhum. Sem a chave, o texto fica vazio e a condição não vale. Por isso o passo cuja seta testa uma chave `ctx.` precisa de **uma seta sem condição** (o editor acusa erro sem ela), e o texto deve fazer sentido mesmo sem o valor. Para experimentar, use o **Contexto de teste** (seção 9).
 
+### Uma ação: pedir à plataforma que faça algo
+
+Uma **Ação** pede à plataforma que execute um serviço quando o estudante chega a ela, sem que ele precise clicar em nada. No inspetor, na aba de especificações:
+
+- **Serviço** é o nome pelo qual a plataforma conhece o serviço, como `discussion.post`. A plataforma decide como ele roda, para onde vai e quem pode usá-lo; o arquivo do curso não guarda endereços nem senhas.
+- **Parâmetros** são pares de nome e valor. O valor é um texto fixo (`reflexao-aula-01`) ou usa valores salvos, como `{{STORAGE: f1.texto}}` ou `{{STORAGE: ctx.discussion.target}}` (digite `{{` para escolher). O texto do estudante vai como ele escreveu. Os nomes precisam ser diferentes entre si; enquanto houver um nome vazio ou repetido, o inspetor avisa e não grava.
+
+A resposta do serviço fica guardada com o id da ação: uma resposta `{"success": true, "id": 12345}` vira `a1.success` e `a1.id`, e um campo dentro de outro vira `a1.moderation.status`. Quem define esses campos é o serviço. As setas que saem da ação leem essas chaves; teste o caso mais específico primeiro (por exemplo, a moderação antes do sucesso). Toda ação precisa de **uma seta sem condição, por último**, porque o serviço pode não responder nada; sem ela o editor acusa erro.
+
+Para publicar algo em nome do estudante, ponha antes da ação um **Sim/não** que mostre o texto exato, onde ele vai aparecer e quem vai lê-lo, sem resposta marcada, e só o "sim" leva à ação. Se faltar um valor que um parâmetro usa, a plataforma não chama o serviço e o estudante segue pela seta sem condição.
+
 ## 7. Uma tarefa de escrita avaliada pela IA
 
 O padrão é **Formulário → Nota (IA) → Texto com IA**:
@@ -177,6 +194,7 @@ O botão **Problemas** na barra de cima (ou ⇧⌘M) abre e fecha o painel de pr
 - **Erros** impedem o curso de funcionar (uma seta para um passo que não existe, um quiz sem resposta correta).
 - **Avisos** são conselhos (um texto muito curto, uma tradução que falta). O curso funciona, mas vale a pena ler.
 - **Notas ℹ** aparecem só em **Todos**, com a etiqueta *contexto de teste*: o curso lê uma chave `ctx.` que o seu contexto de teste não tem. Não é problema do curso; é só para você saber que o preview vai tratar o estudante como alguém sem essa informação.
+- Notas com a etiqueta *resposta de teste* fazem o mesmo para as ações: o curso lê uma chave, como `a1.moderation.status`, que a resposta de teste daquela ação não tem.
 
 O editor aplica as mesmas regras que o player usa para conferir um curso antes de importá-lo.
 
@@ -192,11 +210,13 @@ Na vista **Preview** você faz o curso como o estudante, com a IA de verdade.
    - **Estado**: tudo o que o estudante já produziu.
    - **Caminho**: cada passo, a seta tomada e a condição que a decidiu; o caminho também aparece em verde no mapa. Use **Voltar ao nó** para testar outro ramo sem refazer tudo.
    - **Console**: o que o curso escreve no console do navegador e os erros que ele não trata, também os de uma página HTML, cada linha com a hora e o passo de onde veio. Use para entender por que uma simulação não funciona.
-5. Se você editar o curso com o preview aberto, clique em **Aplicar alterações** para recarregar mantendo o estudante onde está.
+5. Se você editar o curso com o preview aberto, clique em **Aplicar alterações** para recarregar mantendo o estudante onde está. Salvar o arquivo faz o mesmo.
 6. Os links de um passo abrem no navegador do seu computador, e o preview continua onde estava.
 7. A vista **Preview com mapa** (⇧⌘P) é o mesmo preview com o mapa do curso ao lado, como o estudante o vê na plataforma: o mapa marca os passos já feitos e o caminho percorrido, e acompanha o passo atual. As setas na divisa entre as duas metades ampliam uma delas. Trocar entre as duas vistas não reinicia o estudante.
 
-**O contexto de teste.** Em **Configurações → Este grafo → Contexto de teste**, escreva o que uma plataforma saberia sobre o estudante, como um objeto JSON: `{"name": "Ana", "prev": {"level": 2}}`. O preview entrega isso ao curso como o player faria, e as chaves aparecem como `ctx.name` e `ctx.prev.level` (as letras viram minúsculas; `_` e espaços viram `-`). O que não puder virar chave (um valor vazio, uma lista com números) aparece listado abaixo do campo, com o motivo. As chaves do contexto de teste também aparecem nas listas do editor de condições e do `{{`. Deixe o campo vazio para testar como um estudante anônimo; depois de mudá-lo, clique em **Recomeçar**.
+**O contexto de teste.** Em **Configurações → Este grafo → Contexto de teste**, escreva o que uma plataforma saberia sobre o estudante, como um objeto JSON: `{"name": "Ana", "prev": {"level": 2}}`. O preview entrega isso ao curso como o player faria, e as chaves aparecem como `ctx.name` e `ctx.prev.level` (as letras viram minúsculas; `_` e espaços viram `-`). O que não puder virar chave (um valor vazio, uma lista com números) aparece listado abaixo do campo, com o motivo. As chaves do contexto de teste também aparecem nas listas do editor de condições e do `{{`. Deixe o campo vazio para testar como um estudante anônimo; depois de mudá-lo, salve o arquivo (ou clique em **Aplicar alterações**) e o preview passa a usá-lo.
+
+**A resposta de teste.** O editor nunca chama o serviço de uma ação. No inspetor da ação, em **Resposta de teste**, escreva o que o serviço responderia, como um objeto JSON: `{"success": true, "id": 12345}`. Abaixo do campo aparecem as chaves que a resposta dá ao curso e o que ficou de fora. Quando o estudante chega à ação no preview, abre-se uma janela com o serviço, os parâmetros já preenchidos e o aviso de que nenhum serviço foi chamado, e com essa resposta, que você pode mudar só para aquela vez (troque o sucesso por um erro para ver o outro caminho). Clique em **Continuar**: a chamada aparece em **Chamadas**, as chaves em **Estado** e a seta tomada em **Caminho**; **Voltar ao nó** permite testar outra resposta. Sem resposta de teste, a janela oferece `{}` e o estudante sai pela seta sem condição. A resposta de teste fica no `.egrx`, nunca no `.egf` nem numa exportação.
 
 Sem chave, o preview funciona em modo reduzido: os textos com IA mostram "tentar de novo" e as avaliações da IA viram um painel em que você mesmo escolhe o resultado.
 

@@ -37,6 +37,7 @@ import { installDocument } from "./document";
 import { configureAssistant } from "./assistant";
 import { commonDocOf, syncTabs, watchChanges } from "./tabs";
 import type { NodeType } from "../schema/types";
+import { copyTestResponses, followTestResponses } from "../store/thisGraph";
 
 const JsonTab = lazy(() => import("../json/JsonTab"));
 
@@ -166,6 +167,7 @@ export function command(id: string) {
       if (!store.selection.nodes.length || asking() || editable(document.activeElement)) return;
       let map: Record<string, string> = {};
       store.update((c) => (map = duplicateNodes(c, store.selection.nodes)), "duplicate");
+      copyTestResponses(map);
       const positions = positionsOf(useEditor.getState().course);
       const moves: Record<string, Position> = {};
       for (const [from, to] of Object.entries(map)) if (positions[from]) moves[to] = { x: positions[from].x + 40, y: positions[from].y + 40 };
@@ -199,6 +201,7 @@ function editState() {
   }
 }
 useEditor.subscribe(editState);
+followTestResponses();
 document.addEventListener("graph:command", ((e: CustomEvent) => command(String(e.detail))) as EventListener);
 
 function onKey(e: KeyboardEvent) {
@@ -301,7 +304,7 @@ function Toolbar() {
       )}
       {createPortal(
         <>
-          <Menu icon="graph-Plus" label={t("insert.button")} items={NODE_TYPES.flatMap((type, i) => [...(i === 4 || i === 7 ? [null] : []), { label: t(`type.${type}`), run: () => command(`insert:${type}`) }])} />
+          <Menu icon="graph-Plus" label={t("insert.button")} items={NODE_TYPES.flatMap((type, i) => [...(i === 4 || i === 7 || i === 10 ? [null] : []), { label: t(`type.${type}`), run: () => command(`insert:${type}`) }])} />
           <Tool icon="graph-Target" label={t("canvas.fit")} keys={keyLabel("⌘0")} onClick={() => command("fit")} />
           <Tool icon="graph-Layout" label={t("canvas.layout")} keys={keyLabel("⇧⌘L")} onClick={() => command("layout")} />
           <span className="separator" aria-hidden="true" />

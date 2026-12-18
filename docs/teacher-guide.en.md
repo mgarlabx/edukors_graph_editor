@@ -105,6 +105,12 @@ You can also paste onto the map a step copied from the **EGF** tab (the whole st
 | Score (AI) | The AI places the student's work on a scale of levels you wrote; with points, it becomes a grade from 0 to 100. |
 | Probability (AI) | The AI answers a yes-or-no question with the probability of yes. |
 
+**What the course asks the platform to do** (the **Execution** group in **Insert node**)
+
+| Type | What for |
+| ---- | -------- |
+| Action | Asks the platform to run a service, such as posting the student's text to the class forum. The service's response is saved and decides the path. |
+
 ## 5. Building a course, step by step
 
 1. **New course.** Click **New** on the top bar (or the ＋ next to the course tabs). With nothing selected, fill in the title, the author and, if you like, the description in the inspector.
@@ -159,6 +165,17 @@ The platform that opens the course may hand it a **context**: the student's name
 
 Not every platform hands over a context, and an anonymous session has none. Without the key, the text is left empty and the condition does not hold. So a step whose arrow tests a `ctx.` key needs **an arrow without a condition** (the editor reports an error without it), and the text should make sense even without the value. To try it out, use the **Test context** (section 9).
 
+### An action: asking the platform to do something
+
+An **Action** asks the platform to run a service when the student reaches it, without the student clicking anything. In the inspector, on the specs tab:
+
+- **Service** is the name the platform knows the service by, such as `discussion.post`. The platform decides how it runs, where it goes and who may use it; the course file keeps no addresses or passwords.
+- **Parameters** are name and value pairs. A value is a fixed text (`reflection-01`) or uses saved values, such as `{{STORAGE: f1.text}}` or `{{STORAGE: ctx.discussion.target}}` (type `{{` to pick one). The student's text is sent as they wrote it. Names must all differ; while a name is empty or repeated, the inspector says so and does not save.
+
+The service's response is saved under the action's id: a response `{"success": true, "id": 12345}` becomes `a1.success` and `a1.id`, and a field inside another becomes `a1.moderation.status`. The service defines those fields. The arrows leaving the action read these keys; test the most specific case first (moderation before success, for example). Every action needs **one arrow with no condition, last**, because the service may answer nothing; without it the editor reports an error.
+
+To publish something in the student's name, put a **Yes/no** before the action that shows the exact text, where it will appear and who will read it, with no answer preselected, and let only "yes" lead to the action. If a value a parameter uses is missing, the platform does not call the service and the student goes on by the arrow with no condition.
+
 ## 7. A writing task assessed by the AI
 
 The pattern is **Form → Score (AI) → AI text**:
@@ -177,6 +194,7 @@ The **Problems** button on the top bar (or ⇧⌘M) opens and closes the problem
 - **Errors** keep the course from working (an arrow to a step that doesn't exist, a quiz without a correct answer).
 - **Warnings** are advice (a very short text, a missing translation). The course works, but they are worth reading.
 - **ℹ notes** appear only under **All**, with the *test context* tag: the course reads a `ctx.` key your test context does not have. It is no problem of the course; it only tells you the preview will treat the student as someone without that information.
+- Notes tagged *test response* do the same for actions: the course reads a key, such as `a1.moderation.status`, that the action's test response does not have.
 
 The editor applies the same rules the player uses to check a course before importing it.
 
@@ -192,11 +210,13 @@ In the **Preview** view you take the course as the student would, with the real 
    - **State**: everything the student has produced so far.
    - **Path**: each step, the arrow taken and the condition that decided it; the path also shows in green on the map. Use **Back to node** to test another branch without redoing everything.
    - **Console**: what the course writes to the browser's console and the errors it leaves unhandled, including those of an HTML page, each line with the time and the step it came from. Use it to understand why a simulation doesn't work.
-5. If you edit the course with the preview open, click **Apply changes** to reload while keeping the student where they are.
+5. If you edit the course with the preview open, click **Apply changes** to reload while keeping the student where they are. Saving the file does the same.
 6. The links in a step open in your computer's browser, and the preview stays where it was.
 7. The **Preview with map** view (⇧⌘P) is the same preview with the course map beside it, as the student sees it on the platform: the map marks the steps already done and the path taken, and follows the current step. The arrows on the line between the two halves widen one of them. Switching between the two views does not restart the student.
 
-**The test context.** In **Settings → This graph → Test context**, write what a platform would know about the student, as a JSON object: `{"name": "Ana", "prev": {"level": 2}}`. The preview hands it to the course as the player would, and the keys show up as `ctx.name` and `ctx.prev.level` (letters become lowercase; `_` and spaces become `-`). Whatever cannot become a key (an empty value, a list with numbers) is listed below the field, with the reason. The test context's keys also appear in the condition editor's list and in the `{{` list. Leave the field empty to test as an anonymous student; after changing it, click **Restart**.
+**The test context.** In **Settings → This graph → Test context**, write what a platform would know about the student, as a JSON object: `{"name": "Ana", "prev": {"level": 2}}`. The preview hands it to the course as the player would, and the keys show up as `ctx.name` and `ctx.prev.level` (letters become lowercase; `_` and spaces become `-`). Whatever cannot become a key (an empty value, a list with numbers) is listed below the field, with the reason. The test context's keys also appear in the condition editor's list and in the `{{` list. Leave the field empty to test as an anonymous student; after changing it, save the file (or click **Apply changes**) and the preview uses it.
+
+**The test response.** The editor never calls an action's service. In the action's inspector, under **Test response**, write what the service would answer, as a JSON object: `{"success": true, "id": 12345}`. Below the field you see the keys the response gives the course and what was left out. When the student reaches the action in the preview, a window opens with the service, the parameters already filled in and a notice that no service was called, and with that response, which you can change for that run only (swap success for an error to see the other path). Click **Continue**: the call shows in **Calls**, the keys in **State** and the arrow taken in **Path**; **Back to node** lets you try another response. With no test response, the window offers `{}` and the student leaves by the arrow with no condition. The test response is kept in the `.egrx`, never in the `.egf` or in an export.
 
 Without a key, the preview runs in a reduced mode: the AI texts show "try again" and the AI's assessments become a panel where you pick the result yourself.
 

@@ -30,6 +30,7 @@
     --t-choice:#5B5BA8;
     --t-score:#8A7A1E;
     --t-noul:#1F7A8C;
+    --t-action:#5F3DC4;
 
     --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
     --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
@@ -272,11 +273,12 @@ const TYPES = {
   "bool":        {label:"Yes/no question", color:"var(--t-bool)",        short:"yes/no"},
   "choice":      {label:"AI decision",     color:"var(--t-choice)",      short:"choice"},
   "score":       {label:"AI measure",      color:"var(--t-score)",       short:"score"},
-  "noul":        {label:"AI check",        color:"var(--t-noul)",        short:"noul"}
+  "noul":        {label:"AI check",        color:"var(--t-noul)",        short:"noul"},
+  "action":      {label:"Action",          color:"var(--t-action)",      short:"action"}
 };
 const PREFIX = {"static-md":"sm","static-html":"sh","dynamic-md":"dm","dynamic-html":"dh",
                 "essay":"e","quiz":"q","form":"f","bool":"b",
-                "choice":"c","score":"s","noul":"n"};
+                "choice":"c","score":"s","noul":"n","action":"a"};
 const OPS = {eq:"=", ne:"≠", gt:">", gte:"≥", lt:"<", lte:"≤",
              contains:"contains", "not-contains":"does not contain"};
 
@@ -1085,6 +1087,14 @@ function contentHtml(n){
       });
       return section("state", codeBox(json(c.state === undefined ? {} : c.state))) +
              section("questions", codeBox(json(questions)));
+    }
+    case "action": {
+      // What the host is asked to run, and with what: the parameters as the
+      // author wrote them, {{STORAGE: key}} still unresolved.
+      const params = c.parameters && typeof c.parameters === "object" ? c.parameters : {};
+      return section("Service", '<div class="prose"><span class="key">' + esc(c.service || "") + '</span></div>') +
+             section("Parameters", codeBox(json(params))) +
+             '<div class="qmeta">Stores the service\'s response under <span class="key">' + n.id + '.&lt;name&gt;</span>, as the service defines it.</div>';
     }
     default:
       return section("Content", '<div class="code">' + esc(JSON.stringify(n.content, null, 2)) + '</div>');

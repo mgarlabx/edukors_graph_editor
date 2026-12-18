@@ -105,6 +105,12 @@ También puede pegar en el mapa un paso copiado de la pestaña **EGF** (el objet
 | Nota (IA) | La IA sitúa el trabajo del estudiante en una escala de niveles que usted escribió; con puntos, se convierte en una nota de 0 a 100. |
 | Probabilidad (IA) | La IA responde a una pregunta de sí o no con la probabilidad del sí. |
 
+**Lo que el curso pide a la plataforma** (grupo **Ejecución** en **Insertar nodo**)
+
+| Tipo | Para qué |
+| ---- | -------- |
+| Acción | Pide a la plataforma que ejecute un servicio, como publicar el texto del estudiante en el foro de la clase. La respuesta del servicio se guarda y decide el camino. |
+
 ## 5. Crear un curso, paso a paso
 
 1. **Nuevo curso.** Haga clic en **Nuevo** en la barra superior (o en el ＋ junto a las pestañas de curso). Sin nada seleccionado, complete en el inspector el título, el autor y, si quiere, la descripción.
@@ -159,6 +165,17 @@ La plataforma que abre el curso puede entregarle un **contexto**: el nombre del 
 
 No toda plataforma entrega un contexto, y una sesión anónima no tiene ninguno. Sin la clave, el texto queda vacío y la condición no se cumple. Por eso el paso cuya flecha prueba una clave `ctx.` necesita **una flecha sin condición** (el editor marca un error sin ella), y el texto debe tener sentido aun sin el valor. Para probarlo, use el **Contexto de prueba** (sección 9).
 
+### Una acción: pedir a la plataforma que haga algo
+
+Una **Acción** pide a la plataforma que ejecute un servicio cuando el estudiante llega a ella, sin que tenga que hacer clic en nada. En el inspector, en la pestaña de especificaciones:
+
+- **Servicio** es el nombre con el que la plataforma conoce el servicio, como `discussion.post`. La plataforma decide cómo se ejecuta, adónde va y quién puede usarlo; el archivo del curso no guarda direcciones ni contraseñas.
+- **Parámetros** son pares de nombre y valor. Un valor es un texto fijo (`reflexion-01`) o usa valores guardados, como `{{STORAGE: f1.texto}}` o `{{STORAGE: ctx.discussion.target}}` (escriba `{{` para elegir). El texto del estudiante se envía tal como lo escribió. Los nombres deben ser distintos; mientras haya un nombre vacío o repetido, el inspector lo indica y no guarda.
+
+La respuesta del servicio se guarda con el id de la acción: una respuesta `{"success": true, "id": 12345}` se convierte en `a1.success` y `a1.id`, y un campo dentro de otro en `a1.moderation.status`. Esos campos los define el servicio. Las flechas que salen de la acción leen estas claves; pruebe primero el caso más específico (por ejemplo, la moderación antes del éxito). Toda acción necesita **una flecha sin condición, al final**, porque el servicio puede no responder nada; sin ella el editor señala un error.
+
+Para publicar algo en nombre del estudiante, ponga antes de la acción un **Sí/no** que muestre el texto exacto, dónde aparecerá y quién lo leerá, sin respuesta preseleccionada, y que solo el "sí" lleve a la acción. Si falta un valor que usa un parámetro, la plataforma no llama al servicio y el estudiante sigue por la flecha sin condición.
+
 ## 7. Una tarea de escritura evaluada por la IA
 
 El patrón es **Formulario → Nota (IA) → Texto con IA**:
@@ -177,6 +194,7 @@ El botón **Problemas** de la barra superior (o ⇧⌘M) abre y cierra el panel 
 - Los **errores** impiden que el curso funcione (una flecha a un paso que no existe, un cuestionario sin respuesta correcta).
 - Los **avisos** son consejos (un texto muy corto, una traducción que falta). El curso funciona, pero vale la pena leerlos.
 - Las **notas ℹ** aparecen solo en **Todos**, con la etiqueta *contexto de prueba*: el curso lee una clave `ctx.` que su contexto de prueba no tiene. No es un problema del curso; solo le indica que la vista previa tratará al estudiante como alguien sin esa información.
+- Las notas con la etiqueta *respuesta de prueba* hacen lo mismo con las acciones: el curso lee una clave, como `a1.moderation.status`, que la respuesta de prueba de esa acción no tiene.
 
 El editor aplica las mismas reglas que usa el player para revisar un curso antes de importarlo.
 
@@ -192,11 +210,13 @@ En la vista **Vista previa** usted hace el curso como el estudiante, con la IA r
    - **Estado**: todo lo que el estudiante ya produjo.
    - **Camino**: cada paso, la flecha tomada y la condición que la decidió; el camino también aparece en verde en el mapa. Use **Volver al nodo** para probar otra rama sin rehacerlo todo.
    - **Consola**: lo que el curso escribe en la consola del navegador y los errores que no maneja, también los de una página HTML, cada línea con la hora y el paso del que vino. Úsela para entender por qué una simulación no funciona.
-5. Si edita el curso con la vista previa abierta, haga clic en **Aplicar cambios** para recargar manteniendo al estudiante donde está.
+5. Si edita el curso con la vista previa abierta, haga clic en **Aplicar cambios** para recargar manteniendo al estudiante donde está. Guardar el archivo hace lo mismo.
 6. Los enlaces de un paso se abren en el navegador de su computadora, y la vista previa sigue donde estaba.
 7. La vista **Vista previa con mapa** (⇧⌘P) es la misma vista previa con el mapa del curso al lado, como lo ve el estudiante en la plataforma: el mapa marca los pasos ya hechos y el camino recorrido, y sigue el paso actual. Las flechas en la línea entre las dos mitades amplían una de ellas. Cambiar entre las dos vistas no reinicia al estudiante.
 
-**El contexto de prueba.** En **Configuración → Este grafo → Contexto de prueba**, escriba lo que una plataforma sabría del estudiante, como un objeto JSON: `{"name": "Ana", "prev": {"level": 2}}`. La vista previa se lo entrega al curso como lo haría el reproductor, y las claves aparecen como `ctx.name` y `ctx.prev.level` (las letras pasan a minúsculas; `_` y los espacios pasan a `-`). Lo que no pueda convertirse en clave (un valor vacío, una lista con números) aparece listado debajo del campo, con el motivo. Las claves del contexto de prueba también aparecen en las listas del editor de condiciones y del `{{`. Deje el campo vacío para probar como un estudiante anónimo; después de cambiarlo, haga clic en **Reiniciar**.
+**El contexto de prueba.** En **Configuración → Este grafo → Contexto de prueba**, escriba lo que una plataforma sabría del estudiante, como un objeto JSON: `{"name": "Ana", "prev": {"level": 2}}`. La vista previa se lo entrega al curso como lo haría el reproductor, y las claves aparecen como `ctx.name` y `ctx.prev.level` (las letras pasan a minúsculas; `_` y los espacios pasan a `-`). Lo que no pueda convertirse en clave (un valor vacío, una lista con números) aparece listado debajo del campo, con el motivo. Las claves del contexto de prueba también aparecen en las listas del editor de condiciones y del `{{`. Deje el campo vacío para probar como un estudiante anónimo; después de cambiarlo, guarde el archivo (o haga clic en **Aplicar cambios**) y la vista previa lo usa.
+
+**La respuesta de prueba.** El editor nunca llama al servicio de una acción. En el inspector de la acción, en **Respuesta de prueba**, escriba lo que respondería el servicio, como un objeto JSON: `{"success": true, "id": 12345}`. Debajo del campo aparecen las claves que la respuesta da al curso y lo que quedó fuera. Cuando el estudiante llega a la acción en la vista previa, se abre una ventana con el servicio, los parámetros ya completados y el aviso de que no se llamó a ningún servicio, y con esa respuesta, que puede cambiar solo para esa vez (cambie el éxito por un error para ver el otro camino). Haga clic en **Continuar**: la llamada aparece en **Llamadas**, las claves en **Estado** y la flecha tomada en **Camino**; **Volver al nodo** permite probar otra respuesta. Sin respuesta de prueba, la ventana ofrece `{}` y el estudiante sale por la flecha sin condición. La respuesta de prueba se guarda en el `.egrx`, nunca en el `.egf` ni en una exportación.
 
 Sin clave, la vista previa funciona en modo reducido: los textos con IA muestran "intentar de nuevo" y las evaluaciones de la IA se convierten en un panel en el que usted mismo elige el resultado.
 

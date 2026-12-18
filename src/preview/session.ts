@@ -29,7 +29,7 @@ export interface Step {
 export interface CallLog {
   id: number;
   node: string;
-  kind: "generate" | "judge";
+  kind: "generate" | "judge" | "action";
   endpoint: string;
   model: string;
   answered: string;

@@ -8,6 +8,7 @@
 import { activateDoc, docState, dropDoc, useDocs } from "../store/docs";
 import { isDirty, useEditor } from "../store/editor";
 import { extrasDirty, extrasOf, forgetExtras, useMedia } from "../store/extras";
+import { forgetParkedResponses } from "../store/thisGraph";
 import { createCourse } from "../app/files";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -68,6 +69,7 @@ export function syncTabs() {
       toCommon.delete(graphId);
       if (docState(graphId)) dropDoc(graphId);
       forgetExtras(graphId);
+      forgetParkedResponses(graphId);
     }
     // Tabs Common made by itself (New): a new course each.
     for (const doc of docs) if (!toGraph.has(doc.id)) link(doc.id, createCourse());

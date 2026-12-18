@@ -1,7 +1,8 @@
 /**
  * The node shapes. The seven types a student sees are cards; choice, score and
  * noul -- which the student only passes through while the AI decides -- are
- * diamonds (plan 5.1).
+ * diamonds (plan 5.1); an action -- which the student passes through while the
+ * host runs a service -- is a hexagon, with the service under its title.
  */
 import { useUi } from "../store/ui";
 import { memo, useRef } from "react";
@@ -20,7 +21,7 @@ export interface CourseNodeData extends Record<string, unknown> {
   trail?: "visited" | "current";
 }
 
-export type FlowNode = Node<CourseNodeData, "card" | "diamond">;
+export type FlowNode = Node<CourseNodeData, "card" | "diamond" | "hexagon">;
 
 /** A click on it opens the problems panel on this node's problems alone. */
 const Badge = ({ issues, node }: { issues: Issue[]; node: string }) => {
@@ -116,6 +117,46 @@ export const DiamondNode = memo(({ data, selected }: NodeProps<FlowNode>) => {
   );
 });
 
+/** Flat top and bottom, so the edges come in and leave at the middle of a side. */
+const HEX = "31,1 89,1 119,52 89,103 31,103 1,52";
+const HEX_RING = "28.5,-3.5 91.5,-3.5 124,52 91.5,107.5 28.5,107.5 -4,52";
+
+export const HexagonNode = memo(({ data, selected }: NodeProps<FlowNode>) => {
+  const { node, lang, isStart, issues } = data;
+  const style = TYPE_STYLE[node.type] ?? { color: "#888", icon: "?" };
+  const title = localize(node.title, lang);
+  const content = node.content as { service?: unknown } | undefined;
+  const service = typeof content?.service === "string" ? content.service : "";
+  const tip = useIssueBubble(issues);
+  return (
+    <div ref={tip.ref} {...tip.handlers} className={`hexagon-node ${status(data, selected)}`} style={{ "--type-color": style.color } as React.CSSProperties}>
+      <Handle type="target" position={Position.Top} className="handle" />
+      <svg className="hexagon-shape" viewBox="0 0 120 104" aria-hidden>
+        <polygon className="hexagon-ring" points={HEX_RING} />
+        <polygon className="hexagon-fill" points={HEX} />
+      </svg>
+      <div className="diamond-body">
+        <span className="type-icon" aria-hidden>
+          {style.icon}
+        </span>
+        <span className="node-id">{node.id}</span>
+        {isStart && (
+          <span className="start-flag" title={t("canvas.start")}>
+            ▶
+          </span>
+        )}
+      </div>
+      <div className="diamond-title" title={t(`type.${node.type}`)}>
+        <span className={title ? "" : "is-empty"}>{title || t("canvas.untitled")}</span>
+        {service && <span className="hexagon-service">{service}</span>}
+      </div>
+      <Badge issues={issues} node={node.id} />
+      {tip.bubble}
+      <Handle type="source" position={Position.Bottom} className="handle" />
+    </div>
+  );
+});
+
 export interface SectionData extends Record<string, unknown> {
   number: number;
   title: string;
@@ -138,4 +179,4 @@ export const SectionNode = memo(({ data }: NodeProps<Node<SectionData, "section"
   </div>
 ));
 
-export const nodeTypes = { card: CardNode, diamond: DiamondNode, section: SectionNode };
+export const nodeTypes = { card: CardNode, diamond: DiamondNode, hexagon: HexagonNode, section: SectionNode };

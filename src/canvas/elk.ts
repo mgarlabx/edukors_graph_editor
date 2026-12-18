@@ -13,10 +13,19 @@ let elk: InstanceType<typeof ELKType> | null = null;
 
 export const CARD = { width: 220, height: 92 };
 export const DIAMOND = { width: 120, height: 120 };
+/** A regular hexagon with flat top and bottom, 120 wide. */
+export const HEXAGON = { width: 120, height: 104 };
 
-export const sizeOf = (type: string) => (isJudge(type) ? DIAMOND : CARD);
+export const sizeOf = (type: string) => (isJudge(type) ? DIAMOND : type === "action" ? HEXAGON : CARD);
 
-/** A diamond's title sits to its right, clear of the edges above and below it. */
+/**
+ * The nodes the student passes through without stopping: the judges
+ * (diamonds) and the actions (hexagons). They are compact, with the title
+ * beside them.
+ */
+export const isCompact = (type: string | undefined) => isJudge(type) || type === "action";
+
+/** A compact node's title sits to its right, clear of the edges above and below it. */
 export const DIAMOND_LABEL = 110;
 
 const OPTIONS = {
@@ -58,18 +67,18 @@ export async function autoLayout(course: Course, measured: Record<string, { widt
     const result = await elk.layout({
       id: `section-${number}`,
       layoutOptions: OPTIONS,
-      // A diamond takes room for its title on both sides, so that it stays
-      // centred on its edges.
+      // A diamond or hexagon takes room for its title on both sides, so that
+      // it stays centred on its edges.
       children: members.map((n) => {
         const size = measured[n.id] ?? sizeOf(n.type);
-        return { id: n.id, ...size, width: size.width + (isJudge(n.type) ? DIAMOND_LABEL * 2 : 0) };
+        return { id: n.id, ...size, width: size.width + (isCompact(n.type) ? DIAMOND_LABEL * 2 : 0) };
       }),
       edges: edges.filter((e) => inside.has(e.from) && inside.has(e.to)).map((e, i) => ({ id: `e${number}-${i}`, sources: [e.from], targets: [e.to] })),
     });
-    const judges = new Set(members.filter((n) => isJudge(n.type)).map((n) => n.id));
+    const compact = new Set(members.filter((n) => isCompact(n.type)).map((n) => n.id));
     let bottom = 0;
     for (const child of result.children ?? []) {
-      const pad = judges.has(child.id) ? DIAMOND_LABEL : 0;
+      const pad = compact.has(child.id) ? DIAMOND_LABEL : 0;
       positions[child.id] = { x: Math.round((child.x ?? 0) + pad), y: Math.round(top + (child.y ?? 0)) };
       bottom = Math.max(bottom, (child.y ?? 0) + (child.height ?? 0));
     }

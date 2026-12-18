@@ -6,6 +6,7 @@ import { Group, NodeAdvanced, NodeGeneral, NodeHeader, Part, Tab } from "./commo
 import { BoolForm, DynamicForm, StaticForm } from "./simple";
 import { FormForm, QuizForm } from "./lists";
 import { JudgeForm } from "./judge";
+import { ActionForm } from "./action";
 import { CourseInfoForm } from "./course";
 import { EdgeInspector } from "./edges";
 import { isJudge, TYPE_STYLE } from "../course/nodeTypes";
@@ -82,6 +83,7 @@ export function Inspector() {
             {node.type === "quiz" && <QuizForm node={node} />}
             {node.type === "form" && <FormForm node={node} />}
             {isJudge(node.type) && <JudgeForm node={node} />}
+            {node.type === "action" && <ActionForm node={node} />}
           </Part>
         </Tab>
         <Tab id="extras">

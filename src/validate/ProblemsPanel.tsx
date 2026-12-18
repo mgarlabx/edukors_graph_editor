@@ -5,7 +5,8 @@ import { useUi } from "../store/ui";
 import { asScriptLines } from "./rules";
 import { issueText, issueWhere, type Issue } from ".";
 import { t } from "../i18n";
-import { missingContext } from "../course/graphSettings";
+import { missingContext, missingResponses } from "../course/graphSettings";
+import type { ContextRead } from "./rules";
 import { useCurrentThisGraph } from "../store/thisGraph";
 
 export function ProblemsPanel() {
@@ -15,9 +16,17 @@ export function ProblemsPanel() {
   const [filter, setFilter] = useState<"all" | "error" | "warning">("all");
   // One node's problems alone, when its badge on the map was clicked.
   const only = useUi((s) => s.problemsNode);
-  // The editor's notes on the test context: no problem of the course, so never counted, filtered or copied with them.
-  const testContext = useCurrentThisGraph().testContext;
-  const notes = useMemo(() => (diagnostics ? missingContext(diagnostics.contextReads, testContext) : []), [diagnostics, testContext]);
+  // The editor's notes on the test context and the test responses of the actions: no problem of the course, so never
+  // counted, filtered or copied with them.
+  const { testContext, testResponses } = useCurrentThisGraph();
+  const notes = useMemo((): (ContextRead & { of: "context" | "response" })[] => {
+    if (!diagnostics) return [];
+    const course = useEditor.getState().course;
+    return [
+      ...missingContext(diagnostics.contextReads, testContext).map((r) => ({ ...r, of: "context" as const })),
+      ...(course ? missingResponses(diagnostics.actionReads ?? [], course, testResponses ?? {}).map((r) => ({ ...r, of: "response" as const })) : []),
+    ];
+  }, [diagnostics, testContext, testResponses]);
   if (!diagnostics) return null;
   const course = useEditor.getState().course;
   const nodeOf = (n: (typeof notes)[number]) => n.node ?? (n.edge !== undefined ? course?.edges[n.edge]?.from : undefined);
@@ -75,8 +84,10 @@ export function ProblemsPanel() {
               <button className="problem problem-note" onClick={() => (n.node ? reveal({ node: n.node }) : n.edge !== undefined && reveal({ edge: n.edge }))}>
                 <span className="problem-icon">ℹ</span>
                 <code className="problem-where">{issueWhere({ where: n.where } as Issue)}</code>
-                <span className="problem-message">{t("problems.contextMissing", { key: n.key })}</span>
-                <span className="pill">{t("problems.testContext")}</span>
+                <span className="problem-message">
+                  {n.of === "context" ? t("problems.contextMissing", { key: n.key }) : t("problems.responseMissing", { key: n.key, node: n.key.slice(0, n.key.indexOf(".")) })}
+                </span>
+                <span className="pill">{t(n.of === "context" ? "problems.testContext" : "problems.testResponse")}</span>
               </button>
             </li>
           ))}

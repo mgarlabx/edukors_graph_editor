@@ -21,9 +21,13 @@ graph/_rels/course.json.rels             → the AI conversations, the legacy co
 graph/ai/conversations/<id>.json         the course's AI conversations (Common's assistant)
 graph/ai/legacy-conversations.json       conversations kept by versions 2.19–2.20, when there were any
 graph/editor/this-graph.json             Settings → This graph, when set: {"aiInstructions", "testContext"}, both
-                                         strings. The editor's, for testing the course (the assistant's instructions
-                                         for this graph; the context the preview hands the player, a JSON object read
-                                         as 'ctx.' keys). Never part of the course: an exported .egf does not carry it.
+                                         strings, and "testResponses", an object of action id → string. The editor's,
+                                         for testing the course (the assistant's instructions for this graph; the
+                                         context the preview hands the player, a JSON object read as 'ctx.' keys; the
+                                         response the preview offers for each action node, a JSON object read as
+                                         '<id>.' keys, since the editor never calls a service). Never part of the
+                                         course: an exported .egf does not carry it. A package without
+                                         "testResponses" (earlier versions) has none.
 ```
 
 The main part's content type is `application/vnd.edukors.graph.course+json`; the package's MIME type, for file

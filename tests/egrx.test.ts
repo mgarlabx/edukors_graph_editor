@@ -54,15 +54,35 @@ describe("reading is strict", () => {
 describe("Settings → This graph", () => {
   it("is kept in the .egrx, beside the course, and never reaches the .egf", async () => {
     const raw = readFileSync(SAMPLES[0].path, "utf8");
-    const thisGraph = { aiInstructions: "Second module.", testContext: '{"prev": {"level": 2}}' };
-    const opened = await decodeEgrx(await encodeEgrx({ ...importEgf(raw), thisGraph }));
+    const thisGraph = { aiInstructions: "Second module.", testContext: '{"prev": {"level": 2}}', testResponses: { a1: '{"success": true, "id": 12345}' } };
+    const bytes = await encodeEgrx({ ...importEgf(raw), thisGraph });
+    const opened = await decodeEgrx(bytes);
     expect(opened.thisGraph).toEqual(thisGraph);
     expect(exportEgf(opened)).toBe(raw);
+    // The course carries none of it, nor the .egf exported from it.
+    for (const text of [JSON.stringify(opened.course), exportEgf(opened)]) {
+      expect(text).not.toContain("12345");
+      expect(text).not.toContain("testResponses");
+    }
   });
 
   it("is left out when nothing is set", async () => {
     const raw = readFileSync(SAMPLES[0].path, "utf8");
-    const opened = await decodeEgrx(await encodeEgrx({ ...importEgf(raw), thisGraph: { aiInstructions: "", testContext: "" } }));
+    const opened = await decodeEgrx(await encodeEgrx({ ...importEgf(raw), thisGraph: { aiInstructions: "", testContext: "", testResponses: {} } }));
     expect(opened.thisGraph).toBeUndefined();
+  });
+
+  it("reads a package of an earlier version, with no test responses, keeping the rest", async () => {
+    const raw = readFileSync(SAMPLES[0].path, "utf8");
+    const old = { aiInstructions: "Second module.", testContext: '{"a": 1}' } as unknown as Parameters<typeof encodeEgrx>[0]["thisGraph"];
+    const opened = await decodeEgrx(await encodeEgrx({ ...importEgf(raw), thisGraph: old }));
+    expect(opened.thisGraph).toEqual({ aiInstructions: "Second module.", testContext: '{"a": 1}', testResponses: {} });
+  });
+
+  it("keeps only the test responses of action ids, as texts", async () => {
+    const raw = readFileSync(SAMPLES[0].path, "utf8");
+    const odd = { aiInstructions: "", testContext: "", testResponses: { a1: "{}", f1: "{}", a2: { success: true } } } as unknown as Parameters<typeof encodeEgrx>[0]["thisGraph"];
+    const opened = await decodeEgrx(await encodeEgrx({ ...importEgf(raw), thisGraph: odd }));
+    expect(opened.thisGraph?.testResponses).toEqual({ a1: "{}" });
   });
 });

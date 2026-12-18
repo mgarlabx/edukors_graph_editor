@@ -13,6 +13,7 @@ import { canvasView } from "../canvas/view";
 import { sizeOf } from "../canvas/elk";
 import { positionsOf, type Position } from "../store/layout";
 import type { Course, CourseEdge, CourseNode } from "../schema/types";
+import { copyTestResponses } from "../store/thisGraph";
 
 /** Marks clipboard text as nodes copied from this editor. */
 const CLIP = "edukors-editor/nodes";
@@ -119,6 +120,8 @@ export function pasteClip(text: string): boolean {
   store.update((c) => (map = pasteNodes(c, nodes, clip.edges)), "paste");
   const s = useEditor.getState();
   s.setPositions(placePasted(map, clip, positions, clip.from !== undefined && clip.from === s.docId));
+  // Copied in this very course: the copies of its actions take their test responses along.
+  if (clip.from !== undefined && clip.from === s.docId) copyTestResponses(map);
   s.select({ nodes: Object.values(map), edge: null });
   return true;
 }

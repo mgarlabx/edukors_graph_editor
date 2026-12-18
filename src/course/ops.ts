@@ -117,7 +117,7 @@ export function pasteNodes(c: Course, nodes: CourseNode[], edges: CourseEdge[]):
 type Rename = (id: string) => string | undefined;
 
 const replaceKeyRefs = (text: string, rename: Rename) =>
-  text.replace(/(\{\{\s*STORAGE:\s*)([a-z]+[0-9]+)(\.[a-z0-9-]+\s*\}\})/g, (m, a, id, b) => {
+  text.replace(/(\{\{\s*STORAGE:\s*)([a-z]+[0-9]+)((?:\.[a-z0-9-]+)+\s*\}\})/g, (m, a, id, b) => {
     const to = rename(id);
     return to ? `${a}${to}${b}` : m;
   });
@@ -145,6 +145,10 @@ function renameRefs(nodes: CourseNode[], edges: CourseEdge[], rename: Rename) {
     if (Array.isArray(content.items))
       for (const item of content.items)
         if (typeof item?.instructions === "string") item.instructions = replaceKeyRefs(item.instructions, rename);
+    // What an action sends.
+    if (n.type === "action" && content.parameters && typeof content.parameters === "object")
+      for (const [name, value] of Object.entries(content.parameters))
+        if (typeof value === "string") content.parameters[name] = replaceKeyRefs(value, rename);
   }
 }
 

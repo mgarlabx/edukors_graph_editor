@@ -1,5 +1,5 @@
 /**
- * Inserting a node of one of the ten types, from the Insert menu or the
+ * Inserting a node of one of the eleven types, from the Insert menu or the
  * toolbar's + list (plan 5.1). The native menu lists the same groups, in the
  * same order.
  */
@@ -13,7 +13,8 @@ import type { NodeType } from "../schema/types";
 export const INSERT_GROUPS: { label: string; types: NodeType[] }[] = [
   { label: "insert.content", types: NODE_TYPES.slice(0, 4) },
   { label: "insert.activities", types: NODE_TYPES.slice(4, 7) },
-  { label: "insert.judges", types: NODE_TYPES.slice(7) },
+  { label: "insert.judges", types: NODE_TYPES.slice(7, 10) },
+  { label: "insert.execution", types: NODE_TYPES.slice(10) },
 ];
 
 /** Drag data for a type, dropped where the node goes (canvas/Canvas.tsx). */

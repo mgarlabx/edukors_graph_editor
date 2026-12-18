@@ -29,7 +29,7 @@ import { useUi } from "../store/ui";
 import { usePreview, currentState } from "../preview/session";
 import { edgeTypes, type FlowEdge } from "./edges";
 import { nodeTypes, type CourseNodeData, type SectionData } from "./nodes";
-import { autoLayout, DIAMOND_LABEL, sizeOf } from "./elk";
+import { autoLayout, DIAMOND_LABEL, isCompact, sizeOf } from "./elk";
 import { canvasView } from "./view";
 import { arrange, type AlignOp, type Box } from "./align";
 import { isJudge, TYPE_STYLE } from "../course/nodeTypes";
@@ -94,7 +94,7 @@ export function Canvas() {
           const position = positions[n.id] ?? old?.position ?? { x: (i % 6) * 260, y: Math.floor(i / 6) * 160 };
           return {
             id: n.id,
-            type: isJudge(n.type) ? "diamond" : "card",
+            type: isJudge(n.type) ? "diamond" : n.type === "action" ? "hexagon" : "card",
             position,
             measured: old?.measured,
             selected: selection.nodes.includes(n.id),
@@ -125,7 +125,7 @@ export function Canvas() {
       const g = groups.get(num) ?? { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
       g.x0 = Math.min(g.x0, n.position.x);
       g.y0 = Math.min(g.y0, n.position.y);
-      g.x1 = Math.max(g.x1, n.position.x + size.width + (n.type === "diamond" ? DIAMOND_LABEL : 0));
+      g.x1 = Math.max(g.x1, n.position.x + size.width + (isCompact(n.data.node.type) ? DIAMOND_LABEL : 0));
       g.y1 = Math.max(g.y1, n.position.y + size.height);
       groups.set(num, g);
     }

@@ -38,12 +38,19 @@ const THIS_GRAPH_PART = "graph/editor/this-graph.json";
 export interface ThisGraphFile {
   aiInstructions: string;
   testContext: string;
+  /** action id → its test response, a JSON text; a package of an earlier version has none */
+  testResponses: Record<string, string>;
 }
 
 const thisGraphOf = (raw: unknown): ThisGraphFile | undefined => {
   const r = (raw ?? {}) as Record<string, unknown>;
-  const value = { aiInstructions: typeof r.aiInstructions === "string" ? r.aiInstructions : "", testContext: typeof r.testContext === "string" ? r.testContext : "" };
-  return value.aiInstructions || value.testContext ? value : undefined;
+  const responses = r.testResponses && typeof r.testResponses === "object" && !Array.isArray(r.testResponses) ? (r.testResponses as Record<string, unknown>) : {};
+  const value = {
+    aiInstructions: typeof r.aiInstructions === "string" ? r.aiInstructions : "",
+    testContext: typeof r.testContext === "string" ? r.testContext : "",
+    testResponses: Object.fromEntries(Object.entries(responses).filter((e): e is [string, string] => /^a[0-9]+$/.test(e[0]) && typeof e[1] === "string")),
+  };
+  return value.aiInstructions || value.testContext || Object.keys(value.testResponses).length ? value : undefined;
 };
 
 export interface CourseFile {

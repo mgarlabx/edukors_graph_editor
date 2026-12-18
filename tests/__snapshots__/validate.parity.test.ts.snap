@@ -85,7 +85,7 @@ exports[`validator parity with the player's validate.php > world-cats-1-mini: im
 
 exports[`validator parity with the player's validate.php > world-cats-1-mini: invalid type 1`] = `
 [
-  "ERROR   node sm1: invalid type 'video' (one of ['bool', 'choice', 'dynamic-html', 'dynamic-md', 'form', 'noul', 'quiz', 'score', 'static-html', 'static-md'])",
+  "ERROR   node sm1: invalid type 'video' (one of ['action', 'bool', 'choice', 'dynamic-html', 'dynamic-md', 'form', 'noul', 'quiz', 'score', 'static-html', 'static-md'])",
   "ERROR   edge sm1 -> sh1: 'from' points to 'sm1', which is not a node",
   "ERROR   info.start: start node 'sm1' does not exist",
 ]
@@ -258,7 +258,7 @@ exports[`validator parity with the player's validate.php > world-cats-2-short: c
 
 exports[`validator parity with the player's validate.php > world-cats-2-short: context key not well formed 1`] = `
 [
-  "ERROR   edge q1 -> f1.when: invalid key 'ctx.Name' (expected '<node-id>.<name>' or 'ctx.<name>', e.g. 'q1.percent')",
+  "ERROR   edge q1 -> f1.when: invalid key 'ctx.Name' (expected '<node-id>.<name>', '<action-id>.<name>' or 'ctx.<name>', e.g. 'q1.percent')",
 ]
 `;
 
@@ -334,7 +334,7 @@ exports[`validator parity with the player's validate.php > world-cats-2-short: i
 
 exports[`validator parity with the player's validate.php > world-cats-2-short: invalid type 1`] = `
 [
-  "ERROR   node sm1: invalid type 'video' (one of ['bool', 'choice', 'dynamic-html', 'dynamic-md', 'form', 'noul', 'quiz', 'score', 'static-html', 'static-md'])",
+  "ERROR   node sm1: invalid type 'video' (one of ['action', 'bool', 'choice', 'dynamic-html', 'dynamic-md', 'form', 'noul', 'quiz', 'score', 'static-html', 'static-md'])",
   "ERROR   edge sm1 -> sh1: 'from' points to 'sm1', which is not a node",
   "ERROR   info.start: start node 'sm1' does not exist",
 ]
@@ -517,7 +517,7 @@ exports[`validator parity with the player's validate.php > world-cats-2-short: u
 exports[`validator parity with the player's validate.php > world-cats-2-short: unknown storage key 1`] = `
 [
   "ERROR   node dm1 prompt: {{STORAGE: f9.nothing}} reads a key no node produces",
-  "ERROR   node dm1 prompt: {{STORAGE: bad key}} is not a valid key ('<node-id>.<name>' or 'ctx.<name>')",
+  "ERROR   node dm1 prompt: {{STORAGE: bad key}} is not a valid key ('<node-id>.<name>', '<action-id>.<name>' or 'ctx.<name>')",
 ]
 `;
 
@@ -616,7 +616,7 @@ exports[`validator parity with the player's validate.php > world-cats-3-full: co
 
 exports[`validator parity with the player's validate.php > world-cats-3-full: context key not well formed 1`] = `
 [
-  "ERROR   edge f1 -> sh1.when: invalid key 'ctx.Name' (expected '<node-id>.<name>' or 'ctx.<name>', e.g. 'q1.percent')",
+  "ERROR   edge f1 -> sh1.when: invalid key 'ctx.Name' (expected '<node-id>.<name>', '<action-id>.<name>' or 'ctx.<name>', e.g. 'q1.percent')",
   "WARNING node sm1: content is very short (32 words) for a teaching node",
   "WARNING node sm5: content is very short (29 words) for a teaching node",
 ]
@@ -720,7 +720,7 @@ exports[`validator parity with the player's validate.php > world-cats-3-full: im
 
 exports[`validator parity with the player's validate.php > world-cats-3-full: invalid type 1`] = `
 [
-  "ERROR   node sm1: invalid type 'video' (one of ['bool', 'choice', 'dynamic-html', 'dynamic-md', 'form', 'noul', 'quiz', 'score', 'static-html', 'static-md'])",
+  "ERROR   node sm1: invalid type 'video' (one of ['action', 'bool', 'choice', 'dynamic-html', 'dynamic-md', 'form', 'noul', 'quiz', 'score', 'static-html', 'static-md'])",
   "ERROR   edge sm1 -> f1: 'from' points to 'sm1', which is not a node",
   "ERROR   info.start: start node 'sm1' does not exist",
   "WARNING node sm5: content is very short (29 words) for a teaching node",
@@ -967,7 +967,7 @@ exports[`validator parity with the player's validate.php > world-cats-3-full: un
 exports[`validator parity with the player's validate.php > world-cats-3-full: unknown storage key 1`] = `
 [
   "ERROR   node dm1 prompt: {{STORAGE: f9.nothing}} reads a key no node produces",
-  "ERROR   node dm1 prompt: {{STORAGE: bad key}} is not a valid key ('<node-id>.<name>' or 'ctx.<name>')",
+  "ERROR   node dm1 prompt: {{STORAGE: bad key}} is not a valid key ('<node-id>.<name>', '<action-id>.<name>' or 'ctx.<name>')",
   "WARNING node sm1: content is very short (32 words) for a teaching node",
   "WARNING node sm5: content is very short (29 words) for a teaching node",
 ]

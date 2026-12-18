@@ -12,8 +12,9 @@ import { useUi } from "../store/ui";
 import { useResizable } from "../ui/resize";
 import { currentState, usePreview, type CallLog, type ConsoleLevel, type PlayerState } from "./session";
 import { previewHtml } from "./shim";
-import { testContextValue } from "../course/graphSettings";
-import { useCurrentThisGraph } from "../store/thisGraph";
+import { responseKeys, testContextValue } from "../course/graphSettings";
+import { currentThisGraph, useCurrentThisGraph } from "../store/thisGraph";
+import { ActionDialog, type ActionRequest } from "./ActionDialog";
 import { buildViewer } from "../app/export";
 import { answer } from "./host";
 import { chooseEdge, summarize } from "../course/condition";
@@ -52,6 +53,8 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
     usePrefs.getState().save({ sidebar: { ...usePrefs.getState().sidebar, preview: w } }),
   );
   const frame = useRef<HTMLIFrameElement>(null);
+  // An action the player has reached and waits on: its request, and when it came.
+  const [asking, setAsking] = useState<{ id: number; request: ActionRequest; at: number; reload: number } | null>(null);
   const [frozen, setFrozen] = useState<Course>(course);
   // The test context (Settings → This graph) in the running player, taken in like the course: on request and on save.
   const testContext = useCurrentThisGraph().testContext;
@@ -76,6 +79,8 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
       const m = event.data as {
         edukors?: string;
         id?: number;
+        request?: unknown;
+        info?: unknown;
         body?: string;
         state?: string;
         cover?: boolean;
@@ -117,6 +122,26 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
         });
       }
       if (m?.edukors === "open" && typeof m.href === "string") void openLink(m.href);
+      if (m?.edukors === "action" && typeof m.id === "number" && m.request && typeof m.request === "object")
+        setAsking({ id: m.id, request: m.request as ActionRequest, at: Date.now(), reload: usePreview.getState().reload });
+      if (m?.edukors === "action-skipped" && m.info && typeof m.info === "object") {
+        const info = m.info as { node?: string; service?: string; missing?: string[] };
+        usePreview.getState().log({
+          node: String(info.node ?? ""),
+          kind: "action",
+          endpoint: String(info.service ?? ""),
+          model: "",
+          answered: t("preview.actionSkipped"),
+          tokensIn: null,
+          tokensOut: null,
+          cost: null,
+          ms: 0,
+          ok: false,
+          note: t("preview.actionMissing", { keys: (info.missing ?? []).join(", ") }),
+          request: { service: info.service, missing: info.missing },
+          response: "",
+        });
+      }
       if (m?.edukors === "escape") void stopPresenting();
       if (m?.edukors === "ai" && typeof m.id === "number") {
         const reply = await answer(courseRef.current, currentState(usePreview.getState()), m.body ?? "{}");
@@ -145,6 +170,35 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
     document.addEventListener("edukors:document-saved", onSaved);
     return () => document.removeEventListener("edukors:document-saved", onSaved);
   }, []);
+
+  // The response given for an action, into the player that waits on it; the call, in Calls. The response is the one
+  // the author gave in the dialog, for this run: the test response of the action stays as it was.
+  const answerAction = (response: Record<string, unknown>, text: string) => {
+    if (!asking) return;
+    frame.current?.contentWindow?.postMessage({ edukors: "action-result", id: asking.id, response }, "*");
+    const { node, service, parameters } = asking.request;
+    const keys = Object.keys(response).length;
+    usePreview.getState().log({
+      node,
+      kind: "action",
+      endpoint: service,
+      model: "",
+      answered: keys ? t("preview.actionAnswered", { n: keys }) : "{}",
+      tokensIn: null,
+      tokensOut: null,
+      cost: null,
+      ms: Date.now() - asking.at,
+      ok: true,
+      note: t("preview.actionNotCalled"),
+      request: { service, parameters },
+      response: text,
+    });
+    setAsking(null);
+  };
+  // A player rebuilt (restart, back to a node, edits taken in) no longer waits on the action it asked about.
+  useEffect(() => {
+    setAsking((a) => (a && a.reload !== reload ? null : a));
+  }, [reload]);
 
   // The theme reaches the running player as a message, so changing it keeps the student where they are.
   const theme = useTheme();
@@ -205,6 +259,7 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
           {withMap && <CourseMap course={frozen} alone={alone} setAlone={setAlone} />}
         </div>
       </div>
+      {asking && <ActionDialog key={`${asking.reload}-${asking.id}`} request={asking.request} sample={currentThisGraph().testResponses?.[asking.request.node] ?? ""} onContinue={answerAction} />}
       {sideOpen && (
         <aside className="preview-side" style={{ width: sideWidth }}>
           {sideHandle}
@@ -389,7 +444,11 @@ const prettyJson = (raw: string) => {
 function StudentState({ course }: { course: Course }) {
   const states = usePreview((s) => s.states);
   const state = currentState({ states });
-  const keys = useMemo(() => new Map(keysOfCourse(course, course.info["source-language"]).map((k) => [k.key, k])), [course]);
+  const testResponses = useCurrentThisGraph().testResponses;
+  const keys = useMemo(
+    () => new Map([...keysOfCourse(course, course.info["source-language"]), ...responseKeys(course, testResponses ?? {})].map((k) => [k.key, k])),
+    [course, testResponses],
+  );
   if (!state) return <p className="muted">{t("preview.notStarted")}</p>;
   const entries = Object.entries(state.vars ?? {});
   return (

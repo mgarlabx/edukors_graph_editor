@@ -25,7 +25,7 @@ export interface CourseTool {
   annotations: Record<string, boolean>;
 }
 
-const NODE_TYPES = ["static-md", "static-html", "dynamic-md", "dynamic-html", "quiz", "form", "bool", "choice", "score", "noul"] as const;
+const NODE_TYPES = ["static-md", "static-html", "dynamic-md", "dynamic-html", "quiz", "form", "bool", "choice", "score", "noul", "action"] as const;
 
 const loc = z
   .array(z.object({ lang: z.string(), text: z.string() }))

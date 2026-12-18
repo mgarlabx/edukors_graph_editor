@@ -8,6 +8,7 @@
  * the arrays allowed to be empty.
  */
 import type {
+  ActionContent,
   BoolContent,
   ChoiceContent,
   ChoiceQuestion,
@@ -29,6 +30,7 @@ import type {
 } from "./course.generated";
 
 export type {
+  ActionContent,
   BoolContent,
   ChoiceContent,
   ChoiceQuestion,
