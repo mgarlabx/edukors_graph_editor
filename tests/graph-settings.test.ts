@@ -2,12 +2,12 @@
  * Settings → This graph (kept by the editor, never in the course): the test context, read as the player reads a
  * context, and the state a new student starts with; and the validator on 'ctx.' keys.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { contextKeys, contextVars, firstNodeId, formatJson, missingContext, parseTestContext, startState, testContextValue } from "../src/course/graphSettings";
 import { diagnose } from "../src/validate";
-import { SAMPLES, clone, loadSample } from "./helpers";
+import { GRAPH, SAMPLES, clone, loadSample } from "./helpers";
 
 const sample = () => clone(loadSample(SAMPLES[0].path));
 
@@ -120,8 +120,11 @@ describe("ctx. keys in the course", () => {
   });
 });
 
-describe("ctx. keys the test context does not have", () => {
-  const context = () => JSON.parse(readFileSync(join(__dirname, "..", "..", "edukors_graph", "samples", "02_09_context.egf"), "utf8"));
+/** The reference repository's context sample; without edukors_graph (as on CI) these tests are skipped. */
+const CONTEXT_SAMPLE = join(GRAPH, "samples", "02_09_context.egf");
+
+describe.skipIf(!existsSync(CONTEXT_SAMPLE))("ctx. keys the test context does not have", () => {
+  const context = () => JSON.parse(readFileSync(CONTEXT_SAMPLE, "utf8"));
   const missing = (testContext: string) => missingContext(diagnose(context()).contextReads, testContext).map((r) => `${r.key} @ ${r.where}`);
 
   it("are every read of the course, where it is, with no context at all", () => {
