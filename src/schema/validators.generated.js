@@ -914,15 +914,15 @@ var require_validators = __commonJS({
     var pattern14 = new RegExp("^dh[0-9]+$", "u");
     var pattern16 = new RegExp("^q[0-9]+$", "u");
     var pattern19 = new RegExp("^f[0-9]+$", "u");
-    var pattern22 = new RegExp("^b[0-9]+$", "u");
-    var pattern23 = new RegExp("^a[0-9]+$", "u");
-    var pattern24 = new RegExp("^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$", "u");
+    var pattern23 = new RegExp("^b[0-9]+$", "u");
+    var pattern24 = new RegExp("^a[0-9]+$", "u");
+    var pattern25 = new RegExp("^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$", "u");
     var pattern17 = new RegExp("^[a-z][a-z0-9-]*$", "u");
-    var pattern26 = new RegExp("\\{\\{[ \\t]*STORAGE(?!:[ \\t]*(?:(dm|dh|q|f|b|c|s|n)[0-9]+\\.[a-z][a-z0-9-]*|(?:ctx|a[0-9]+)(\\.[a-z0-9][a-z0-9-]*)+)[ \\t]*\\}\\})", "u");
-    var pattern27 = new RegExp("^c[0-9]+$", "u");
-    var pattern32 = new RegExp("^s[0-9]+$", "u");
-    var pattern36 = new RegExp("^n[0-9]+$", "u");
-    var pattern40 = new RegExp("^(sm|sh|dm|dh|q|f|b|a|c|s|n)[0-9]+$", "u");
+    var pattern22 = new RegExp("\\{\\{[ \\t]*STORAGE(?!:[ \\t]*(?:(dm|dh|q|f|b|c|s|n)[0-9]+\\.[a-z][a-z0-9-]*|(?:ctx|a[0-9]+)(\\.[a-z0-9][a-z0-9-]*)+)[ \\t]*\\}\\})", "u");
+    var pattern28 = new RegExp("^c[0-9]+$", "u");
+    var pattern33 = new RegExp("^s[0-9]+$", "u");
+    var pattern37 = new RegExp("^n[0-9]+$", "u");
+    var pattern41 = new RegExp("^(sm|sh|dm|dh|q|f|b|a|c|s|n)[0-9]+$", "u");
     function validate32(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
       let vErrors = null;
       let errors = 0;
@@ -1553,7 +1553,7 @@ var require_validators = __commonJS({
       return errors === 0;
     }
     validate44.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-    var schema51 = { "type": "object", "description": "A single form field.", "required": ["key", "type", "label"], "additionalProperties": false, "properties": { "key": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Name of the field, unique within the form. Together with the id of the node it forms the key of the answer in the record that tracks the student's progress: a field named 'goal' in the node 'f1' answers to 'f1.goal'.", "examples": ["goal", "prior-experience"] }, "type": { "type": "string", "enum": ["text-line", "text-area", "radio", "check", "select"], "description": "Type of the field. It determines whether 'options' is used.", "x-enumDescriptions": { "text-line": "A single line of free text.", "text-area": "A multi-line block of free text.", "radio": "A list of options, of which the student picks one.", "check": "A list of options, of which the student may pick several.", "select": "A drop-down list, of which the student picks one." } }, "label": { "$ref": "#/$defs/localizedTextList", "description": "Question or label of the field in each language, in inline markdown." }, "required": { "type": "boolean", "default": false, "description": "Whether the student must answer this field before moving on." }, "options": { "type": "array", "minItems": 2, "description": "Choices offered by the field, in display order. Used by 'radio', 'check' and 'select'; not allowed on the text types.", "items": { "$ref": "#/$defs/formOption" } }, "min-words": { "type": "integer", "minimum": 1, "description": "The fewest words the answer may have. The frontend counts the words as the student types and does not let them move on below it. Use it on a writing task to make the length in the instructions a rule rather than a request, and leave it out where a short answer is legitimate. Only on 'text-line' and 'text-area'. Optional." }, "max-words": { "type": "integer", "minimum": 1, "description": "The most words the answer may have, counted and enforced like 'min-words'. When both are given, this one must be the larger, which the validator checks. Only on 'text-line' and 'text-area'. Optional." } }, "allOf": [{ "if": { "required": ["type"], "properties": { "type": { "enum": ["radio", "check", "select"] } } }, "then": { "required": ["options"], "not": { "anyOf": [{ "required": ["min-words"] }, { "required": ["max-words"] }] } } }, { "if": { "required": ["type"], "properties": { "type": { "enum": ["text-line", "text-area"] } } }, "then": { "not": { "required": ["options"] } } }] };
+    var schema51 = { "type": "object", "description": "A single form field.", "required": ["key", "type", "label"], "additionalProperties": false, "properties": { "key": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Name of the field, unique within the form. Together with the id of the node it forms the key of the answer in the record that tracks the student's progress: a field named 'goal' in the node 'f1' answers to 'f1.goal'.", "examples": ["goal", "prior-experience"] }, "type": { "type": "string", "enum": ["text-line", "text-area", "radio", "check", "select"], "description": "Type of the field. It determines whether 'options' is used.", "x-enumDescriptions": { "text-line": "A single line of free text.", "text-area": "A multi-line block of free text.", "radio": "A list of options, of which the student picks one.", "check": "A list of options, of which the student may pick several.", "select": "A drop-down list, of which the student picks one." } }, "label": { "$ref": "#/$defs/localizedTextList", "description": "Question or label of the field in each language, in inline markdown." }, "required": { "type": "boolean", "default": false, "description": "Whether the student must answer this field before moving on." }, "options": { "type": "array", "minItems": 2, "description": "Choices offered by the field, in display order. Used by 'radio', 'check' and 'select'; not allowed on the text types.", "items": { "$ref": "#/$defs/formOption" } }, "min-words": { "type": "integer", "minimum": 1, "description": "The fewest words the answer may have. The frontend counts the words as the student types and does not let them move on below it. Use it on a writing task to make the length in the instructions a rule rather than a request, and leave it out where a short answer is legitimate. Only on 'text-line' and 'text-area'. Optional." }, "max-words": { "type": "integer", "minimum": 1, "description": "The most words the answer may have, counted and enforced like 'min-words'. When both are given, this one must be the larger, which the validator checks. Only on 'text-line' and 'text-area'. Optional." }, "initial": { "type": "string", "description": "What the field holds when the student first sees it, so that they confirm or correct a value rather than type it from nothing. It is a text literal or a template with any number of {{STORAGE: key}} references, using a key produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score, noul or action node, or a key of the context ('ctx.<name>', as described for the key of a comparison), such as {{STORAGE: ctx.name}}. A node reference must name a producer that can occur before this form, and never this form itself: its own answers are restored as described below, and the validator refuses such a reference. It has no version per language. It is resolved when the form is shown, with the same conversions as prompt templates: a key the student has not produced yet, or a context key the player did not provide, becomes an empty text, and a list of answers (a 'check' field) becomes its values separated by ', '. Inserted text is kept verbatim and never interpolated again. On 'text-area' the result is the starting text of the field; on 'text-line' it is the same, with each line break replaced by a space. On 'radio' and 'select' the result, with the spaces around it removed, picks the option whose 'value' it equals, and picks nothing when no option has that value. On 'check' the result is split at the commas, each part with the spaces around it removed, and every option whose 'value' equals one of the parts is picked; the other parts are ignored. A literal 'initial' on a field with options must name values of its own options, which the validator checks; a value that comes from a {{STORAGE: key}} cannot be checked in advance, and when it matches no option the field simply starts empty. Only a field the student has not answered yet starts from 'initial': when the record already holds the key of this field, because the student is coming back to the form, the field shows that saved answer, even an empty one, and 'initial' is not resolved. The initial value is an answer like any other: the student may change or erase it, 'required', 'min-words' and 'max-words' are checked against what the field holds when the student moves on, and that is what is saved under the key of the field. Optional.", "not": { "pattern": "\\{\\{[ \\t]*STORAGE(?!:[ \\t]*(?:(dm|dh|q|f|b|c|s|n)[0-9]+\\.[a-z][a-z0-9-]*|(?:ctx|a[0-9]+)(\\.[a-z0-9][a-z0-9-]*)+)[ \\t]*\\}\\})" }, "examples": ["{{STORAGE: ctx.name}}", "{{STORAGE: f1.goal}}", "Based on {{STORAGE: f1.goal}}, my first step is ", "career"] } }, "allOf": [{ "if": { "required": ["type"], "properties": { "type": { "enum": ["radio", "check", "select"] } } }, "then": { "required": ["options"], "not": { "anyOf": [{ "required": ["min-words"] }, { "required": ["max-words"] }] } } }, { "if": { "required": ["type"], "properties": { "type": { "enum": ["text-line", "text-area"] } } }, "then": { "not": { "required": ["options"] } } }] };
     function validate57(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
       let vErrors = null;
       let errors = 0;
@@ -1891,7 +1891,7 @@ var require_validators = __commonJS({
           errors++;
         }
         for (const key0 in data) {
-          if (!(key0 === "key" || key0 === "type" || key0 === "label" || key0 === "required" || key0 === "options" || key0 === "min-words" || key0 === "max-words")) {
+          if (!(key0 === "key" || key0 === "type" || key0 === "label" || key0 === "required" || key0 === "options" || key0 === "min-words" || key0 === "max-words" || key0 === "initial")) {
             const err16 = { instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" };
             if (vErrors === null) {
               vErrors = [err16];
@@ -2036,12 +2036,56 @@ var require_validators = __commonJS({
             }
           }
         }
+        if (data.initial !== void 0) {
+          let data10 = data.initial;
+          if (typeof data10 !== "string") {
+            const err28 = { instancePath: instancePath + "/initial", schemaPath: "#/properties/initial/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            if (vErrors === null) {
+              vErrors = [err28];
+            } else {
+              vErrors.push(err28);
+            }
+            errors++;
+          }
+          const _errs36 = errors;
+          const _errs37 = errors;
+          if (typeof data10 === "string") {
+            if (!pattern22.test(data10)) {
+              const err29 = {};
+              if (vErrors === null) {
+                vErrors = [err29];
+              } else {
+                vErrors.push(err29);
+              }
+              errors++;
+            }
+          }
+          var valid11 = _errs37 === errors;
+          if (valid11) {
+            const err30 = { instancePath: instancePath + "/initial", schemaPath: "#/properties/initial/not", keyword: "not", params: {}, message: "must NOT be valid" };
+            if (vErrors === null) {
+              vErrors = [err30];
+            } else {
+              vErrors.push(err30);
+            }
+            errors++;
+          } else {
+            errors = _errs36;
+            if (vErrors !== null) {
+              if (_errs36) {
+                vErrors.length = _errs36;
+              } else {
+                vErrors = null;
+              }
+            }
+          }
+        }
       } else {
-        const err28 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+        const err31 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
         if (vErrors === null) {
-          vErrors = [err28];
+          vErrors = [err31];
         } else {
-          vErrors.push(err28);
+          vErrors.push(err31);
         }
         errors++;
       }
@@ -2203,7 +2247,7 @@ var require_validators = __commonJS({
     validate62.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
     var schema56 = { "type": "object", "minProperties": 1, "description": "What the AI is given to judge, written by the author as named fields. It is never shown to the student, and so it has no version per language. Each field is a piece of the case: a text written here as it stands, or saved data embedded with {{STORAGE: key}}, using a key produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score, noul or action node, or a key of the context ('ctx.<name>', as described for the key of a comparison), such as {{STORAGE: f1.text}}. The spaces around the key are optional, but 'STORAGE' must be followed directly by the colon. Before the call is made, a key the student has not produced yet is replaced by an empty text, and a list of answers (a 'check' field) by its values separated by ', '. Name the fields for what they hold, because the 'instructions' point at them by name, and give the AI the task as well as the answer: a judgement that sees only what the student wrote cannot tell whether they wrote what was asked. Write only what the judgement needs: what is named here is what the AI sees, and nothing else is sent.", "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" }, "additionalProperties": { "type": ["string", "array"], "items": { "type": "string" } }, "examples": [{ "task": "Argue for one cat species or breed you would adopt, in 150 to 250 words, covering habitat, diet and one trait that justifies the choice.", "answer": "{{STORAGE: f1.text}}" }] };
     var schema57 = { "type": "object", "description": "A question answered by picking one of the options listed in 'criteria'.", "required": ["key", "instructions", "criteria"], "additionalProperties": false, "properties": { "key": { "$ref": "#/$defs/judgeKey" }, "instructions": { "$ref": "#/$defs/judgeInstructions" }, "criteria": { "type": "object", "description": "The options the answer is picked from: a map of the name of each option to what that option covers. The name is what gets stored and what the 'when' of an edge is compared to, so it must not change with the language of the course; the description may be null when the name says it all. Include an option such as 'unclear' when the state may not fit any of the others, because the AI has to answer with one of these and has nowhere else to put a case the list forgot.", "minProperties": 2, "maxProperties": 255, "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" }, "additionalProperties": { "type": ["string", "null"] }, "examples": [{ "remedial": "Confuses the basic concepts and needs them again", "standard": "Has the essentials and can carry on", "advanced": "Goes beyond what was taught", "unclear": "The text is too short or too off-topic to tell" }] } } };
-    var pattern29 = new RegExp("-(confidence|points)$", "u");
+    var pattern30 = new RegExp("-(confidence|points)$", "u");
     function validate68(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
       let vErrors = null;
       let errors = 0;
@@ -2261,7 +2305,7 @@ var require_validators = __commonJS({
           let valid3 = false;
           const _errs8 = errors;
           if (typeof data0 === "string") {
-            if (!pattern29.test(data0)) {
+            if (!pattern30.test(data0)) {
               const err4 = {};
               if (vErrors === null) {
                 vErrors = [err4];
@@ -2655,7 +2699,7 @@ var require_validators = __commonJS({
           let valid3 = false;
           const _errs8 = errors;
           if (typeof data0 === "string") {
-            if (!pattern29.test(data0)) {
+            if (!pattern30.test(data0)) {
               const err4 = {};
               if (vErrors === null) {
                 vErrors = [err4];
@@ -3081,7 +3125,7 @@ var require_validators = __commonJS({
           let valid3 = false;
           const _errs8 = errors;
           if (typeof data0 === "string") {
-            if (!pattern29.test(data0)) {
+            if (!pattern30.test(data0)) {
               const err3 = {};
               if (vErrors === null) {
                 vErrors = [err3];
@@ -3979,7 +4023,7 @@ var require_validators = __commonJS({
           if (data.id !== void 0) {
             let data19 = data.id;
             if (typeof data19 === "string") {
-              if (!pattern22.test(data19)) {
+              if (!pattern23.test(data19)) {
                 const err26 = { instancePath: instancePath + "/id", schemaPath: "#/allOf/6/then/properties/id/pattern", keyword: "pattern", params: { pattern: "^b[0-9]+$" }, message: 'must match pattern "^b[0-9]+$"' };
                 if (vErrors === null) {
                   vErrors = [err26];
@@ -4065,7 +4109,7 @@ var require_validators = __commonJS({
           if (data.id !== void 0) {
             let data22 = data.id;
             if (typeof data22 === "string") {
-              if (!pattern23.test(data22)) {
+              if (!pattern24.test(data22)) {
                 const err30 = { instancePath: instancePath + "/id", schemaPath: "#/allOf/7/then/properties/id/pattern", keyword: "pattern", params: { pattern: "^a[0-9]+$" }, message: 'must match pattern "^a[0-9]+$"' };
                 if (vErrors === null) {
                   vErrors = [err30];
@@ -4111,7 +4155,7 @@ var require_validators = __commonJS({
               if (data23.service !== void 0) {
                 let data24 = data23.service;
                 if (typeof data24 === "string") {
-                  if (!pattern24.test(data24)) {
+                  if (!pattern25.test(data24)) {
                     const err34 = { instancePath: instancePath + "/content/service", schemaPath: "#/$defs/actionContent/properties/service/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$" }, message: 'must match pattern "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$"' };
                     if (vErrors === null) {
                       vErrors = [err34];
@@ -4171,7 +4215,7 @@ var require_validators = __commonJS({
                     const _errs68 = errors;
                     const _errs69 = errors;
                     if (typeof data26 === "string") {
-                      if (!pattern26.test(data26)) {
+                      if (!pattern22.test(data26)) {
                         const err39 = {};
                         if (vErrors === null) {
                           vErrors = [err39];
@@ -4290,7 +4334,7 @@ var require_validators = __commonJS({
           if (data.id !== void 0) {
             let data28 = data.id;
             if (typeof data28 === "string") {
-              if (!pattern27.test(data28)) {
+              if (!pattern28.test(data28)) {
                 const err46 = { instancePath: instancePath + "/id", schemaPath: "#/allOf/8/then/properties/id/pattern", keyword: "pattern", params: { pattern: "^c[0-9]+$" }, message: 'must match pattern "^c[0-9]+$"' };
                 if (vErrors === null) {
                   vErrors = [err46];
@@ -4376,7 +4420,7 @@ var require_validators = __commonJS({
           if (data.id !== void 0) {
             let data31 = data.id;
             if (typeof data31 === "string") {
-              if (!pattern32.test(data31)) {
+              if (!pattern33.test(data31)) {
                 const err50 = { instancePath: instancePath + "/id", schemaPath: "#/allOf/9/then/properties/id/pattern", keyword: "pattern", params: { pattern: "^s[0-9]+$" }, message: 'must match pattern "^s[0-9]+$"' };
                 if (vErrors === null) {
                   vErrors = [err50];
@@ -4462,7 +4506,7 @@ var require_validators = __commonJS({
           if (data.id !== void 0) {
             let data34 = data.id;
             if (typeof data34 === "string") {
-              if (!pattern36.test(data34)) {
+              if (!pattern37.test(data34)) {
                 const err54 = { instancePath: instancePath + "/id", schemaPath: "#/allOf/10/then/properties/id/pattern", keyword: "pattern", params: { pattern: "^n[0-9]+$" }, message: 'must match pattern "^n[0-9]+$"' };
                 if (vErrors === null) {
                   vErrors = [err54];
@@ -4557,7 +4601,7 @@ var require_validators = __commonJS({
         if (data.id !== void 0) {
           let data36 = data.id;
           if (typeof data36 === "string") {
-            if (!pattern40.test(data36)) {
+            if (!pattern41.test(data36)) {
               const err61 = { instancePath: instancePath + "/id", schemaPath: "#/properties/id/pattern", keyword: "pattern", params: { pattern: "^(sm|sh|dm|dh|q|f|b|a|c|s|n)[0-9]+$" }, message: 'must match pattern "^(sm|sh|dm|dh|q|f|b|a|c|s|n)[0-9]+$"' };
               if (vErrors === null) {
                 vErrors = [err61];
@@ -4738,7 +4782,7 @@ var require_validators = __commonJS({
     }
     validate31.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
     var schema75 = { "type": "object", "description": "A single comparison between a stored value and 'value'. It does not hold when the key has not been produced yet, which is the case while the student has not gone through the node that produces it, or, for a key of the context, when the player did not provide it.", "required": ["key", "operator", "value"], "additionalProperties": false, "properties": { "key": { "type": "string", "minLength": 1, "description": "Key of the value to test. It is either a key produced by a node, written as '<node-id>.<name>': one of the keys produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score or noul node; a key of an action response, such as 'a1.moderation.status'; or a key of the context, written as 'ctx.<name>'. Action keys have one or more name segments after the action id, following the rules of actionContent. It is the same key used in {{STORAGE: key}}. The context is data the player already holds about the student before the course begins and hands to the course when it opens, such as the name of the student, their city or results from an earlier course. The course does not declare it and the schema does not list it: the player decides what to provide, and it may provide nothing at all, as in an anonymous session. Its keys are written 'ctx.' followed by one or more names separated by dots, each made of lowercase letters, digits and hyphens: 'ctx.name', 'ctx.school-year', 'ctx.prev.level'. The player converts what it receives into such names before handing them over: a nested object becomes names separated by dots, letters become lowercase, '_' and spaces become '-', and a name that still does not fit is dropped. Each value is a text, a number, true or false, or a list of texts; anything else is dropped. The player delivers each value in the type it means, a number as a number, since the comparisons that order values are for numbers. No node produces a 'ctx.' key, and the player is its only source: each time the course opens, the 'ctx.' keys are replaced by those the player hands over; a server that keeps the progress of the student ignores any 'ctx.' key that comes back from the browser; and whatever the server resolves itself, such as a prompt or the state of a judgement, uses its own copy. A context key the player did not provide behaves like a key not produced yet: it is an empty text in {{STORAGE: key}}, and no comparison on it holds. A course must therefore work without any of them, which is why a node with an edge that tests a 'ctx.' key must also have an unconditional edge.", "pattern": "^(?:(dm|dh|q|f|b|c|s|n)[0-9]+\\.[a-z][a-z0-9-]*|(?:ctx|a[0-9]+)(\\.[a-z0-9][a-z0-9-]*)+)$", "examples": ["q1.percent", "f1.goal", "b1.answer", "c1.track", "c1.track-confidence", "s1.evidence", "s1.percent", "n1.ready", "ctx.city", "ctx.prev.level"] }, "operator": { "type": "string", "enum": ["eq", "ne", "gt", "gte", "lt", "lte", "contains", "not-contains"], "description": "How the stored value is compared to 'value'.", "x-enumDescriptions": { "eq": "The stored value is equal to 'value'. For the answer of a bool node, compare it to true or false; for the answer of a choice node, to the name of one of the options that question lists.", "ne": "The stored value is different from 'value'.", "gt": "The stored value is greater than 'value'. For numbers.", "gte": "The stored value is greater than or equal to 'value'. For numbers.", "lt": "The stored value is less than 'value'. For numbers.", "lte": "The stored value is less than or equal to 'value'. For numbers.", "contains": "The stored value contains 'value'. For texts and for lists of answers, such as a 'check' field.", "not-contains": "The stored value does not contain 'value'. For texts and for lists of answers, such as a 'check' field." } }, "value": { "type": ["string", "number", "boolean"], "description": "Value the stored one is compared to." } } };
-    var pattern41 = new RegExp("^(?:(dm|dh|q|f|b|c|s|n)[0-9]+\\.[a-z][a-z0-9-]*|(?:ctx|a[0-9]+)(\\.[a-z0-9][a-z0-9-]*)+)$", "u");
+    var pattern42 = new RegExp("^(?:(dm|dh|q|f|b|c|s|n)[0-9]+\\.[a-z][a-z0-9-]*|(?:ctx|a[0-9]+)(\\.[a-z0-9][a-z0-9-]*)+)$", "u");
     var wrapper0 = { validate: validate82 };
     function validate83(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
       let vErrors = null;
@@ -4951,7 +4995,7 @@ var require_validators = __commonJS({
               }
               errors++;
             }
-            if (!pattern41.test(data0)) {
+            if (!pattern42.test(data0)) {
               const err5 = { instancePath: instancePath + "/key", schemaPath: "#/$defs/comparison/properties/key/pattern", keyword: "pattern", params: { pattern: "^(?:(dm|dh|q|f|b|c|s|n)[0-9]+\\.[a-z][a-z0-9-]*|(?:ctx|a[0-9]+)(\\.[a-z0-9][a-z0-9-]*)+)$" }, message: 'must match pattern "^(?:(dm|dh|q|f|b|c|s|n)[0-9]+\\.[a-z][a-z0-9-]*|(?:ctx|a[0-9]+)(\\.[a-z0-9][a-z0-9-]*)+)$"' };
               if (vErrors === null) {
                 vErrors = [err5];
@@ -5881,7 +5925,7 @@ var require_validators = __commonJS({
           if (data.id !== void 0) {
             let data19 = data.id;
             if (typeof data19 === "string") {
-              if (!pattern22.test(data19)) {
+              if (!pattern23.test(data19)) {
                 const err26 = { instancePath: instancePath + "/id", schemaPath: "#/allOf/6/then/properties/id/pattern", keyword: "pattern", params: { pattern: "^b[0-9]+$" }, message: 'must match pattern "^b[0-9]+$"' };
                 if (vErrors === null) {
                   vErrors = [err26];
@@ -5967,7 +6011,7 @@ var require_validators = __commonJS({
           if (data.id !== void 0) {
             let data22 = data.id;
             if (typeof data22 === "string") {
-              if (!pattern23.test(data22)) {
+              if (!pattern24.test(data22)) {
                 const err30 = { instancePath: instancePath + "/id", schemaPath: "#/allOf/7/then/properties/id/pattern", keyword: "pattern", params: { pattern: "^a[0-9]+$" }, message: 'must match pattern "^a[0-9]+$"' };
                 if (vErrors === null) {
                   vErrors = [err30];
@@ -6013,7 +6057,7 @@ var require_validators = __commonJS({
               if (data23.service !== void 0) {
                 let data24 = data23.service;
                 if (typeof data24 === "string") {
-                  if (!pattern24.test(data24)) {
+                  if (!pattern25.test(data24)) {
                     const err34 = { instancePath: instancePath + "/content/service", schemaPath: "#/$defs/actionContent/properties/service/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$" }, message: 'must match pattern "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$"' };
                     if (vErrors === null) {
                       vErrors = [err34];
@@ -6073,7 +6117,7 @@ var require_validators = __commonJS({
                     const _errs68 = errors;
                     const _errs69 = errors;
                     if (typeof data26 === "string") {
-                      if (!pattern26.test(data26)) {
+                      if (!pattern22.test(data26)) {
                         const err39 = {};
                         if (vErrors === null) {
                           vErrors = [err39];
@@ -6192,7 +6236,7 @@ var require_validators = __commonJS({
           if (data.id !== void 0) {
             let data28 = data.id;
             if (typeof data28 === "string") {
-              if (!pattern27.test(data28)) {
+              if (!pattern28.test(data28)) {
                 const err46 = { instancePath: instancePath + "/id", schemaPath: "#/allOf/8/then/properties/id/pattern", keyword: "pattern", params: { pattern: "^c[0-9]+$" }, message: 'must match pattern "^c[0-9]+$"' };
                 if (vErrors === null) {
                   vErrors = [err46];
@@ -6278,7 +6322,7 @@ var require_validators = __commonJS({
           if (data.id !== void 0) {
             let data31 = data.id;
             if (typeof data31 === "string") {
-              if (!pattern32.test(data31)) {
+              if (!pattern33.test(data31)) {
                 const err50 = { instancePath: instancePath + "/id", schemaPath: "#/allOf/9/then/properties/id/pattern", keyword: "pattern", params: { pattern: "^s[0-9]+$" }, message: 'must match pattern "^s[0-9]+$"' };
                 if (vErrors === null) {
                   vErrors = [err50];
@@ -6364,7 +6408,7 @@ var require_validators = __commonJS({
           if (data.id !== void 0) {
             let data34 = data.id;
             if (typeof data34 === "string") {
-              if (!pattern36.test(data34)) {
+              if (!pattern37.test(data34)) {
                 const err54 = { instancePath: instancePath + "/id", schemaPath: "#/allOf/10/then/properties/id/pattern", keyword: "pattern", params: { pattern: "^n[0-9]+$" }, message: 'must match pattern "^n[0-9]+$"' };
                 if (vErrors === null) {
                   vErrors = [err54];
@@ -6459,7 +6503,7 @@ var require_validators = __commonJS({
         if (data.id !== void 0) {
           let data36 = data.id;
           if (typeof data36 === "string") {
-            if (!pattern40.test(data36)) {
+            if (!pattern41.test(data36)) {
               const err61 = { instancePath: instancePath + "/id", schemaPath: "#/properties/id/pattern", keyword: "pattern", params: { pattern: "^(sm|sh|dm|dh|q|f|b|a|c|s|n)[0-9]+$" }, message: 'must match pattern "^(sm|sh|dm|dh|q|f|b|a|c|s|n)[0-9]+$"' };
               if (vErrors === null) {
                 vErrors = [err61];

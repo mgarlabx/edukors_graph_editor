@@ -156,6 +156,13 @@ When a step has more than one arrow leaving it, the student follows **the first 
 - Titles, the course's description, section titles and the *Yes* and *No* labels show as they are written: there the tag is not replaced, and the editor warns.
 - Inside code (`` `like this` `` or in a ``` block), the tag also shows as it is. Use this when you want to show the tag itself, in a course about the editor, for example.
 
+### A field that starts filled in
+
+A form field can start filled in, in the inspector's **Initial value**: a fixed text or a saved value, such as `{{STORAGE: ctx.name}}` or `{{STORAGE: f1.goal}}` (type `{{` to pick one). The student confirms or corrects it; what is saved is what the field holds when they move on, and *Required* and the word limits apply to that.
+
+- On a field with options, the initial value is the *value* of an option; on a multiple-choice checkbox field, several values separated by commas. If the saved value is none of the options, the field starts empty.
+- The key must come from an **earlier** step, never from the form itself: a student coming back to the form sees the answer they already gave, not the initial value.
+
 ### The context: what the player already knows about the student
 
 The platform that opens the course may hand it a **context**: the student's name, their city, the level they reached in an earlier course. Each piece becomes a key starting with `ctx.`, such as `ctx.name` or `ctx.prev.level`, and the platform chooses these names. No step of the course produces these keys, but they can be used:

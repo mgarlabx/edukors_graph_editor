@@ -307,6 +307,15 @@ const MESSAGES = {
   "action-input-unproduced": "{{STORAGE: {key}}} reads a key no node produces",
   "action-input-not-upstream":
     "{{STORAGE: {key}}} is produced by {producer}, which cannot come before {node} on any path from the start",
+  "initial-storage":
+    "a '{{STORAGE' in 'initial' must be a whole reference, {{STORAGE: key}}, with a valid key and only spaces or tabs around it",
+  "initial-option": "'initial' names {value}, which is not an option of this field ({allowed})",
+  "initial-own":
+    "{{STORAGE: {key}}} reads this form's own answer, which does not exist before the student answers; " +
+    "a student coming back sees the saved answer in place of 'initial'",
+  "initial-unproduced": "{{STORAGE: {key}}} reads a key no node produces",
+  "initial-not-upstream":
+    "{{STORAGE: {key}}} is produced by {producer}, which cannot come before {node} on any path from the start",
   "action-key-producer": "'{key}' reads the response of {owner}, which is not an action node",
   "action-no-fallback":
     "an action needs one unconditional edge, last among its edges: the service may answer nothing, " +
@@ -608,7 +617,7 @@ function validateForm(content: Dict, where: string, rep: Report, langs: string[]
   const keys = new Set<string>();
   items.forEach((field, i) => {
     const spot = `${where}.items[${i}]`;
-    if (!checkKeys(field, spot, ["key", "type", "label"], ["required", "options", "min-words", "max-words"], rep))
+    if (!checkKeys(field, spot, ["key", "type", "label"], ["required", "options", "min-words", "max-words", "initial"], rep))
       return;
     const key = field.key;
     if (typeof key !== "string" || !NAME_RE.test(key))
@@ -658,6 +667,20 @@ function validateForm(content: Dict, where: string, rep: Report, langs: string[]
       rep.error(`${spot}.options`, "field-no-options", { type: ftype });
     }
 
+    // The starting value: a text, where a '{{STORAGE' must be a whole reference (the schema's formField.initial).
+    // What the references read is checked against the whole course, in validateRules. A literal on a field with
+    // options must name its options; a value that comes from a reference can only be matched when the form is shown.
+    if (has(field, "initial")) {
+      const initial = field.initial;
+      if (typeof initial !== "string") rep.error(`${spot}.initial`, "text");
+      else if (/\{\{[ \t]*STORAGE/.test(initial.replace(PARAMETER_STORAGE_RE(), ""))) rep.error(`${spot}.initial`, "initial-storage");
+      else if (ftype !== null && CHOICE_TYPES.has(ftype) && Array.isArray(options) && !PARAMETER_STORAGE_RE().test(initial)) {
+        const values = options.filter(isDict).map((opt) => opt.value).filter((v): v is string => typeof v === "string");
+        const parts = ftype === "check" ? initial.split(",").map((part) => part.trim()) : [initial.trim()];
+        for (const part of parts)
+          if (!values.includes(part)) rep.error(`${spot}.initial`, "initial-option", { value: repr(part), allowed: repr(sorted(new Set(values))) });
+      }
+    }
   });
   return produced;
 }
@@ -1337,6 +1360,33 @@ export function validateRules(course: unknown): RulesResult {
           rep.error(where, "action-input-not-upstream", { key, producer: produced.get(key)!, node: nid });
       }
     }
+  }
+
+  // What a form field starts from: each {{STORAGE: key}} in its 'initial', resolved when the form is shown. As for
+  // the parameters of an action, a reference to a key that can never be there is an error, and so is a reference to
+  // the form's own answers, which a returning student sees in place of 'initial'.
+  for (const nid of order) {
+    if (types.get(nid) !== "form") continue;
+    const content = ids.get(nid)!.content;
+    const items = isDict(content) && Array.isArray(content.items) ? content.items : [];
+    items.forEach((field, i) => {
+      if (!isDict(field) || typeof field.initial !== "string") return;
+      const where = `node ${nid}.content.items[${i}].initial`;
+      for (const m of field.initial.matchAll(PARAMETER_STORAGE_RE())) {
+        const key = m[1];
+        used.add(key);
+        if (isContextKey(key)) contextReads.push({ key, where, node: nid });
+        else if (isActionKey(key)) {
+          if (!isActionRead(key, where)) continue;
+          actionReads.push({ key, where, node: nid });
+          if (ancestors.size && !upstreamOf(actionOwner(key), nid))
+            rep.error(where, "initial-not-upstream", { key, producer: actionOwner(key), node: nid });
+        } else if (!produced.has(key)) rep.error(where, "initial-unproduced", { key });
+        else if (produced.get(key) === nid) rep.error(where, "initial-own", { key });
+        else if (ancestors.size && !upstreamOf(produced.get(key)!, nid))
+          rep.error(where, "initial-not-upstream", { key, producer: produced.get(key)!, node: nid });
+      }
+    });
   }
 
   // Keys shown in the text the student reads, through {{STORAGE: key}}. Code is left out, as the player leaves it

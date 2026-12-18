@@ -156,6 +156,13 @@ Cuando de un paso sale más de una flecha, el estudiante sigue **la primera cuya
 - Los títulos, la descripción del curso, los títulos de sección y las etiquetas *Sí* y *No* aparecen tal como están escritos: allí la etiqueta no se reemplaza, y el editor avisa.
 - Dentro de código (`` `así` `` o en un bloque ```), la etiqueta también aparece tal cual. Úselo cuando quiera mostrar la etiqueta misma, en un curso sobre el editor, por ejemplo.
 
+### Un campo que ya viene rellenado
+
+Un campo de formulario puede empezar rellenado, en el **Valor inicial** del inspector: un texto fijo o un valor guardado, como `{{STORAGE: ctx.name}}` o `{{STORAGE: f1.objetivo}}` (escriba `{{` para elegir). El estudiante lo confirma o lo corrige; lo que se guarda es lo que tenga el campo cuando sigue adelante, y *Obligatorio* y los límites de palabras se aplican a eso.
+
+- En un campo con opciones, el valor inicial es el *valor* de una opción; en casillas de selección múltiple, varios valores separados por comas. Si el valor guardado no es ninguna de las opciones, el campo empieza vacío.
+- La clave debe venir de un paso **anterior**, nunca del propio formulario: quien vuelve al formulario ve la respuesta que ya dio, no el valor inicial.
+
 ### El contexto: lo que el reproductor ya sabe del estudiante
 
 La plataforma que abre el curso puede entregarle un **contexto**: el nombre del estudiante, su ciudad, el nivel que alcanzó en un curso anterior. Cada dato se convierte en una clave que empieza con `ctx.`, como `ctx.name` o `ctx.prev.level`, y es la plataforma la que elige esos nombres. Ningún paso del curso produce estas claves, pero pueden usarse:

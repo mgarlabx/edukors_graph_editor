@@ -1,18 +1,18 @@
 {
-  "date": "2026-10-07",
-  "source": "cd99156",
+  "date": "2026-12-18",
+  "source": "bed1eb9",
   "files": {
-    "src/schema/schema.json": "3f9edf19eabebdca",
-    "assets/course_player.html": "3b2a099a74c2dbfc",
-    "assets/course_viewer.html": "8deeb222f15c902d"
+    "src/schema/schema.json": "0e245db8a2c80d7c"
   },
   "watched": {
-    "bridge.js": "a070ab089c41c03d",
-    "ai.php": "84f26eaddc7f4c06",
-    "course.php": "40f8f30f740cc6a0",
+    "player": "3ba8f027e29b4758",
+    "viewer": "e20d1fe7347225ca",
+    "bridge.js": "f29759e8d8f28b57",
+    "ai.php": "21b9fdf055303670",
+    "course.php": "05c61d60753d47d4",
     "player Ai": "5709db91e3f49a47",
     "player JudgeView": "c43d754e5d98f2c1",
     "player Course": "f8958edbef538b7a",
-    "validate.php": "2e3bca7a0ccca042"
+    "validate.php": "8cd9f72c8a2b4045"
   }
 }

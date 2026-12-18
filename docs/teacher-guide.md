@@ -156,6 +156,13 @@ Quando um passo tem mais de uma seta saindo, o estudante segue **a primeira cuja
 - Títulos, a descrição do curso, os títulos de seção e os rótulos *Sim* e *Não* aparecem como estão escritos: ali a etiqueta não é trocada, e o editor avisa.
 - Dentro de código (`` `assim` `` ou num bloco ```), a etiqueta também aparece como está. Use isso quando quiser mostrar a própria etiqueta, num curso sobre o editor, por exemplo.
 
+### Campo que já vem preenchido
+
+Um campo de formulário pode começar preenchido, no **Valor inicial** do inspetor: um texto fixo ou um valor salvo, como `{{STORAGE: ctx.name}}` ou `{{STORAGE: f1.objetivo}}` (digite `{{` para escolher). O estudante confirma ou corrige; o que fica salvo é o que estiver no campo quando ele seguir adiante, e *Obrigatório* e os limites de palavras valem para isso.
+
+- Num campo com opções, o valor inicial é o *valor* de uma opção; numa caixa de seleção múltipla, vários valores separados por vírgula. Se o valor salvo não for nenhuma das opções, o campo começa vazio.
+- A chave precisa vir de um passo **anterior**, nunca do próprio formulário: quem volta ao formulário vê a resposta que já deu, e não o valor inicial.
+
 ### O contexto: o que o player já sabe do estudante
 
 A plataforma que abre o curso pode entregar a ele um **contexto**: o nome do estudante, a cidade, o nível a que ele chegou num curso anterior. Cada informação vira uma chave que começa com `ctx.`, como `ctx.name` ou `ctx.prev.level`, e quem escolhe esses nomes é a plataforma. Nenhum passo do curso produz essas chaves, mas elas podem ser usadas:

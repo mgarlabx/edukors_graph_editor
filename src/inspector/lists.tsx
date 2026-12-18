@@ -4,7 +4,7 @@ import { describe, enumDescription, tip } from "../schema/describe";
 import { emptyLoc } from "../course/nodeTypes";
 import { courseLangs, useEditor } from "../store/editor";
 import { Field, NumberInput, Section, TextInput } from "../ui/controls";
-import { LocalizedField, RowTools, move } from "./fields";
+import { LocalizedField, RowTools, StorageTextarea, move } from "./fields";
 import { Group, useNodeEdit } from "./common";
 import { t } from "../i18n";
 
@@ -204,6 +204,22 @@ export function FormForm({ node }: { node: CourseNode }) {
               />
               {t("insp.required")}
             </label>
+            <Field label={t("insp.initial")} help={tip("formField", "initial")}>
+              <StorageTextarea
+                value={typeof f.initial === "string" ? f.initial : ""}
+                single={type !== "text-area"}
+                minRows={type === "text-area" ? 3 : 1}
+                mono={false}
+                owner={node.id}
+                placeholder={CHOICE.includes(type) ? (type === "check" ? t("insp.initialCheck") : t("insp.initialChoice")) : t("insp.optional")}
+                onChange={(v) =>
+                  edit((n) => {
+                    if (v === "") delete n.content.items[i].initial;
+                    else n.content.items[i].initial = v;
+                  }, `f${i}-initial`)
+                }
+              />
+            </Field>
             {CHOICE.includes(type) ? (
               <Field label={t("insp.options")} help={tip("formField", "options")}>
                 <div className="option-list">
