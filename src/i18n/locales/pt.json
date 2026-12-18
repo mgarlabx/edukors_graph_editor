@@ -740,6 +740,7 @@
   "preview.sent": "Corpo enviado",
   "preview.showBoth": "Mostrar os dois",
   "preview.showInGraph": "mostrar no grafo",
+  "preview.editNode": "Editar este passo no inspetor",
   "preview.showing": "Exibindo",
   "preview.spread": "peso por nível (do player)",
   "preview.state": "Estado",

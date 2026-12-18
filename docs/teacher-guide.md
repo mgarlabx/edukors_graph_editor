@@ -228,7 +228,7 @@ Na vista **Preview** você faz o curso como o estudante, com a IA de verdade.
 
 1. Em **Configurações → IA no preview**, cole a sua **Chave da OpenRouter** e clique em **Guardar chave**. Ela fica guardada cifrada pelo próprio sistema e nunca é mostrada à página do editor; **Apagar** a remove. Na mesma seção ficam os modelos de **Geração** e de **Julgamento**, com os mesmos valores do player.
 2. Os textos com IA são gerados na hora; as notas e escolhas da IA são feitas como no servidor, com o mesmo modelo e os mesmos limites.
-3. Ao lado de **Recomeçar**, **Exibindo** mostra o id do passo na tela, também quando o estudante revê um passo anterior. Clique nele para ir a esse passo no mapa; o preview continua de onde estava.
+3. Ao lado de **Recomeçar**, **Exibindo** mostra o id do passo na tela, também quando o estudante revê um passo anterior. Clique nele para ir a esse passo no mapa; o preview continua de onde estava. O lápis ao lado abre esse passo no inspetor, na barra lateral esquerda, sem sair do preview.
 4. O botão na ponta direita da barra do preview abre e fecha o painel **Chamadas, estado, trajeto e console** (ele começa fechado):
    - **Chamadas**: cada chamada à IA, com modelo, tokens, custo e tempo. Clique para ver o que foi enviado e a resposta.
    - **Estado**: tudo o que o estudante já produziu.

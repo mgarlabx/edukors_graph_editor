@@ -22,7 +22,7 @@ import { keysOfCourse, scaleLabel } from "../course/keys";
 import { localize } from "../course/localize";
 import { formatCost } from "../ai/client";
 import { IconButton, Tabs } from "../ui/controls";
-import { ExitFullscreenIcon, SidebarIcon } from "../ui/icons";
+import { EditIcon, ExitFullscreenIcon, SidebarIcon } from "../ui/icons";
 import { openLink } from "../app/platform";
 import { currentTheme, useTheme } from "../app/theme";
 import { useFrameDoc } from "../app/frames";
@@ -362,8 +362,22 @@ function OnScreen() {
       <button className="chip" disabled={!node} onClick={() => useEditor.getState().reveal({ node: id })} title={node ? `${localize(node.title, lang)} — ${t("preview.showInGraph")}` : undefined}>
         {id}
       </button>
+      <IconButton title={t("preview.editNode")} disabled={!node} onClick={() => editNode(id)}>
+        <EditIcon />
+      </IconButton>
     </span>
   );
+}
+
+/**
+ * The node on screen in the inspector, in the left sidebar, with the preview
+ * left where it is: the sidebar is Common's, opened by its own toolbar toggle.
+ */
+function editNode(id: string) {
+  useEditor.getState().select({ nodes: [id], edge: null });
+  useUi.setState({ inspector: true });
+  const toggle = document.querySelector<HTMLElement>('[data-command="sidebar"]');
+  if (toggle && toggle.getAttribute("aria-pressed") !== "true") toggle.click();
 }
 
 function Calls() {
