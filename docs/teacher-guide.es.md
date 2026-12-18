@@ -132,6 +132,23 @@ El contenido de un paso *Texto* (markdown) o *HTML*, y el prompt de un paso *Tex
 - El botón **Asistente de IA**, en el extremo derecho de la barra superior, abre y cierra el asistente junto al texto. Sabe qué texto tiene abierto y en qué idioma: pídale "haz este texto más corto", "añade un ejemplo aquí", "traduce esto al español", y lo que escriba aparece en la caja (⌘Z deshace).
 - Lo que escribe va al curso de inmediato: **Listo** (o Esc) cierra el editor sin perder nada, y ⌘Z deshace.
 
+### Enlace que se abre en una ventana sobre el curso (Peek Frame)
+
+Un enlace común se abre en otra pestaña. Con la marca `peekframe`, la página se abre en una ventana sobre el curso, y el estudiante vuelve al paso al cerrarla (con ✕ o Esc).
+
+En el editor de contenido, seleccione el texto del enlace, haga clic en el icono de ventana junto al icono de enlace, elija el tamaño y escriba la dirección en lugar de `url`. El editor escribe la marca por usted:
+
+- En markdown: `[Wikipedia](https://www.wikipedia.org){.peekframe size=1}`
+- En HTML: `<a class="peekframe" data-size="1" href="https://www.wikipedia.org">Wikipedia</a>` (también funciona dentro de un texto en markdown)
+
+| Tamaño | Ventana |
+| --- | --- |
+| `1` | Pequeña (50% del ancho y del alto) |
+| `2` | Mediana (70%), la que se usa cuando no se indica el tamaño |
+| `3` | Grande (90% del ancho, 85% del alto) |
+
+En pantallas estrechas, como la de un teléfono, la ventana ocupa casi todo el ancho en los tres tamaños. La dirección debe empezar por `https://`. Algunos sitios no permiten abrirse dentro de otra página y aparecen bloqueados: pruebe el enlace en la vista previa y, si eso ocurre, use un enlace común.
+
 ## 6. Caminos distintos para estudiantes distintos
 
 Cuando de un paso sale más de una flecha, el estudiante sigue **la primera cuya condición se cumple**. Las flechas están numeradas en ese orden.
@@ -211,14 +228,14 @@ En la vista **Vista previa** usted hace el curso como el estudiante, con la IA r
 
 1. En **Configuración → IA en la vista previa**, pegue su **Clave de OpenRouter** y haga clic en **Guardar clave**. Queda guardada cifrada por el propio sistema y nunca se muestra a la página del editor; **Borrar** la elimina. En la misma sección están los modelos de **Generación** y de **Juicio**, con los mismos valores que el player.
 2. Los textos con IA se generan en el momento; las notas y elecciones de la IA se hacen como en el servidor, con el mismo modelo y los mismos límites.
-3. Junto a **Reiniciar**, **Mostrando** indica el id del paso en pantalla, también cuando el estudiante revisa un paso anterior. Haga clic en él para ir a ese paso en el mapa; la vista previa sigue donde estaba.
+3. Junto a **Reiniciar**, **Mostrando** indica el id del paso en pantalla, también cuando el estudiante revisa un paso anterior. Haga clic en él para ir a ese paso en el mapa; la vista previa sigue donde estaba. El lápiz a su lado abre ese paso en el inspector, en la barra lateral izquierda, sin salir de la vista previa.
 4. El botón del extremo derecho de la barra de la vista previa abre y cierra el panel **Llamadas, estado, recorrido y consola** (empieza cerrado):
    - **Llamadas**: cada llamada a la IA, con modelo, tokens, costo y tiempo. Haga clic para ver lo que se envió y la respuesta.
    - **Estado**: todo lo que el estudiante ya produjo.
    - **Camino**: cada paso, la flecha tomada y la condición que la decidió; el camino también aparece en verde en el mapa. Use **Volver al nodo** para probar otra rama sin rehacerlo todo.
    - **Consola**: lo que el curso escribe en la consola del navegador y los errores que no maneja, también los de una página HTML, cada línea con la hora y el paso del que vino. Úsela para entender por qué una simulación no funciona.
 5. Si edita el curso con la vista previa abierta, haga clic en **Aplicar cambios** para recargar manteniendo al estudiante donde está. Guardar el archivo hace lo mismo.
-6. Los enlaces de un paso se abren en el navegador de su computadora, y la vista previa sigue donde estaba.
+6. Los enlaces de un paso se abren en el navegador de su computadora, y la vista previa sigue donde estaba. Un enlace con `peekframe` se abre en la ventana sobre el curso; allí, un sitio que depende de cookies o de inicio de sesión puede no funcionar como en el player.
 7. La vista **Vista previa con mapa** (⇧⌘P) es la misma vista previa con el mapa del curso al lado, como lo ve el estudiante en la plataforma: el mapa marca los pasos ya hechos y el camino recorrido, y sigue el paso actual. Las flechas en la línea entre las dos mitades amplían una de ellas. Cambiar entre las dos vistas no reinicia al estudiante.
 
 **El contexto de prueba.** En **Configuración → Este grafo → Contexto de prueba**, escriba lo que una plataforma sabría del estudiante, como un objeto JSON: `{"name": "Ana", "prev": {"level": 2}}`. La vista previa se lo entrega al curso como lo haría el reproductor, y las claves aparecen como `ctx.name` y `ctx.prev.level` (las letras pasan a minúsculas; `_` y los espacios pasan a `-`). Lo que no pueda convertirse en clave (un valor vacío, una lista con números) aparece listado debajo del campo, con el motivo. Las claves del contexto de prueba también aparecen en las listas del editor de condiciones y del `{{`. Deje el campo vacío para probar como un estudiante anónimo; después de cambiarlo, guarde el archivo (o haga clic en **Aplicar cambios**) y la vista previa lo usa.

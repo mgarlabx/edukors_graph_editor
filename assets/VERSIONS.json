@@ -1,8 +1,8 @@
 {
   "date": "2026-12-18",
-  "source": "bed1eb9",
+  "source": "fe28200",
   "files": {
-    "src/schema/schema.json": "0e245db8a2c80d7c"
+    "src/schema/schema.json": "9e93bd80411e76a3"
   },
   "watched": {
     "player": "3ba8f027e29b4758",

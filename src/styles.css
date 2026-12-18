@@ -2226,6 +2226,28 @@ kbd {
   max-width: 260px;
 }
 
+/* the Peek Frame button: the list of sizes lies unseen over the icon */
+.ce-peek {
+  position: relative;
+}
+
+.ce-peek select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ce-peek:focus-within {
+  outline: 2px solid var(--accent);
+}
+
+.ce-peek.is-disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
 .ce-text {
   flex: 1;
   min-width: 0;

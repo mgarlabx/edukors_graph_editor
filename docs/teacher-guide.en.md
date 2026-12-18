@@ -132,6 +132,23 @@ The content of a *Text* (markdown) or *HTML* step, and the prompt of an *AI text
 - The **AI assistant** button, at the far right of the top bar, opens and closes the assistant beside the text. It knows which text you have open and in which language: ask it to "make this shorter", "add an example here", "translate this into Spanish", and what it writes appears in the box (⌘Z undoes).
 - What you type goes into the course right away: **Done** (or Esc) closes the editor without losing anything, and ⌘Z undoes.
 
+### A link that opens in a window over the course (Peek Frame)
+
+An ordinary link opens in another tab. With the `peekframe` mark, the page opens in a window over the course, and the student is back at the step on closing it (with ✕ or Esc).
+
+In the content editor, select the link's text, click the window icon beside the link icon, choose the size and write the address in place of `url`. The editor writes the mark for you:
+
+- In markdown: `[Wikipedia](https://www.wikipedia.org){.peekframe size=1}`
+- In HTML: `<a class="peekframe" data-size="1" href="https://www.wikipedia.org">Wikipedia</a>` (it also works inside a markdown text)
+
+| Size | Window |
+| --- | --- |
+| `1` | Small (50% of the width and height) |
+| `2` | Medium (70%), the one used when no size is given |
+| `3` | Large (90% of the width, 85% of the height) |
+
+On narrow screens, such as a phone's, the window takes almost the whole width in all three sizes. The address must start with `https://`. Some sites do not allow being opened inside another page and show as blocked: try the link in the preview and, if that happens, use an ordinary link.
+
 ## 6. Different paths for different students
 
 When a step has more than one arrow leaving it, the student follows **the first one whose condition holds**. The arrows are numbered in that order.
@@ -211,14 +228,14 @@ In the **Preview** view you take the course as the student would, with the real 
 
 1. In **Settings → Preview AI**, paste your **OpenRouter key** and click **Store key**. It is kept encrypted by the system itself and is never shown to the editor's page; **Delete** removes it. The same section holds the **Generation** and **Judgement** models, with the same values as the player.
 2. The AI texts are generated on the spot; the AI's grades and choices are made as on the server, with the same model and the same limits.
-3. Next to **Start over**, **Showing** gives the id of the step on screen, also when the student reviews an earlier step. Click it to go to that step on the map; the preview carries on from where it was.
+3. Next to **Start over**, **Showing** gives the id of the step on screen, also when the student reviews an earlier step. Click it to go to that step on the map; the preview carries on from where it was. The pencil next to it opens that step in the inspector, in the left sidebar, without leaving the preview.
 4. The button at the right end of the preview's bar opens and closes the **Calls, state, path and console** panel (it starts closed):
    - **Calls**: every call to the AI, with model, tokens, cost and time. Click one to see what was sent and the answer.
    - **State**: everything the student has produced so far.
    - **Path**: each step, the arrow taken and the condition that decided it; the path also shows in green on the map. Use **Back to node** to test another branch without redoing everything.
    - **Console**: what the course writes to the browser's console and the errors it leaves unhandled, including those of an HTML page, each line with the time and the step it came from. Use it to understand why a simulation doesn't work.
 5. If you edit the course with the preview open, click **Apply changes** to reload while keeping the student where they are. Saving the file does the same.
-6. The links in a step open in your computer's browser, and the preview stays where it was.
+6. The links in a step open in your computer's browser, and the preview stays where it was. A `peekframe` link opens in the window over the course; there, a site that depends on cookies or a sign-in may not work as it does in the player.
 7. The **Preview with map** view (⇧⌘P) is the same preview with the course map beside it, as the student sees it on the platform: the map marks the steps already done and the path taken, and follows the current step. The arrows on the line between the two halves widen one of them. Switching between the two views does not restart the student.
 
 **The test context.** In **Settings → This graph → Test context**, write what a platform would know about the student, as a JSON object: `{"name": "Ana", "prev": {"level": 2}}`. The preview hands it to the course as the player would, and the keys show up as `ctx.name` and `ctx.prev.level` (letters become lowercase; `_` and spaces become `-`). Whatever cannot become a key (an empty value, a list with numbers) is listed below the field, with the reason. The test context's keys also appear in the condition editor's list and in the `{{` list. Leave the field empty to test as an anonymous student; after changing it, save the file (or click **Apply changes**) and the preview uses it.

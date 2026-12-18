@@ -377,6 +377,15 @@ export const LinkIcon = (p: P) => (
   </Svg>
 );
 
+/** A window over the page: a link that opens in a Peek Frame. */
+export const PeekFrameIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M7 17H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v2" />
+    <rect x="8" y="9" width="13" height="12" rx="2" />
+    <path d="M8 13h13" />
+  </Svg>
+);
+
 export const ImageIcon = (p: P) => (
   <Svg {...p}>
     <rect x="3" y="4" width="18" height="16" rx="2" />

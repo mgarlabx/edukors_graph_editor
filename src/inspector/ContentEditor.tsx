@@ -19,9 +19,9 @@ import { localize } from "../course/localize";
 import { commandKey } from "../app/os";
 import { isDialogOpen } from "../ui/dialogs";
 import { IconButton, Tabs } from "../ui/controls";
-import { BoldIcon, HeadingIcon, ImageIcon, ItalicIcon, LinkIcon, ListIcon, ListOrderedIcon, ParagraphIcon, WrapIcon } from "../ui/icons";
+import { BoldIcon, HeadingIcon, ImageIcon, ItalicIcon, LinkIcon, ListIcon, ListOrderedIcon, ParagraphIcon, PeekFrameIcon, WrapIcon } from "../ui/icons";
 import { RichPreview, StorageKeySelect, useStorageCompletion, writeText } from "./fields";
-import { applyMarkup, COMMANDS, storageRef, type MarkupCommand, type TextEdit } from "./markup";
+import { applyMarkup, applyPeekFrame, COMMANDS, PEEK_SIZES, storageRef, type MarkupCommand, type PeekSize, type TextEdit } from "./markup";
 import { t } from "../i18n";
 
 type Mode = "raw" | "view";
@@ -70,6 +70,25 @@ function caretPoint(el: HTMLTextAreaElement, index: number) {
   const point = { left: mark.offsetLeft - el.scrollLeft, top: mark.offsetTop - el.scrollTop, line: parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.6 };
   mirror.remove();
   return point;
+}
+
+/** The Peek Frame button: the system's own list of sizes, under an icon like the others. */
+function PeekFramePicker({ disabled, onPick }: { disabled: boolean; onPick: (size: PeekSize) => void }) {
+  return (
+    <span className={`icon-btn ce-peek ${disabled ? "is-disabled" : ""}`} title={t("content.peekframe")}>
+      <PeekFrameIcon size={17} />
+      <select value="" disabled={disabled} aria-label={t("content.peekframe")} onChange={(e) => onPick(Number(e.target.value) as PeekSize)}>
+        <option value="" disabled>
+          {t("content.peekframe")}
+        </option>
+        {PEEK_SIZES.map((size) => (
+          <option key={size} value={size}>
+            {t(`content.peekframe.${size}`)}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
 }
 
 export function ContentEditor() {
@@ -144,6 +163,11 @@ export function ContentEditor() {
     if (el) apply(applyMarkup(markup, command, el.value, el.selectionStart, el.selectionEnd));
   };
 
+  const peek = (size: PeekSize) => {
+    const el = box.current;
+    if (el) apply(applyPeekFrame(markup, size, el.value, el.selectionStart, el.selectionEnd));
+  };
+
   /** Opens the list of keys under a "{{" being typed, placed so that it stays inside the box. */
   const complete = (el: HTMLTextAreaElement) => {
     const query = completion.detect(el);
@@ -204,6 +228,8 @@ export function ContentEditor() {
                   <IconButton title={t(`content.${command}`)} disabled={!raw} onMouseDown={keepFocus} onClick={() => run(command)}>
                     <Icon size={17} />
                   </IconButton>
+                  {/* Beside the link, its window over the course; a prompt is read by the AI, not by the student. */}
+                  {command === "link" && !prompt && <PeekFramePicker disabled={!raw} onPick={peek} />}
                 </span>
               );
             })}

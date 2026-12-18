@@ -132,6 +132,23 @@ O conteúdo de um passo *Texto* (markdown) ou *HTML*, e o prompt de um passo *Te
 - O botão **Assistente de IA**, na ponta direita da barra de cima, abre e fecha o assistente ao lado do texto. Ele sabe qual texto você tem aberto e em qual idioma: peça "deixe este texto mais curto", "acrescente um exemplo aqui", "traduza isto para o espanhol", e o que ele escrever aparece na caixa (⌘Z desfaz).
 - O que você digita vai para o curso na hora: **Concluir** (ou Esc) fecha o editor sem perder nada, e ⌘Z desfaz.
 
+### Link que abre numa janela sobre o curso (Peek Frame)
+
+Um link comum abre em outra aba. Com a marca `peekframe`, a página abre numa janela sobre o curso, e o estudante volta ao passo ao fechá-la (no ✕ ou com Esc).
+
+No editor de conteúdo, selecione o texto do link, clique no ícone de janela ao lado do ícone de link, escolha o tamanho e escreva o endereço no lugar de `url`. O editor escreve a marca por você:
+
+- Em markdown: `[Wikipédia](https://www.wikipedia.org){.peekframe size=1}`
+- Em HTML: `<a class="peekframe" data-size="1" href="https://www.wikipedia.org">Wikipédia</a>` (também funciona dentro de um texto em markdown)
+
+| Tamanho | Janela |
+| --- | --- |
+| `1` | Pequena (50% da largura e da altura) |
+| `2` | Média (70%), a que vale quando o tamanho não é informado |
+| `3` | Grande (90% da largura, 85% da altura) |
+
+Em telas estreitas, como a de um celular, a janela ocupa quase toda a largura nos três tamanhos. O endereço precisa começar com `https://`. Alguns sites não permitem ser abertos dentro de outra página e aparecem bloqueados: teste o link no preview e, se isso acontecer, use um link comum.
+
 ## 6. Caminhos diferentes para estudantes diferentes
 
 Quando um passo tem mais de uma seta saindo, o estudante segue **a primeira cuja condição vale**. As setas são numeradas nessa ordem.
@@ -211,14 +228,14 @@ Na vista **Preview** você faz o curso como o estudante, com a IA de verdade.
 
 1. Em **Configurações → IA no preview**, cole a sua **Chave da OpenRouter** e clique em **Guardar chave**. Ela fica guardada cifrada pelo próprio sistema e nunca é mostrada à página do editor; **Apagar** a remove. Na mesma seção ficam os modelos de **Geração** e de **Julgamento**, com os mesmos valores do player.
 2. Os textos com IA são gerados na hora; as notas e escolhas da IA são feitas como no servidor, com o mesmo modelo e os mesmos limites.
-3. Ao lado de **Recomeçar**, **Exibindo** mostra o id do passo na tela, também quando o estudante revê um passo anterior. Clique nele para ir a esse passo no mapa; o preview continua de onde estava.
+3. Ao lado de **Recomeçar**, **Exibindo** mostra o id do passo na tela, também quando o estudante revê um passo anterior. Clique nele para ir a esse passo no mapa; o preview continua de onde estava. O lápis ao lado abre esse passo no inspetor, na barra lateral esquerda, sem sair do preview.
 4. O botão na ponta direita da barra do preview abre e fecha o painel **Chamadas, estado, trajeto e console** (ele começa fechado):
    - **Chamadas**: cada chamada à IA, com modelo, tokens, custo e tempo. Clique para ver o que foi enviado e a resposta.
    - **Estado**: tudo o que o estudante já produziu.
    - **Caminho**: cada passo, a seta tomada e a condição que a decidiu; o caminho também aparece em verde no mapa. Use **Voltar ao nó** para testar outro ramo sem refazer tudo.
    - **Console**: o que o curso escreve no console do navegador e os erros que ele não trata, também os de uma página HTML, cada linha com a hora e o passo de onde veio. Use para entender por que uma simulação não funciona.
 5. Se você editar o curso com o preview aberto, clique em **Aplicar alterações** para recarregar mantendo o estudante onde está. Salvar o arquivo faz o mesmo.
-6. Os links de um passo abrem no navegador do seu computador, e o preview continua onde estava.
+6. Os links de um passo abrem no navegador do seu computador, e o preview continua onde estava. Um link com `peekframe` abre na janela sobre o curso; ali, um site que depende de cookies ou de login pode não funcionar como no player.
 7. A vista **Preview com mapa** (⇧⌘P) é o mesmo preview com o mapa do curso ao lado, como o estudante o vê na plataforma: o mapa marca os passos já feitos e o caminho percorrido, e acompanha o passo atual. As setas na divisa entre as duas metades ampliam uma delas. Trocar entre as duas vistas não reinicia o estudante.
 
 **O contexto de teste.** Em **Configurações → Este grafo → Contexto de teste**, escreva o que uma plataforma saberia sobre o estudante, como um objeto JSON: `{"name": "Ana", "prev": {"level": 2}}`. O preview entrega isso ao curso como o player faria, e as chaves aparecem como `ctx.name` e `ctx.prev.level` (as letras viram minúsculas; `_` e espaços viram `-`). O que não puder virar chave (um valor vazio, uma lista com números) aparece listado abaixo do campo, com o motivo. As chaves do contexto de teste também aparecem nas listas do editor de condições e do `{{`. Deixe o campo vazio para testar como um estudante anônimo; depois de mudá-lo, salve o arquivo (ou clique em **Aplicar alterações**) e o preview passa a usá-lo.
