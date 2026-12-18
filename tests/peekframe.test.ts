@@ -16,7 +16,7 @@ const player = (() => {
   const source = `const MathText = { wrap: (f) => f }; ${slice("const Markdown=", "class Course{")}; ${slice("class PeekFrame{", "class HtmlView ")}; return { Markdown, PeekFrame };`;
   return new Function(source)() as {
     Markdown: { line: (s: string) => string; render: (s: string, o?: object) => string };
-    PeekFrame: { size: (v: unknown) => string; linkOf: (e: unknown) => unknown };
+    PeekFrame: { size: (v: unknown) => string; linkOf: (e: unknown) => unknown; withLang: (href: string) => string };
   };
 })();
 
@@ -55,6 +55,18 @@ describe("the player", () => {
     expect(click(URL_, { defaultPrevented: true })).toBe(false);
     expect(click("javascript:alert(1)")).toBe(false);
     expect(click("mailto:a@example.org")).toBe(false);
+  });
+  it("opens an edukors.org page in the course's language, unless the link names one", () => {
+    const previous = (globalThis as { document?: unknown }).document;
+    (globalThis as { document?: unknown }).document = { documentElement: { lang: "pt-BR" } };
+    try {
+      expect(player.PeekFrame.withLang("https://edukors.org/glossary/peek/?term=abc")).toBe("https://edukors.org/glossary/peek/?term=abc&lang=pt");
+      expect(player.PeekFrame.withLang("https://www.edukors.org/messages/peek/")).toBe("https://www.edukors.org/messages/peek/?lang=pt");
+      expect(player.PeekFrame.withLang("https://edukors.org/glossary/peek/?lang=en")).toBe("https://edukors.org/glossary/peek/?lang=en");
+      expect(player.PeekFrame.withLang(URL_)).toBe(URL_);
+    } finally {
+      (globalThis as { document?: unknown }).document = previous;
+    }
   });
 });
 
