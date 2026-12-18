@@ -2,6 +2,19 @@
 
 Each version has its own section, written before the tag, **always in English**: its text goes to the release page on GitHub (`scripts/release-notes.mjs`). A section changed after the release does not reach that page.
 
+## 26.12.18
+
+- **Action node:** a step that calls a named service with parameters. The inspector edits the service and its parameters, the validator checks what they read and the arrows that leave the action, and the preview offers a test response in place of the service.
+- **Peek Frame:** a link marked `{.peekframe size=1}` in markdown (or `<a class="peekframe">` in HTML) opens its page in a window over the course, in three sizes. The content editor has a button for it. An edukors.org page opens in the course's language.
+- **Form fields can start with a value**, written as is or taken from `{{STORAGE: key}}`. A returning student sees their saved answer.
+- **Saved values in every text the student reads:** `{{STORAGE: key}}` now works in quizzes, forms and choices as well as in content. Typing `{{` offers the keys, and the content editor's View shows each one as a tag.
+- **The player's context (`ctx.` keys):** what a platform knows about the student, read in arrows and texts. **Settings → This graph** has a **test context** that the preview hands to the player, and the Problems panel notes the keys it lacks.
+- **Settings → This graph** also keeps **AI instructions** for the assistant, saved in the `.egrx`.
+- **Arrange the graph** (toolbar, beside Fit). A right click on two or more steps aligns or spaces them out. A step's error badge opens the Problems panel on that step alone.
+- **Preview:** a pencil next to **Showing** opens the step on screen in the inspector without leaving the preview. **State** shows, edits and applies the student's state. Saving applies your edits to the running preview, and a yes/no step moves on as soon as an answer is picked.
+- **Player:** steps and HTML pages share the same font and link style.
+- **Smaller changes:** the content editor's ✦ button is gone (the assistant opens from the toolbar), the content screens use larger text, and the teacher's guides cover all of the above.
+
 ## 26.11.5
 
 A new editor, on the same foundation as the other Edukors apps. Versions are now numbered by date (YY.M.D).
