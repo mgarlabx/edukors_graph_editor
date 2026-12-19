@@ -78,10 +78,12 @@ describe("data of 2.20", () => {
     expect(await migrateLegacy({ dataDir: data, legacyDir: legacy })).toEqual({ skipped: true });
   });
 
-  it("carries the accepted terms, the recent courses still there, and the conversations about a course", async () => {
+  it("carries the accepted terms, the recent .egrx courses still there, and the conversations about a course", async () => {
     const legacy = scratch(), data = scratch(), course = join(legacy, "curso.egf");
+    const saved = join(legacy, "curso.egrx");
     writeFileSync(course, "{}");
-    writeFileSync(join(legacy, "prefs.json"), JSON.stringify({ terms: "2026-10-06", recent: [course, join(legacy, "gone.egf"), "relative.egf"] }));
+    writeFileSync(saved, "");
+    writeFileSync(join(legacy, "prefs.json"), JSON.stringify({ terms: "2026-10-06", recent: [course, saved, join(legacy, "gone.egrx"), "relative.egrx"] }));
     mkdirSync(join(legacy, "agent", "history"), { recursive: true });
     writeFileSync(join(legacy, "agent", "history", "c1.meta.json"), JSON.stringify({ id: "c1", coursePath: course }));
     writeFileSync(join(legacy, "agent", "history", "c1.json"), JSON.stringify({ id: "c1", items: [{ kind: "user", text: "oi" }] }));
@@ -89,7 +91,7 @@ describe("data of 2.20", () => {
     writeFileSync(join(legacy, "agent", "history", "c2.json"), "{}");
     await migrateLegacy({ dataDir: data, legacyDir: legacy });
     expect(JSON.parse(readFileSync(join(data, "terms.json"), "utf8")).accepted).toBe("2026-10-06");
-    expect(JSON.parse(readFileSync(join(data, "recent.json"), "utf8")).recent.map((r: { path: string }) => r.path)).toEqual([course]);
+    expect(JSON.parse(readFileSync(join(data, "recent.json"), "utf8")).recent.map((r: { path: string }) => r.path)).toEqual([saved]);
     const bytes = await legacyConversationsFor(data, course);
     expect(JSON.parse(new TextDecoder().decode(bytes!))).toEqual([{ id: "c1", items: [{ kind: "user", text: "oi" }] }]);
     expect(await legacyConversationsFor(data, "/nothing.egf")).toBeNull();

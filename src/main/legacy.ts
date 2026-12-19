@@ -93,7 +93,7 @@ export async function migrateLegacy({ dataDir, graphDir = dataDir, legacyDir }: 
     const recentFile = path.join(dataDir, "recent.json");
     if (seed.recent?.length && !(await exists(recentFile))) {
       const now = Date.now(), recent = [];
-      for (const [i, file] of seed.recent.entries()) if (path.isAbsolute(file) && /\.(egf|json|egrx)$/i.test(file) && (await exists(file))) recent.push({ path: file, time: now - i });
+      for (const [i, file] of seed.recent.entries()) if (path.isAbsolute(file) && /\.egrx$/i.test(file) && (await exists(file))) recent.push({ path: file, time: now - i });
       if (recent.length) { await atomicWrite(recentFile, JSON.stringify({ recent }, null, 2)); report.recent = recent.length; }
     }
     const aiFile = path.join(dataDir, "ai-settings.json");
