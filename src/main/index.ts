@@ -150,6 +150,23 @@ app.whenReady().then(async () => {
   }
 });
 
+// Recent lists only .egrx courses. Common's host also remembers the .egf / .json files Open reads (they open as
+// courses without a file): its list request is wrapped here, and those entries leave the list as soon as it is read.
+const RECENT = "edukors:files:recent", FORGET = "edukors:files:forget-recent";
+const ownHandle = ipcMain.handle.bind(ipcMain);
+const commonHandlers = new Map<string, (event: Electron.IpcMainInvokeEvent, ...args: any[]) => any>(); // eslint-disable-line @typescript-eslint/no-explicit-any
+ipcMain.handle = (channel, listener) => {
+  commonHandlers.set(channel, listener);
+  if (channel !== RECENT) return ownHandle(channel, listener);
+  return ownHandle(channel, async (event, ...args) => {
+    const answer = await listener(event, ...args);
+    if (!Array.isArray(answer?.recent)) return answer;
+    const isCourse = (entry: { path?: unknown }) => typeof entry?.path === "string" && /\.egrx$/i.test(entry.path);
+    for (const entry of answer.recent.filter((e: { path?: unknown }) => !isCourse(e))) await commonHandlers.get(FORGET)?.(event, { path: entry.path });
+    return { ...answer, recent: answer.recent.filter(isCourse) };
+  });
+};
+
 startDesktopApp({
   appId: "graph", name: "Edukors Graph Editor", root, page,
   documentExtensions: [".egrx"],
@@ -160,3 +177,4 @@ startDesktopApp({
   // Cmd+M shows the map (as in 2.20); Window → Minimize stays in the macOS menu, without the shortcut.
   minimizeShortcut: false,
 });
+ipcMain.handle = ownHandle;
