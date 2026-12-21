@@ -99,6 +99,7 @@ export interface CourseInfo {
   "other-languages": string[];
   title: Loc;
   description?: Loc;
+  disclaimer?: Loc;
   author: string;
   version: string;
   date: string;

@@ -113,7 +113,7 @@ También puede pegar en el mapa un paso copiado de la pestaña **EGF** (el objet
 
 ## 5. Crear un curso, paso a paso
 
-1. **Nuevo curso.** Haga clic en **Nuevo** en la barra superior (o en el ＋ junto a las pestañas de curso). Sin nada seleccionado, complete en el inspector el título, el autor y, si quiere, la descripción.
+1. **Nuevo curso.** Haga clic en **Nuevo** en la barra superior (o en el ＋ junto a las pestañas de curso). Sin nada seleccionado, complete en el inspector el título, el autor y, si quiere, la descripción y un aviso (disclaimer), que el estudiante lee antes de empezar.
 2. **Agregue pasos.** Haga clic en **Insertar nodo** en la barra superior y elija *Texto*: el paso nuevo aparece debajo del seleccionado y ya viene seleccionado. Escriba el título en el inspector. El contenido aparece allí solo para lectura: haga clic en ✎ (o en el propio texto) para abrirlo en el editor de contenido.
 3. **Conecte los pasos.** Arrastre desde el círculo de abajo de un paso hasta otro. Eso crea una flecha.
 4. **Marque el inicio.** El primer paso del curso tiene la insignia ▶. Para cambiarlo, marque "Este es el nodo de inicio del curso" en el paso que quiera.
@@ -170,7 +170,7 @@ Cuando de un paso sale más de una flecha, el estudiante sigue **la primera cuya
 `{{STORAGE: clave}}` muestra al estudiante algo que ya hizo: "Usted eligió **{{STORAGE: f1.felino}}**", "Acertó el {{STORAGE: q1.percent}}% del cuestionario". Funciona en todo texto que el estudiante lee (el contenido de un paso *Texto* o *HTML*, la pregunta, el comentario y las opciones de un cuestionario, las instrucciones y las etiquetas de un formulario, la pregunta de un *Sí/no*), en el prompt de un paso con IA y en el state de una evaluación. En todos estos campos, escribir `{{` abre la lista de claves.
 
 - La clave debe venir de un paso **anterior**. Las respuestas de un paso se guardan solo cuando el estudiante sigue adelante; por eso el editor avisa cuando un texto muestra una clave de su propio paso (el comentario de un cuestionario, por ejemplo, aparecería vacío).
-- Los títulos, la descripción del curso, los títulos de sección y las etiquetas *Sí* y *No* aparecen tal como están escritos: allí la etiqueta no se reemplaza, y el editor avisa.
+- Los títulos, la descripción y el aviso del curso, los títulos de sección y las etiquetas *Sí* y *No* aparecen tal como están escritos: allí la etiqueta no se reemplaza, y el editor avisa.
 - Dentro de código (`` `así` `` o en un bloque ```), la etiqueta también aparece tal cual. Úselo cuando quiera mostrar la etiqueta misma, en un curso sobre el editor, por ejemplo.
 
 ### Un campo que ya viene rellenado

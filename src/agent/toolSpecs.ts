@@ -79,7 +79,7 @@ const operation = z.discriminatedUnion("op", [
     op: z.literal("update_info"),
     info: z
       .record(z.string(), z.unknown())
-      .describe("Fields of info to set, each replacing the field (title, description, author, version, date, start, sections, other-languages, system-prompt…). null removes an optional field."),
+      .describe("Fields of info to set, each replacing the field (title, description, disclaimer, author, version, date, start, sections, other-languages, system-prompt…). null removes an optional field."),
   }),
 ]);
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false };

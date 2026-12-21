@@ -2,6 +2,11 @@
 
 Each version has its own section, written before the tag, **always in English**: its text goes to the release page on GitHub (`scripts/release-notes.mjs`). A section changed after the release does not reach that page.
 
+## Unreleased
+
+- **Disclaimer:** a course can carry a notice, in each of its languages, written in the inspector below the description.
+- **Start screen:** the player shows the title, description, author, date, version, available languages and the disclaimer, if any, before the course starts.
+
 ## 26.12.18
 
 - **Action node:** a step that calls a named service with parameters. The inspector edits the service and its parameters, the validator checks what they read and the arrows that leave the action, and the preview offers a test response in place of the service.

@@ -32,6 +32,7 @@ export function textFields(course: Course): TextField[] {
   if (info) {
     push("info/title", "course title", "plain", info.title);
     push("info/description", "course description", "plain", info.description);
+    push("info/disclaimer", "course disclaimer", "plain", info.disclaimer);
     (Array.isArray(info.sections) ? info.sections : []).forEach((s, i) => push(`info/sections/${i}/title`, "section title", "plain", s?.title));
   }
   for (const n of Array.isArray(course?.nodes) ? course.nodes : []) {

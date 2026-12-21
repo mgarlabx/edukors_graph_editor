@@ -113,7 +113,7 @@ You can also paste onto the map a step copied from the **EGF** tab (the whole st
 
 ## 5. Building a course, step by step
 
-1. **New course.** Click **New** on the top bar (or the ＋ next to the course tabs). With nothing selected, fill in the title, the author and, if you like, the description in the inspector.
+1. **New course.** Click **New** on the top bar (or the ＋ next to the course tabs). With nothing selected, fill in the title, the author and, if you like, the description and a disclaimer (a notice the student reads before starting) in the inspector.
 2. **Add steps.** Click **Insert node** on the top bar and choose *Text*: the new step appears below the selected one and comes already selected. Write the title in the inspector. The content shows there read-only: click ✎ (or the text itself) to open it in the content editor.
 3. **Connect the steps.** Drag from the circle at the bottom of a step to another one. That creates an arrow.
 4. **Mark the start.** The course's first step has the ▶ badge. To change it, tick "This is the course's start node" on the step you want.
@@ -170,7 +170,7 @@ When a step has more than one arrow leaving it, the student follows **the first 
 `{{STORAGE: key}}` shows the student something they already did: "You chose **{{STORAGE: f1.cat}}**", "You got {{STORAGE: q1.percent}}% of the quiz right". It works in every text the student reads (the content of a *Text* or *HTML* step, a quiz's question, feedback and options, a form's instructions and labels, the question of a *Yes/no*), in an AI step's prompt and in an assessment's state. In all these fields, typing `{{` opens the list of keys.
 
 - The key must come from an **earlier** step. A step's answers are saved only when the student moves on, so the editor warns when a text shows a key of its own step (a quiz's feedback, for example, would show up empty).
-- Titles, the course's description, section titles and the *Yes* and *No* labels show as they are written: there the tag is not replaced, and the editor warns.
+- Titles, the course's description and disclaimer, section titles and the *Yes* and *No* labels show as they are written: there the tag is not replaced, and the editor warns.
 - Inside code (`` `like this` `` or in a ``` block), the tag also shows as it is. Use this when you want to show the tag itself, in a course about the editor, for example.
 
 ### A field that starts filled in

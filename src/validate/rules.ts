@@ -111,7 +111,7 @@ const FIELD_TYPES = new Set(["text-line", "text-area", "radio", "check", "select
 const CHOICE_TYPES = new Set(["radio", "check", "select"]);
 
 const INFO_REQUIRED = ["course-id", "source-language", "other-languages", "title", "author", "version", "date", "start"];
-const INFO_OPTIONAL = ["description", "sections", "system-prompt", "extras"];
+const INFO_OPTIONAL = ["description", "disclaimer", "sections", "system-prompt", "extras"];
 const NODE_REQUIRED = ["id", "type", "title", "content"];
 const NODE_OPTIONAL = ["section", "position", "extras"];
 
@@ -470,6 +470,7 @@ function validateInfo(info: unknown, rep: Report): [string[], string | null, str
 
   if (has(info, "title")) checkLocalized(info.title, "info.title", rep, langs, langs, "title");
   if (has(info, "description")) checkLocalized(info.description, "info.description", rep, langs, langs, "description");
+  if (has(info, "disclaimer")) checkLocalized(info.disclaimer, "info.disclaimer", rep, langs, langs, "disclaimer");
 
   const author = info.author;
   if (typeof author !== "string" || blank(author)) rep.error("info.author", "non-empty-string");
@@ -1421,6 +1422,7 @@ export function validateRules(course: unknown): RulesResult {
   const info = isDict(doc.info) ? doc.info : {};
   plain(info.title, "info.title");
   if (has(info, "description")) plain(info.description, "info.description");
+  if (has(info, "disclaimer")) plain(info.disclaimer, "info.disclaimer");
   if (Array.isArray(info.sections))
     info.sections.forEach((sec, i) => isDict(sec) && plain(sec.title, `info.sections[${i}].title`));
   for (const nid of order) {

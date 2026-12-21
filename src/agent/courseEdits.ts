@@ -33,7 +33,7 @@ export interface Applied {
 export class EditError extends Error {}
 
 /** The info fields a course may go without. */
-const OPTIONAL_INFO = new Set(["description", "sections", "system-prompt", "extras"]);
+const OPTIONAL_INFO = new Set(["description", "disclaimer", "sections", "system-prompt", "extras"]);
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const isLoc = (v: unknown): v is Loc => Array.isArray(v) && v.every((e) => isObject(e) && typeof e.lang === "string" && typeof e.text === "string");

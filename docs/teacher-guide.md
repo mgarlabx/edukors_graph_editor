@@ -113,7 +113,7 @@ Também dá para colar no mapa um passo copiado da aba **EGF** (o objeto inteiro
 
 ## 5. Criar um curso, passo a passo
 
-1. **Novo curso.** Clique em **Novo** na barra de cima (ou no ＋ ao lado das abas de curso). Com nada selecionado, preencha no inspetor o título, o autor e, se quiser, a descrição.
+1. **Novo curso.** Clique em **Novo** na barra de cima (ou no ＋ ao lado das abas de curso). Com nada selecionado, preencha no inspetor o título, o autor e, se quiser, a descrição e um aviso (disclaimer), que o estudante lê antes de começar.
 2. **Adicione passos.** Clique em **Inserir nó** na barra de cima e escolha *Texto*: o passo novo aparece abaixo do que estiver selecionado e já vem selecionado. Escreva o título no inspetor. O conteúdo aparece ali só para leitura: clique no ✎ (ou no próprio texto) para abri-lo no editor de conteúdo.
 3. **Ligue os passos.** Puxe do círculo embaixo de um passo até outro. Isso cria uma seta.
 4. **Marque o início.** O primeiro passo do curso tem o selo ▶. Para mudar, marque "Este é o nó de início do curso" no passo desejado.
@@ -170,7 +170,7 @@ Quando um passo tem mais de uma seta saindo, o estudante segue **a primeira cuja
 `{{STORAGE: chave}}` mostra ao estudante algo que ele já fez: "Você escolheu **{{STORAGE: f1.felino}}**", "Você acertou {{STORAGE: q1.percent}}% do quiz". Funciona em todo texto que o estudante lê (o conteúdo de um passo *Texto* ou *HTML*, a pergunta, o comentário e as opções de um quiz, as instruções e os rótulos de um formulário, a pergunta de um *Sim/não*), no prompt de um passo com IA e no state de uma avaliação. Em todos esses campos, digitar `{{` abre a lista de chaves.
 
 - A chave precisa vir de um passo **anterior**. As respostas de um passo só são gravadas quando o estudante segue adiante; por isso o editor avisa quando um texto mostra uma chave do próprio passo (o comentário de um quiz, por exemplo, apareceria vazio).
-- Títulos, a descrição do curso, os títulos de seção e os rótulos *Sim* e *Não* aparecem como estão escritos: ali a etiqueta não é trocada, e o editor avisa.
+- Títulos, a descrição e o aviso do curso, os títulos de seção e os rótulos *Sim* e *Não* aparecem como estão escritos: ali a etiqueta não é trocada, e o editor avisa.
 - Dentro de código (`` `assim` `` ou num bloco ```), a etiqueta também aparece como está. Use isso quando quiser mostrar a própria etiqueta, num curso sobre o editor, por exemplo.
 
 ### Campo que já vem preenchido
