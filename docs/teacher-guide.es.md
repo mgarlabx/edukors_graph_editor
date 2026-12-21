@@ -149,6 +149,17 @@ En el editor de contenido, seleccione el texto del enlace, haga clic en el icono
 
 En pantallas estrechas, como la de un teléfono, la ventana ocupa casi todo el ancho en los tres tamaños. La dirección debe empezar por `https://`. Algunos sitios no permiten abrirse dentro de otra página y aparecen bloqueados: pruebe el enlace en la vista previa y, si eso ocurre, use un enlace común.
 
+### Un solo cuerpo para todos los idiomas
+
+En un curso con varios idiomas, un paso *HTML* elaborado necesitaría una copia entera por idioma. En su lugar, en un paso *Texto* o *HTML* todavía vacío, haga clic en **Un cuerpo para todos los idiomas**: la estructura se escribe una vez, y solo se traducen los **mensajes**.
+
+- En el cuerpo, `{{MSG: nombre}}` muestra el mensaje de ese nombre en el idioma del estudiante. Cree los mensajes justo debajo, en el propio paso, y tradúzcalos cambiando el idioma de los textos en la parte superior del inspector. Sin traducción, aparece el texto del idioma de origen.
+- Lo que usan varios pasos es del curso: haga clic en una zona vacía del mapa y abra la pestaña **Especificaciones**. Allí están los **mensajes comunes**, las **plantillas** (fragmentos de HTML, `{{TEMPLATE: nombre}}`), los **estilos**, los **scripts** y los **medios incluidos** (`<img src="{{ASSET: nombre}}">` en HTML, `![]({{ASSET: nombre}})` en texto).
+- Para destacar parte de un mensaje en HTML, use `{{RICH: nombre}}` y marque la parte: `Cuente hasta [[destacado]]tres[[/destacado]].` La plantilla `destacado` dice cómo se ve: `<strong>{{SLOT}}</strong>`.
+- **Ver** muestra el resultado en el idioma elegido. Un nombre equivocado aparece en el panel **Problemas**, con el paso y el campo.
+
+Los medios incluidos aumentan el archivo del curso: prefiera imágenes pequeñas. Antes de publicar, compruebe que su plataforma ya acepta cursos con recursos comunes; la vista previa y el **Player (HTML)** exportado los aceptan.
+
 ## 6. Caminos distintos para estudiantes distintos
 
 Cuando de un paso sale más de una flecha, el estudiante sigue **la primera cuya condición se cumple**. Las flechas están numeradas en ese orden.

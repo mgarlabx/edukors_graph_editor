@@ -7,6 +7,9 @@ Each version has its own section, written before the tag, **always in English**:
 - **Disclaimer:** a course can carry a notice, in each of its languages, written in the inspector below the description.
 - **Start screen:** the player shows the title, description, author, date, version, available languages and the disclaimer, if any, before the course starts.
 
+- **Shared resources:** a course can define styles, scripts, HTML templates, embedded media and messages once and use them in any step. A Text or HTML step can have **one body for every language**, in which only the messages are translated. The inspector edits all of it (the course's **Specs** tab, and the step itself), with a view in each language; the validator points at the step, the field and the reference that is wrong; the player and the exported HTML show it; the assistant can read and write it. Steps pasted into another course bring the resources they use. Courses without resources work exactly as before.
+- **Not yet everywhere:** a course that uses shared resources needs a player that knows them. The editor's preview and its **Player (HTML)** export do; check the platform you publish to.
+
 ## 26.12.18
 
 - **Action node:** a step that calls a named service with parameters. The inspector edits the service and its parameters, the validator checks what they read and the arrows that leave the action, and the preview offers a test response in place of the service.

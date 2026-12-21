@@ -149,6 +149,17 @@ No editor de conteúdo, selecione o texto do link, clique no ícone de janela ao
 
 Em telas estreitas, como a de um celular, a janela ocupa quase toda a largura nos três tamanhos. O endereço precisa começar com `https://`. Alguns sites não permitem ser abertos dentro de outra página e aparecem bloqueados: teste o link no preview e, se isso acontecer, use um link comum.
 
+### Um corpo só para todos os idiomas
+
+Num curso em vários idiomas, um passo *HTML* elaborado precisaria de uma cópia inteira por idioma. Em vez disso, num passo *Texto* ou *HTML* ainda vazio, clique em **Um corpo para todos os idiomas**: a estrutura é escrita uma vez, e só as **mensagens** são traduzidas.
+
+- No corpo, `{{MSG: nome}}` mostra a mensagem com esse nome, no idioma do estudante. Crie as mensagens logo abaixo, no próprio passo, e traduza trocando o idioma dos textos no alto do inspetor. Sem tradução, aparece o texto do idioma de origem.
+- O que vários passos usam fica no curso: clique numa área vazia do mapa e abra a aba **Especificações**. Ali estão as **mensagens comuns**, os **modelos** (trechos de HTML, `{{TEMPLATE: nome}}`), os **estilos**, os **scripts** e a **mídia embutida** (`<img src="{{ASSET: nome}}">` no HTML, `![]({{ASSET: nome}})` no texto).
+- Para destacar parte de uma mensagem no HTML, use `{{RICH: nome}}` e marque o trecho: `Conte até [[destaque]]três[[/destaque]].` O modelo `destaque` diz como ele aparece: `<strong>{{SLOT}}</strong>`.
+- **Ver** mostra o resultado no idioma escolhido. Um nome errado aparece no painel **Problemas**, com o passo e o campo.
+
+A mídia embutida aumenta o arquivo do curso: prefira imagens pequenas. Antes de publicar, confira se a plataforma já aceita cursos com recursos comuns; o Preview e o **Player (HTML)** exportado aceitam.
+
 ## 6. Caminhos diferentes para estudantes diferentes
 
 Quando um passo tem mais de uma seta saindo, o estudante segue **a primeira cuja condição vale**. As setas são numeradas nessa ordem.

@@ -3,7 +3,7 @@
  * every text a student reads; removing one takes its entries out of the whole
  * course, prompts included.
  */
-import type { Course, CourseNode, Loc } from "../schema/types";
+import type { Course, CourseNode, Loc, ResourceSet } from "../schema/types";
 import { textFields, setText } from "./texts";
 
 export const LANG_RE = /^[a-z]{2}(-[A-Z]{2})?$/;
@@ -12,7 +12,8 @@ export function addLanguage(c: Course, lang: string) {
   if (!LANG_RE.test(lang) || lang === c.info["source-language"] || c.info["other-languages"].includes(lang)) return;
   c.info["other-languages"].push(lang);
   for (const f of textFields(c)) {
-    if (!f.translatable || f.list.some((e) => e?.lang === lang)) continue;
+    // A message with no entry shows the source's text until it is translated; an empty one would show nothing.
+    if (!f.translatable || f.message || f.list.some((e) => e?.lang === lang)) continue;
     setText(c, f.path, [...f.list, { lang, text: "" }]);
   }
 }
@@ -68,11 +69,18 @@ export function fitLanguages(nodes: CourseNode[], from: string[], to: string[]):
       const own = entry(lang);
       if (own) return [own];
       if (i === 0) return [{ lang, text: typeof written?.text === "string" ? written.text : "" }];
-      return f.translatable ? [{ lang, text: "" }] : [];
+      return f.translatable && !f.message ? [{ lang, text: "" }] : [];
     });
     setText(holder, f.path, list);
   }
   return holder.nodes;
+}
+
+/** The same for the resources that come with them: their messages, in the languages of `to`. */
+export function fitResources(resources: ResourceSet | undefined, from: string[], to: string[]): ResourceSet | undefined {
+  if (!resources?.messages) return resources;
+  const holder = { id: "sm0", type: "static-md", title: [], content: { markdown: "", messages: resources.messages } } as unknown as CourseNode;
+  return { ...resources, messages: fitLanguages([holder], from, to)[0].content.messages };
 }
 
 /** The languages the "add language" panel offers, in this order. */

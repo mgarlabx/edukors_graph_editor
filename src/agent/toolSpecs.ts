@@ -81,6 +81,12 @@ const operation = z.discriminatedUnion("op", [
       .record(z.string(), z.unknown())
       .describe("Fields of info to set, each replacing the field (title, description, disclaimer, author, version, date, start, sections, other-languages, system-prompt…). null removes an optional field."),
   }),
+  z.object({
+    op: z.literal("update_resources"),
+    resources: z
+      .record(z.string(), z.record(z.string(), z.unknown()))
+      .describe('Definitions to set by category and name, the others kept: { "messages": { "add": [{ lang, text }] }, "styles": { "base": "p { … }" }, "templates": { "old": null } }. Categories: styles, scripts, assets, templates, messages. null removes a definition.'),
+  }),
 ]);
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
 const CHANGES = { readOnlyHint: false, destructiveHint: true, openWorldHint: false };
@@ -101,6 +107,7 @@ export const TOOLS: CourseTool[] = [
       "Reads the course this conversation works on (the one on screen when the person wrote). Without arguments: an outline with the course info, every node (id, type, section, title), every edge in order with its index, and the keys the nodes produce for conditions and {{STORAGE}}. With `nodes`: the full JSON of those nodes and the edges into and out of them. With `full: true`: the whole course JSON, which is long for big courses — prefer the outline and the nodes you need.",
     schema: {
       nodes: z.array(z.string()).optional().describe("Ids of the nodes to read in full."),
+      resources: z.boolean().optional().describe("The course's shared resources in full (media cut short), alone or beside the nodes asked for."),
       full: z.boolean().optional().describe("The whole course JSON."),
     },
     annotations: READ_ONLY,
@@ -117,7 +124,7 @@ export const TOOLS: CourseTool[] = [
     name: "get_schema",
     kind: "read",
     description:
-      'The Edukors Graph JSON schema, which documents every field with its rules and advice. Without arguments: the list of its definitions. With `definition` (courseInfo, node, quizContent, quizQuestion, formField, boolContent, dynamicMdContent, judgeState, choiceQuestion, scoreQuestion, noulQuestion, edge, comparison…): that definition. With `definition: "all"`: the whole schema, which is long.',
+      'The Edukors Graph JSON schema, which documents every field with its rules and advice. Without arguments: the list of its definitions. With `definition` (courseInfo, node, quizContent, quizQuestion, formField, boolContent, dynamicMdContent, courseResources, composedHtml, composedMarkdown, judgeState, choiceQuestion, scoreQuestion, noulQuestion, edge, comparison…): that definition. With `definition: "all"`: the whole schema, which is long.',
     schema: { definition: z.string().optional() },
     annotations: READ_ONLY,
   },
@@ -136,7 +143,7 @@ export const TOOLS: CourseTool[] = [
     name: "replace_course",
     kind: "edit",
     description:
-      "Replaces the whole course with a new JSON object { $schema, info, nodes, edges }: for writing a course from scratch or restructuring all of it. Keep info.course-id. For changes to part of a course use edit_course. Undoable with ⌘Z.",
+      "Replaces the whole course with a new JSON object { $schema, info, resources?, nodes, edges }: for writing a course from scratch or restructuring all of it. Keep info.course-id. For changes to part of a course use edit_course. Undoable with ⌘Z.",
     schema: {
       summary: z.string().describe("One short sentence, in the person's language, saying what the new course is."),
       course: z.record(z.string(), z.unknown()),

@@ -7,7 +7,7 @@ import { PREFIX, TYPE_STYLE } from "../course/nodeTypes";
 import { renameNode } from "../course/ops";
 import { localize } from "../course/localize";
 import { Field, Help, NumberInput, TextInput } from "../ui/controls";
-import { textFields } from "../i18n/texts";
+import { isMissing, textFields } from "../i18n/texts";
 import { LocalizedField } from "./fields";
 import { ExtrasField } from "./ExtrasField";
 import { t } from "../i18n";
@@ -28,7 +28,7 @@ export function emptyLangs(course: Course, node: string | null): Set<string> {
   const out = new Set<string>();
   for (const f of textFields(course)) {
     if (!f.translatable || (node === null ? f.node !== undefined : f.node !== node)) continue;
-    for (const l of langs) if (!f.list.find((e) => e?.lang === l)?.text?.trim()) out.add(l);
+    for (const l of langs) if (isMissing(f, l)) out.add(l);
   }
   return out;
 }

@@ -9,6 +9,7 @@
 import type { Condition, Course, CourseEdge, CourseNode, NodeType } from "../schema/types";
 import { emptyLoc, isJudge, newNode, nextId, NODE_TYPES } from "./nodeTypes";
 import { keysOfNode } from "./keys";
+import { htmlSites, markdownSites, MARKER, own, type Kind, type ResourceSet } from "./resources";
 
 const ids = (c: Course) => c.nodes.map((n) => n.id);
 
@@ -145,6 +146,8 @@ function renameRefs(nodes: CourseNode[], edges: CourseEdge[], rename: Rename) {
     if (Array.isArray(content.items))
       for (const item of content.items)
         if (typeof item?.instructions === "string") item.instructions = replaceKeyRefs(item.instructions, rename);
+    // The body of a composed static node.
+    for (const field of ["html", "markdown"]) if (typeof content[field] === "string") content[field] = replaceKeyRefs(content[field], rename);
     // What an action sends.
     if (n.type === "action" && content.parameters && typeof content.parameters === "object")
       for (const [name, value] of Object.entries(content.parameters))
@@ -163,8 +166,123 @@ export function renameNode(c: Course, oldId: string, newId: string) {
     if (e.from === oldId) e.from = newId;
     if (e.to === oldId) e.to = newId;
   }
-  renameRefs(c.nodes, c.edges, (id) => (id === oldId ? newId : undefined));
+  const rename: Rename = (id) => (id === oldId ? newId : undefined);
+  renameRefs(c.nodes, c.edges, rename);
+  // The course's templates read saved values too. (Pasted nodes keep theirs: a template serves the originals as well.)
+  const templates = c.resources?.templates;
+  if (templates) for (const [id, text] of Object.entries(templates)) if (typeof text === "string") templates[id] = replaceKeyRefs(text, rename);
   return true;
 }
 
 export const newLoc = emptyLoc;
+
+// ---------------------------------------------------------- resources ----
+
+type ResourceKind = keyof ResourceSet;
+const KIND_OF: Partial<Record<Kind, ResourceKind>> = { STYLE: "styles", SCRIPT: "scripts", TEMPLATE: "templates", ASSET: "assets", MSG: "messages", RICH: "messages" };
+
+const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** Walks every reference of a node to the resources, or of a resource to others; `rename` gives the name to write. */
+type Visit = (kind: ResourceKind, id: string) => string;
+const visitBody = (text: string, sites: ReturnType<typeof htmlSites>, visit: Visit): string => {
+  let out = "";
+  let at = 0;
+  for (const site of sites) {
+    const kind = KIND_OF[site.kind];
+    if (!kind || site.place === "raw") continue;
+    const to = visit(kind, site.id);
+    if (to === site.id) continue;
+    out += `${text.slice(at, site.start)}{{${site.kind}: ${to}}}`;
+    at = site.end;
+  }
+  return out + text.slice(at);
+};
+const visitMessage = (list: unknown, visit: Visit) => {
+  if (Array.isArray(list))
+    for (const e of list) if (typeof e?.text === "string") e.text = e.text.replace(MARKER(), (_m: string, close: string, id: string) => `[[${close}${visit("templates", id)}]]`);
+};
+
+/** `renaming`: the node's own messages change names along with the shared ones, so that they go on replacing them in the templates. */
+function visitNode(node: CourseNode, visit: Visit, renaming = false) {
+  const content = node.content;
+  if (!isMap(content)) return;
+  // The node's own messages come before the course's: a reference to one is not to the resources.
+  const local: Visit = (kind, id) => (!renaming && kind === "messages" && isMap(content.messages) && own(content.messages, id) !== undefined ? id : visit(kind, id));
+  if (node.type === "static-html" && content.item === undefined) {
+    if (typeof content.html === "string") content.html = visitBody(content.html, htmlSites(content.html), local);
+    if (typeof content.template === "string") content.template = visit("templates", content.template);
+    for (const kind of ["styles", "scripts"] as const) if (Array.isArray(content[kind])) content[kind] = content[kind].map((id) => (typeof id === "string" ? visit(kind, id) : id));
+  } else if (node.type === "static-md" && content.item === undefined) {
+    if (typeof content.markdown === "string") content.markdown = visitBody(content.markdown, markdownSites(content.markdown), local);
+  } else if ((node.type === "dynamic-md" || node.type === "dynamic-html") && isMap(content.messages)) {
+    if (Array.isArray(content.prompt))
+      for (const e of content.prompt) if (typeof e?.text === "string") e.text = e.text.replace(/\{\{MSG:[ \t]*([A-Za-z][A-Za-z0-9_.-]*)[ \t]*\}\}/g, (m: string, id: string) => (local("messages", id) === id ? m : `{{MSG: ${local("messages", id)}}}`));
+  } else return;
+  if (!isMap(content.messages)) return;
+  for (const list of Object.values(content.messages)) visitMessage(list, visit);
+  if (renaming) content.messages = Object.fromEntries(Object.entries(content.messages).map(([id, list]) => [visit("messages", id), list]));
+}
+
+/** The resources some nodes depend on, those they depend on in turn included: what a copy of the nodes takes along. */
+export function resourcesUsed(nodes: CourseNode[], all: ResourceSet | undefined): ResourceSet {
+  const used: Record<string, Record<string, unknown>> = {};
+  const visit: Visit = (kind, id) => {
+    const value = own(all?.[kind] as Record<string, unknown> | undefined, id);
+    if (value === undefined || own(used[kind], id) !== undefined) return id;
+    (used[kind] ??= {})[id] = structuredClone(value);
+    if (kind === "templates" && typeof value === "string") visitBody(value, htmlSites(value), visit);
+    if (kind === "messages") visitMessage(structuredClone(value), visit);
+    return id;
+  };
+  for (const node of nodes) visitNode(structuredClone(node), visit);
+  // A template asks for messages the node may have of its own; the course's of that name would then go for nothing, harmless.
+  return used as ResourceSet;
+}
+
+/**
+ * Brings into a course the resources pasted nodes came with. One the course already has, equal, is shared; one of the
+ * same name and different content comes in under a free name, and the nodes (and the resources) pasted follow it.
+ * Returns the nodes to paste. `nodes` and `given` are left as they were.
+ */
+export function pasteResources(c: Course, nodes: CourseNode[], given: ResourceSet | undefined): CourseNode[] {
+  if (!isMap(given)) return nodes;
+  const mine = (c.resources ?? {}) as Record<string, Record<string, unknown>>;
+  const locals = new Set(nodes.flatMap((n) => (isMap(n.content?.messages) ? Object.keys(n.content.messages) : [])));
+  const names = new Map<string, string>();
+  const visit: Visit = (kind, id) => names.get(`${kind} ${id}`) ?? id;
+  const renamed = (kind: ResourceKind, value: unknown): unknown => {
+    const copy = structuredClone(value);
+    if (kind === "messages") visitMessage(copy, visit);
+    return kind === "templates" && typeof copy === "string" ? visitBody(copy, htmlSites(copy), visit) : copy;
+  };
+  const all: [ResourceKind, string, unknown][] = [];
+  for (const kind of ["styles", "scripts", "assets", "templates", "messages"] as const) {
+    const dictionary = given[kind];
+    if (!isMap(dictionary)) continue;
+    for (const [id, value] of Object.entries(dictionary)) all.push([kind, id, value]);
+  }
+  // A name taken by something else gives way to a free one; what names it is then different too, even when it read the
+  // same as the course's (a template over a message of other words), so it goes round until nothing changes.
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const [kind, id, value] of all) {
+      const here = own(mine[kind], id);
+      if (names.has(`${kind} ${id}`) || here === undefined || JSON.stringify(here) === JSON.stringify(renamed(kind, value))) continue;
+      const taken = (name: string) => own(mine[kind], name) !== undefined || own(given[kind] as Record<string, unknown>, name) !== undefined || (kind === "messages" && locals.has(name));
+      let n = 2;
+      while (taken(`${id}-${n}`)) n++;
+      names.set(`${kind} ${id}`, `${id}-${n}`);
+      changed = true;
+    }
+  }
+  const entries = all.filter(([kind, id]) => names.has(`${kind} ${id}`) || own(mine[kind], id) === undefined);
+  if (!entries.length) return nodes;
+  const target = (c.resources ??= {}) as Record<string, Record<string, unknown>>;
+  for (const [kind, id, value] of entries) (target[kind] ??= {})[visit(kind, id)] = renamed(kind, value);
+  return nodes.map((node) => {
+    const copy = structuredClone(node);
+    visitNode(copy, visit, true);
+    return copy;
+  });
+}

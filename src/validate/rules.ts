@@ -15,6 +15,8 @@
  * the interface shows it by, in its own language (rule.<code> in the locales).
  */
 import { fill, type Params } from "../i18n";
+import { authoredBody, checkComposed, checkMessages, checkReferences, checkResources, isComposed, resourcesOf } from "./resources";
+import { composeHtml, composeMarkdown, type ResourceSet, type Scope } from "../course/resources";
 import { blank, isDict, repr, sorted, str, typeName, wholeNumber, words } from "./py";
 
 export type Level = "error" | "warning";
@@ -118,8 +120,8 @@ const NODE_OPTIONAL = ["section", "position", "extras"];
 const CONTENT_FIELDS: Record<string, [string[], string[]]> = {
   "static-md": [["item"], []],
   "static-html": [["item"], []],
-  "dynamic-md": [["prompt"], ["from"]],
-  "dynamic-html": [["prompt"], ["from"]],
+  "dynamic-md": [["prompt"], ["from", "messages"]],
+  "dynamic-html": [["prompt"], ["from", "messages"]],
   quiz: [["items"], []],
   form: [["items"], ["instructions"]],
   bool: [["question"], ["yes-label", "no-label", "default"]],
@@ -321,6 +323,33 @@ const MESSAGES = {
     "an action needs one unconditional edge, last among its edges: the service may answer nothing, " +
     "or anything at all, and the student must still go on",
   "action-fallbacks": "{count} unconditional edges; an action takes exactly one, last",
+  // The shared resources (validate/resources.ts).
+  "resource-id": "invalid resource name {value} (an ASCII letter, then letters, digits, '.', '_' or '-')",
+  "resource-token": "{token} is not a well-formed reference: write {{KIND: name}}, KIND in capitals, with only spaces or tabs around the name",
+  "resource-missing": "{token} names something the course does not define",
+  "resource-cycle": "{token} includes this very template again, in a circle",
+  "resource-twice": "{token} enters the same document more than once, counting the lists and the templates",
+  "resource-closing": "holds a closing </{tag}> tag, which would end the element early; write the code without tags",
+  "resource-import": "imports something from outside; everything must be written here",
+  "resource-list": "must be a non-empty list of resource names, each one once",
+  "asset-uri": "must be a base64 data URI, such as data:image/png;base64,…",
+  "asset-bytes": "the bytes are not those of a {type} file",
+  "asset-type": "{token} is {type}, which does not fit in <{tag}>",
+  "content-body": "the content needs exactly one of 'html' and 'template'",
+  "place-element": "{token} goes between elements, never inside a tag, an attribute or a text box",
+  "place-text": "{token} goes only in the text between elements, never inside a tag or an attribute",
+  "place-asset": "{token} must be the whole quoted src of an img, audio, video or source, or the whole address of a markdown image",
+  "place-message": "{token} goes only in text, or in a quoted alt, title, aria-label or data-* attribute of HTML",
+  "place-kind": "{token} is not available in this field",
+  "place-slot": "{slot} belongs only in a wrapper, a template named by the [[markers]] of a message",
+  "resource-unclosed": "{tag} is opened and never closed, and would swallow what comes after it",
+  "resource-comment": "'<!--' followed by '<script' would keep the script's element open; write one of them another way",
+  "resource-many": "includes more than {max} templates, one inside another: too much for one page",
+  "place-literal": "{token} is left as written: nothing is resolved inside a tag or the address of a link in markdown",
+  "message-literal": "a message is shown as written, so the {token} in it is never resolved",
+  "rich-markers": "the markers of {token} do not pair up in '{lang}': each [[name]] needs its [[/name]], properly nested",
+  "rich-languages": "the markers of {token} in '{lang}' are not the same ones, as many times, as in '{source}'",
+  "rich-wrapper": "the template '{id}' cannot wrap a text: it needs one {slot} in its text and only fixed inline markup, with no scripts, event handlers or other references",
 };
 
 export type Code = keyof typeof MESSAGES;
@@ -912,6 +941,11 @@ function validateNode(
   checkLocalized(node.title, `${where}.title`, rep, langs, langs, "title");
 
   const content = node.content;
+  // One body for every language, with the course's resources; how much text it makes is counted once they are known.
+  if ((ntype === "static-md" || ntype === "static-html") && isComposed(content)) {
+    checkComposed(content as Dict, ntype, `${where}.content`, rep, langs);
+    return [nid, [], [], new Map()];
+  }
   const [required, optional] = CONTENT_FIELDS[ntype];
   if (!checkKeys(content, `${where}.content`, required, optional, rep)) return [nid, [], [], new Map()];
 
@@ -930,6 +964,7 @@ function validateNode(
     }
   } else if (ntype === "dynamic-md" || ntype === "dynamic-html") {
     checkLocalized(content.prompt, `${where}.content.prompt`, rep, null, null, "prompt", true);
+    if (has(content, "messages")) checkMessages(content.messages, `${where}.content.messages`, rep, langs);
     prompts = localizedTexts(content.prompt);
     let sourceJudge = content.from as string | null | undefined;
     if (sourceJudge !== undefined && sourceJudge !== null && (typeof sourceJudge !== "string" || !/^(c|s|n)[0-9]+$/.test(sourceJudge))) {
@@ -1015,7 +1050,7 @@ function collectConditionKeys(cond: unknown, where: string, rep: Report, edge: n
  * static-html), the question, feedback and option labels of a quiz, the instructions and labels of a form, and the
  * question of a bool.
  */
-function displayedTexts(node: Dict, at: string): { where: string; texts: string[]; html: boolean }[] {
+function displayedTexts(node: Dict, at: string, resources: ResourceSet): { where: string; texts: string[]; html: boolean }[] {
   const content = isDict(node.content) ? node.content : {};
   const out: { where: string; texts: string[]; html: boolean }[] = [];
   const add = (where: string, value: unknown, html = false) => {
@@ -1026,6 +1061,11 @@ function displayedTexts(node: Dict, at: string): { where: string; texts: string[
   switch (node.type) {
     case "static-md":
     case "static-html":
+      if (isComposed(content)) {
+        const field = ["html", "template", "markdown"].find((k) => has(content, k));
+        if (field) add(`${where}.${field}`, authoredBody(content, resources), node.type === "static-html");
+        break;
+      }
       add(`${where}.item`, content.item, node.type === "static-html");
       break;
     case "quiz":
@@ -1071,16 +1111,37 @@ export function withoutCode(text: string, html: boolean): string {
   return text.replace(/<(code|pre|script|style)\b[^>]*>(?:[\s\S]*?<\/\1\s*>|[\s\S]*$)/gi, "");
 }
 
+/** The same advice an `item` gets on its length, over the text the resources make of the body in the source language. */
+function checkComposedLength(content: Dict, type: string, where: string, rep: Report, resources: ResourceSet, source: string) {
+  const scope: Scope = { resources, messages: isDict(content.messages) ? (content.messages as Scope["messages"]) : undefined, lang: source, source, storage: (_key, token) => token };
+  let text: string;
+  try {
+    if (type === "static-html") text = composeHtml({ ...content, styles: undefined, scripts: undefined }, scope);
+    else {
+      const { text: marked, finish } = composeMarkdown(content, scope);
+      text = finish(marked);
+    }
+  } catch {
+    // Something the checks above, or the schema's, have already reported.
+    return;
+  }
+  const count = words(withoutCode(text, true)).length;
+  if (count < 40) rep.warn(where, "content-short", { count });
+}
+
 /** The whole of validate_course.py's main(), minus the printing. */
 export function validateRules(course: unknown): RulesResult {
   const rep = new Report();
   const doc: Dict = isDict(course) ? course : {};
 
-  checkKeys(doc, "course", ["info", "nodes", "edges"], ["$schema"], rep);
+  checkKeys(doc, "course", ["info", "nodes", "edges"], ["$schema", "resources"], rep);
   if (has(doc, "$schema") && typeof doc.$schema !== "string")
     rep.error("$schema", "schema-string");
 
   const [langs, , start, sectionNumbers] = validateInfo(has(doc, "info") ? doc.info : {}, rep);
+
+  if (has(doc, "resources")) checkResources(doc.resources, rep, langs);
+  const resources = resourcesOf(doc);
 
   let nodes = doc.nodes as unknown[];
   if (!Array.isArray(nodes) || nodes.length === 0) {
@@ -1110,6 +1171,14 @@ export function validateRules(course: unknown): RulesResult {
       if (typeof origin === "string") writesFrom.set(nid, origin);
     }
   });
+
+  // What each node takes from the resources and from its own messages.
+  for (const nid of order) {
+    const { type, content } = ids.get(nid)!;
+    const before = rep.errors.length;
+    checkReferences({ id: nid, type: type as string, content }, rep, resources, langs[0] ?? "");
+    if (rep.errors.length === before && isComposed(content)) checkComposedLength(content as Dict, type as string, `node ${nid}`, rep, resources, langs[0] ?? "");
+  }
 
   const gradedKeys = new Set(
     [...produced.entries()]
@@ -1393,7 +1462,7 @@ export function validateRules(course: unknown): RulesResult {
   // Keys shown in the text the student reads, through {{STORAGE: key}}. Code is left out, as the player leaves it
   // unresolved.
   for (const nid of order) {
-    for (const { where, texts, html } of displayedTexts(ids.get(nid)!, `node ${nid}`)) {
+    for (const { where, texts, html } of displayedTexts(ids.get(nid)!, `node ${nid}`, resources)) {
       const keys = new Set<string>();
       for (const text of texts) for (const m of withoutCode(text, html).matchAll(STORAGE_RE())) keys.add(m[1].trim());
       for (const key of keys) {

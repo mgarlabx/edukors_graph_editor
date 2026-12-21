@@ -13,6 +13,7 @@ import type { ErrorObject } from "ajv/dist/2020";
 import validators from "./validators.generated.js";
 import { t, translate, type Params } from "../i18n";
 import type { Issue } from "../validate/rules";
+import { isDataUri } from "../course/resources";
 
 type Validator = ((data: unknown) => boolean) & { errors?: ErrorObject[] | null };
 export const validateSchema = validators.validateSchema as Validator;
@@ -21,6 +22,20 @@ const nodeSchema = validators.validateNode as Validator;
 /** Validates a single node, as the generator does before it shows a draft. */
 export const validateNodeSchema = (node: unknown): string[] =>
   nodeSchema(node) ? [] : collapse(nodeSchema.errors ?? []).map((e) => `${e.instancePath || "/"} ${t(...readable(e))}`);
+
+/**
+ * The course as the schema's validator can take it. The pattern of an asset repeats a group per 4 characters, which
+ * overflows the regex engine from a few MB on and would end the whole validation. An asset is held here to the same
+ * rule without that (isDataUri), and a short text stands in for it: a valid one, or one the schema refuses.
+ */
+const LONG = 100_000;
+const forSchema = (course: unknown): unknown => {
+  const assets = (course as { resources?: { assets?: unknown } } | null)?.resources?.assets;
+  if (!assets || typeof assets !== "object" || Array.isArray(assets)) return course;
+  if (!Object.values(assets).some((v) => typeof v === "string" && v.length > LONG)) return course;
+  const short = Object.fromEntries(Object.entries(assets).map(([id, v]) => [id, typeof v === "string" && v.length > LONG ? (isDataUri(v) ? "data:image/png;base64,AAAA" : "not a data URI") : v]));
+  return { ...(course as object), resources: { ...(course as { resources: object }).resources, assets: short } };
+};
 
 /** Drops the errors that only explain another one: failed branches and if/then wrappers. */
 const collapse = (errors: ErrorObject[]): ErrorObject[] => {
@@ -73,10 +88,13 @@ const readable = (e: ErrorObject): [key: string, params: Params] => {
     case "maxContains":
       return ["ajv.oneCorrect", {}];
     case "oneOf":
+      // Every oneOf but these is a condition's.
+      if (/^\/nodes\/\d+\/content$|^\/content$/.test(e.instancePath)) return ["ajv.contentForm", {}];
       return ["ajv.condition", {}];
     case "not":
       return ["ajv.not", {}];
     case "propertyNames":
+      if (/^\/resources\/|\/messages$/.test(e.instancePath)) return ["ajv.resourceName", {}];
       return ["ajv.propertyName", {}];
     default:
       return ["ajv.other", { keyword: e.keyword }];
@@ -104,7 +122,7 @@ const locate = (course: unknown, path: string): { where: string; node?: string; 
 };
 
 export const schemaIssues = (course: unknown): Issue[] => {
-  if (validateSchema(course)) return [];
+  if (validateSchema(forSchema(course))) return [];
   const seen = new Set<string>();
   const out: Issue[] = [];
   for (const e of collapse(validateSchema.errors ?? [])) {

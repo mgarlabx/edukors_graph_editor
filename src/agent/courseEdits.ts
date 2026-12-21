@@ -11,6 +11,8 @@ import { NODE_TYPES, PREFIX, nextId } from "../course/nodeTypes";
 import { deleteNodes, outgoingIndexes, renameNode } from "../course/ops";
 import { keysOfCourse, scaleLabel } from "../course/keys";
 import { localize } from "../course/localize";
+import { own } from "../course/resources";
+import { RESOURCE_ID, RESOURCE_KINDS } from "../validate/resources";
 import { addLanguage, LANG_RE, makeSource, removeLanguage, renameLanguage } from "../i18n/languages";
 import type { Diagnostics, Issue } from "../validate";
 import type { Position } from "../store/layout";
@@ -21,7 +23,8 @@ export type Operation =
   | { op: "delete_node"; id: string }
   | { op: "rename_node"; id: string; new_id: string }
   | { op: "set_edges"; from: string; edges: { to: string; when?: Condition }[] }
-  | { op: "update_info"; info: Record<string, unknown> };
+  | { op: "update_info"; info: Record<string, unknown> }
+  | { op: "update_resources"; resources: Record<string, unknown> };
 
 export interface Applied {
   /** one line per operation, for the agent */
@@ -150,8 +153,10 @@ function applyOne(course: Course, op: Operation, applied: Applied): string {
     }
     case "update_info":
       return updateInfo(course, op.info);
+    case "update_resources":
+      return updateResources(course, op.resources);
     default:
-      throw new EditError(`unknown operation; use add_node, update_node, delete_node, rename_node, set_edges or update_info.`);
+      throw new EditError(`unknown operation; use add_node, update_node, delete_node, rename_node, set_edges, update_info or update_resources.`);
   }
 }
 
@@ -201,6 +206,42 @@ function updateInfo(course: Course, info: Record<string, unknown>): string {
   return `info: ${set.join(", ")}`;
 }
 
+/** Sets or removes (null) definitions of the shared resources, one by one: the others stay as they are. */
+function updateResources(course: Course, resources: Record<string, unknown>): string {
+  if (!isObject(resources) || !Object.keys(resources).length) throw new EditError(`resources must name at least one of ${RESOURCE_KINDS.join(", ")}.`);
+  const target = (course.resources ?? {}) as Record<string, Record<string, unknown>>;
+  const done: string[] = [];
+  for (const [kind, definitions] of Object.entries(resources)) {
+    if (!(RESOURCE_KINDS as readonly string[]).includes(kind)) throw new EditError(`${kind} is not one of ${RESOURCE_KINDS.join(", ")}.`);
+    if (!isObject(definitions) || !Object.keys(definitions).length) throw new EditError(`${kind} must be an object of definitions by name.`);
+    const dictionary = (target[kind] ??= {});
+    for (const [id, value] of Object.entries(definitions)) {
+      if (!RESOURCE_ID.test(id)) throw new EditError(`"${id}" is not a resource name: an ASCII letter, then letters, digits, ".", "_" or "-".`);
+      if (value === null) {
+        if (own(dictionary, id) === undefined) throw new EditError(`there is no ${kind} definition ${id}.`);
+        delete dictionary[id];
+        done.push(`removed ${kind} ${id}`);
+        continue;
+      }
+      if (kind === "messages" ? !isLoc(value) : typeof value !== "string") throw new EditError(`${kind} ${id} must be ${kind === "messages" ? "a list of { lang, text }" : "a text"}.`);
+      dictionary[id] = value;
+      done.push(`${kind} ${id}`);
+    }
+    if (!Object.keys(dictionary).length) delete target[kind];
+  }
+  if (Object.keys(target).length) course.resources = target as Course["resources"];
+  else delete course.resources;
+  return `resources: ${done.join(", ")}`;
+}
+
+/** The shared resources as written, the media cut short: their bytes say nothing to a reader. */
+export const resourcesInFull = (course: Course) => ({
+  ...course.resources,
+  ...(isObject(course.resources?.assets)
+    ? { assets: Object.fromEntries(Object.entries(course.resources.assets).map(([id, uri]) => [id, String(uri).length > 80 ? `${String(uri).slice(0, 60)}… (${String(uri).length} characters, cut here)` : uri])) }
+    : {}),
+});
+
 // ------------------------------------------------------------- reading ----
 
 /** The course in outline: everything but the content of the nodes. */
@@ -208,6 +249,7 @@ export function outline(course: Course) {
   const lang = course.info?.["source-language"] ?? "en";
   return {
     info: course.info,
+    ...(course.resources ? { resources: Object.fromEntries(Object.entries(course.resources).map(([kind, d]) => [kind, Object.keys(d ?? {})])) } : {}),
     nodes: (course.nodes ?? []).map((n) => ({ id: n.id, type: n.type, ...(n.section !== undefined ? { section: n.section } : {}), title: localize(n.title, lang) })),
     edges: (course.edges ?? []).map((e, i) => ({ i, ...e })),
     keys: keysOfCourse(course, lang).map((k) => `${k.key}: ${scaleLabel(k)}${k.ai ? " (from the AI)" : ""}`),

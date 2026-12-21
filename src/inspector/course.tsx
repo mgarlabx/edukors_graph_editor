@@ -9,6 +9,7 @@ import { emptyLangs, Group, PanelHeader, Tab } from "./common";
 import { MapIcon } from "../ui/icons";
 import { LocalizedField, RowTools, move } from "./fields";
 import { ExtrasField } from "./ExtrasField";
+import { ResourcesForm } from "./resources";
 import { t } from "../i18n";
 
 export function CourseInfoForm() {
@@ -143,6 +144,7 @@ export function CourseInfoForm() {
             + {t("course.addSection")}
           </button>
         </Group>
+        <ResourcesForm />
       </Tab>
       <Tab id="extras">
         <Group>

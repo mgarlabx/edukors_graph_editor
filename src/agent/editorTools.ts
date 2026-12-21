@@ -21,7 +21,7 @@ import { stringify } from "../course/serialize";
 import { LANG_RE } from "../i18n/languages";
 import schema from "../schema/schema.json";
 import type { Course } from "../schema/types";
-import { applyOperations, EditError, nodesInFull, outline, placeAdded, problems, type Operation } from "./courseEdits";
+import { applyOperations, EditError, nodesInFull, outline, resourcesInFull, placeAdded, problems, type Operation } from "./courseEdits";
 
 export interface ToolResult {
   text: string;
@@ -86,10 +86,12 @@ export function editorState(docId: string | null) {
   };
 }
 
-function readCourse(docId: string | null, args: { nodes?: unknown; full?: unknown }): ToolResult {
+function readCourse(docId: string | null, args: { nodes?: unknown; full?: unknown; resources?: unknown }): ToolResult {
   const { id, course } = target(docId);
   if (args.full) return { text: `${heading(id)}, in full:\n${stringify(course, docState(id)!.style)}` };
-  if (Array.isArray(args.nodes) && args.nodes.length) return { text: `${heading(id)}, nodes ${args.nodes.join(", ")}:\n${json(nodesInFull(course, args.nodes.map(String)))}` };
+  const shared = args.resources ? `\n\nShared resources:\n${course.resources ? json(resourcesInFull(course)) : "none"}` : "";
+  if (Array.isArray(args.nodes) && args.nodes.length) return { text: `${heading(id)}, nodes ${args.nodes.join(", ")}:\n${json(nodesInFull(course, args.nodes.map(String)))}${shared}` };
+  if (shared) return { text: `${heading(id)}.${shared}` };
   return { text: `${heading(id)}, in outline (read nodes in full with \`nodes\`):\n${json(outline(course))}\n\nValidation: ${problems(docState(id)!.diagnostics ?? diagnose(course), 10)}` };
 }
 

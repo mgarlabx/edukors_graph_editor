@@ -149,6 +149,17 @@ In the content editor, select the link's text, click the window icon beside the 
 
 On narrow screens, such as a phone's, the window takes almost the whole width in all three sizes. The address must start with `https://`. Some sites do not allow being opened inside another page and show as blocked: try the link in the preview and, if that happens, use an ordinary link.
 
+### One body for every language
+
+In a course with several languages, an elaborate *HTML* step would need a whole copy per language. Instead, in a *Text* or *HTML* step that is still empty, click **One body for every language**: the structure is written once, and only the **messages** are translated.
+
+- In the body, `{{MSG: name}}` shows the message of that name in the student's language. Create the messages right below, in the step itself, and translate them by switching the language of the texts at the top of the inspector. Without a translation, the source language's text is shown.
+- What several steps use belongs to the course: click an empty area of the map and open the **Specs** tab. There are the **shared messages**, the **templates** (pieces of HTML, `{{TEMPLATE: name}}`), the **styles**, the **scripts** and the **embedded media** (`<img src="{{ASSET: name}}">` in HTML, `![]({{ASSET: name}})` in text).
+- To highlight part of a message in HTML, use `{{RICH: name}}` and mark the part: `Count to [[focus]]three[[/focus]].` The template `focus` says how it looks: `<strong>{{SLOT}}</strong>`.
+- **View** shows the result in the chosen language. A wrong name appears in the **Problems** panel, with the step and the field.
+
+Embedded media makes the course file larger: prefer small images. Before publishing, check that your platform already accepts courses with shared resources; the Preview and the exported **Player (HTML)** do.
+
 ## 6. Different paths for different students
 
 When a step has more than one arrow leaving it, the student follows **the first one whose condition holds**. The arrows are numbered in that order.
