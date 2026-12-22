@@ -16,6 +16,7 @@
  */
 import { fill, type Params } from "../i18n";
 import { authoredBody, checkComposed, checkMessages, checkReferences, checkResources, isComposed, resourcesOf } from "./resources";
+import { savedValueFields } from "../course/savedValues";
 import { composeHtml, composeMarkdown, type ResourceSet, type Scope } from "../course/resources";
 import { blank, isDict, repr, sorted, str, typeName, wholeNumber, words } from "./py";
 
@@ -1048,7 +1049,7 @@ function collectConditionKeys(cond: unknown, where: string, rep: Report, edge: n
 /**
  * The texts of a node shown to the student, which resolve {{STORAGE: key}}: what a static node shows (its HTML for
  * static-html), the question, feedback and option labels of a quiz, the instructions and labels of a form, and the
- * question of a bool.
+ * question of a bool. The list is that of course/savedValues.ts, which renaming and pasting nodes follow too.
  */
 function displayedTexts(node: Dict, at: string, resources: ResourceSet): { where: string; texts: string[]; html: boolean }[] {
   const content = isDict(node.content) ? node.content : {};
@@ -1058,36 +1059,14 @@ function displayedTexts(node: Dict, at: string, resources: ResourceSet): { where
     if (texts.length) out.push({ where, texts, html });
   };
   const where = `${at}.content`;
-  switch (node.type) {
-    case "static-md":
-    case "static-html":
-      if (isComposed(content)) {
-        const field = ["html", "template", "markdown"].find((k) => has(content, k));
-        if (field) add(`${where}.${field}`, authoredBody(content, resources), node.type === "static-html");
-        break;
-      }
-      add(`${where}.item`, content.item, node.type === "static-html");
-      break;
-    case "quiz":
-      (Array.isArray(content.items) ? content.items : []).forEach((q, i) => {
-        if (!isDict(q)) return;
-        add(`${where}.items[${i}].question`, q.question);
-        add(`${where}.items[${i}].feedback`, q.feedback);
-        (Array.isArray(q.options) ? q.options : []).forEach((o, j) => isDict(o) && add(`${where}.items[${i}].options[${j}].label`, o.label));
-      });
-      break;
-    case "form":
-      add(`${where}.instructions`, content.instructions);
-      (Array.isArray(content.items) ? content.items : []).forEach((f, i) => {
-        if (!isDict(f)) return;
-        add(`${where}.items[${i}].label`, f.label);
-        (Array.isArray(f.options) ? f.options : []).forEach((o, j) => isDict(o) && add(`${where}.items[${i}].options[${j}].label`, o.label));
-      });
-      break;
-    case "bool":
-      add(`${where}.question`, content.question);
-      break;
+  if ((node.type === "static-md" || node.type === "static-html") && isComposed(content)) {
+    const field = ["html", "template", "markdown"].find((k) => has(content, k));
+    if (field) add(`${where}.${field}`, authoredBody(content, resources), node.type === "static-html");
+    return out;
   }
+  // 'initial' is checked apart, by the rules of its own.
+  for (const { path, holder, field, initial } of savedValueFields(node))
+    if (!initial) add(`${where}.${path}`, holder[field], node.type === "static-html");
   return out;
 }
 

@@ -9,6 +9,7 @@
 import type { Condition, Course, CourseEdge, CourseNode, NodeType } from "../schema/types";
 import { emptyLoc, isJudge, newNode, nextId, NODE_TYPES } from "./nodeTypes";
 import { keysOfNode } from "./keys";
+import { savedValueFields } from "./savedValues";
 import { htmlSites, markdownSites, MARKER, own, type Kind, type ResourceSet } from "./resources";
 
 const ids = (c: Course) => c.nodes.map((n) => n.id);
@@ -123,6 +124,13 @@ const replaceKeyRefs = (text: string, rename: Rename) =>
     return to ? `${a}${to}${b}` : m;
   });
 
+/** The same in a text of one entry per language, or a plain one; anything else is left as it is. */
+const replaceInTexts = (value: unknown, rename: Rename): unknown => {
+  if (typeof value === "string") return replaceKeyRefs(value, rename);
+  if (Array.isArray(value)) for (const entry of value) if (typeof entry?.text === "string") entry.text = replaceKeyRefs(entry.text, rename);
+  return value;
+};
+
 const renameInCondition = (when: Condition | undefined, rename: Rename): void => {
   if (!when) return;
   if ("and" in when) return when.and.forEach((w) => renameInCondition(w, rename));
@@ -139,13 +147,15 @@ function renameRefs(nodes: CourseNode[], edges: CourseEdge[], rename: Rename) {
   for (const n of nodes) {
     const content = n.content ?? {};
     if (typeof content.from === "string") content.from = rename(content.from) ?? content.from;
-    if (Array.isArray(content.prompt)) for (const p of content.prompt) p.text = replaceKeyRefs(p.text ?? "", rename);
+    if (Array.isArray(content.prompt)) replaceInTexts(content.prompt, rename);
     if (content.state && typeof content.state === "object")
       for (const [k, v] of Object.entries(content.state))
         content.state[k] = Array.isArray(v) ? v.map((x) => replaceKeyRefs(String(x), rename)) : replaceKeyRefs(String(v), rename);
     if (Array.isArray(content.items))
       for (const item of content.items)
         if (typeof item?.instructions === "string") item.instructions = replaceKeyRefs(item.instructions, rename);
+    // What the student reads, and what a form field starts from.
+    for (const { holder, field } of savedValueFields(n)) holder[field] = replaceInTexts(holder[field], rename);
     // The body of a composed static node.
     for (const field of ["html", "markdown"]) if (typeof content[field] === "string") content[field] = replaceKeyRefs(content[field], rename);
     // What an action sends.
