@@ -2,14 +2,19 @@
 
 Each version has its own section, written before the tag, **always in English**: its text goes to the release page on GitHub (`scripts/release-notes.mjs`). A section changed after the release does not reach that page.
 
-## Unreleased
+## 26.12.23
 
 - **Disclaimer:** a course can carry a notice, in each of its languages, written in the inspector below the description.
 - **Start screen:** the player shows the title, description, author, date, version, available languages and the disclaimer, if any, before the course starts.
-
 - **Shared resources:** a course can define styles, scripts, HTML templates, embedded media and messages once and use them in any step. A Text or HTML step can have **one body for every language**, in which only the messages are translated. The inspector edits all of it (the course's **Specs** tab, and the step itself), with a view in each language; the validator points at the step, the field and the reference that is wrong; the player and the exported HTML show it; the assistant can read and write it. Steps pasted into another course bring the resources they use. Courses without resources work exactly as before.
 - **Unused resources:** the Problems panel warns of a shared style, script, template, media or message that no step uses, and of a step's own message the step never uses. They do no harm, but still go to every student inside the course.
 - **Fixed: saved values follow a step whose id changes.** Renaming, duplicating or pasting steps now updates `{{STORAGE: …}}` in every text the student reads (Text and HTML content, quizzes, forms and their initial values, yes/no questions), in all languages. Before, those texts kept the old id, and a duplicated text went on showing the answer to the original form, with no error. Steps duplicated or pasted with an earlier version are not repaired: check their texts.
+- **Notes:** a Notes button opens a panel for your own notes, saved inside the `.egrx`.
+- **Preview:** with a step open in the inspector, the inspector follows the step on screen.
+- **Recent** lists only `.egrx` courses. `.egf` and `.json` files still open as before.
+- **AI assistant:** the text of attached PDF, Word, PowerPoint and Excel files now reaches Codex too.
+- **Updates inside the app:** from this version on, the macOS app, the Windows installer version and the Linux AppImage can update themselves. The `.deb` still shows the download notice, and the Microsoft Store updates its own copy.
+- **Player:** the base font is now 14pt.
 - **Not yet everywhere:** a course that uses shared resources needs a player that knows them. The editor's preview and its **Player (HTML)** export do; check the platform you publish to.
 
 ## 26.12.18
