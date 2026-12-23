@@ -2,9 +2,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** The edukors_graph repository: the reference the editor is held to. */
-export const GRAPH =
-  process.env.EDUKORS_GRAPH ?? join(process.env.HOME ?? "", "Library/CloudStorage/Dropbox/EDUKORS/edukors_apps/edukors_graph");
+/** The edukors_graph repository, by default next to this one: the reference the editor is held to. */
+export const GRAPH = process.env.EDUKORS_GRAPH ?? join(__dirname, "..", "..", "edukors_graph");
 
 export const PLAYER_SRC = join(GRAPH, "player/src");
 export const hasReference = ["ai.php", "course.php", "validate.php"].every((f) => existsSync(join(PLAYER_SRC, f)));

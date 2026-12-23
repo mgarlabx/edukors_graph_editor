@@ -17,8 +17,8 @@ node scripts/build.mjs --no-bump && node scripts/smoke-electron.mjs   # the real
 
 - If the smoke test says Electron is missing (`ENOENT`), run `node -e "require('electron')"` once to download it.
 - **Parity tests are skipped, not failed, when something is missing.** They need PHP 8.4+ and the `edukors_graph`
-  repository, with its path in `EDUKORS_GRAPH`. `EDUKORS_GRAPHS_SITE` points to the `graphs` folder of the site's player.
-  Check the skipped count before saying everything passed.
+  repository next to this one, or its path in `EDUKORS_GRAPH`. One of them also needs `EDUKORS_GRAPHS_SITE`, the path of
+  the site's `graphs` folder. Check the skipped count before saying everything passed.
 - `scripts/build.mjs` without `--no-bump` writes today's date as the version in `package.json`.
 
 ## Rules

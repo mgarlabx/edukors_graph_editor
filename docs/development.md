@@ -4,7 +4,7 @@ Notas técnicas do Edukors Graph Editor: a arquitetura sobre o Edukors Common, o
 
 ## Requisitos e comandos
 
-Node 22.12+ e git (o Common vem do GitHub, por `git+https`, com `.npmrc` `allow-git=root`). Para os testes de paridade: `php` 8.4+ e o repositório `edukors_graph` (por padrão em `~/Library/CloudStorage/Dropbox/EDUKORS/edukors_graph`, ou em `EDUKORS_GRAPH`); sem eles, esses testes são pulados.
+Node 22.12+ e git (o Common vem do GitHub, por `git+https`, com `.npmrc` `allow-git=root`). Para os testes de paridade: `php` 8.4+ e o repositório `edukors_graph` (por padrão na pasta ao lado desta, `../edukors_graph`, ou em `EDUKORS_GRAPH`); sem eles, esses testes são pulados.
 
 ```sh
 npm ci
@@ -42,7 +42,7 @@ O editor é um app do [Edukors Common](https://github.com/mgarlabx/edukors_commo
 | `tests/positions.test.ts` | As posições ficam no `position` de cada nó, arredondadas e antes do título; mover é uma alteração do curso, desfeita num passo; nada mudando, o curso é o mesmo objeto; o agente reescrevendo o curso não tira os nós do lugar. |
 | `tests/tabs.test.ts` | Cada aba guarda o seu curso, histórico, seleção e preview; nós colados de outro curso ganham ids novos, as referências dentro do grupo os acompanham e os textos ficam nos idiomas do curso de destino. |
 | `tests/resources.test.ts` | Os recursos comuns (`resources`): cada erro que o validador acusa, o que o resolvedor monta (idioma, escape, nada relido depois de inserido), prompts com `messages`, idiomas, colar em outro curso, renomear, o assistente; e que o player e o viewer têm a mesma cópia do resolvedor. |
-| `tests/resources.parity.test.ts` | Os recursos comuns contra o site (`_code/public_html/graphs`, só lido; `EDUKORS_GRAPHS_SITE` aponta outro lugar): erro no editor **exatamente quando** o `validate.php` de lá recusaria o curso, e a mesma página montada pelos dois players. As poucas diferenças de propósito estão listadas no arquivo. Pulado sem o site ou sem PHP. |
+| `tests/resources.parity.test.ts` | Os recursos comuns contra o site (a pasta `graphs` dele, só lida, indicada em `EDUKORS_GRAPHS_SITE`): erro no editor **exatamente quando** o `validate.php` de lá recusaria o curso, e a mesma página montada pelos dois players. As poucas diferenças de propósito estão listadas no arquivo. Pulado sem `EDUKORS_GRAPHS_SITE` ou sem PHP. |
 | `tests/errors.test.ts` | Os erros da validação, do julgamento da IA e do lado nativo aparecem no idioma da interface (pt, en, es), enquanto o inglês comparado nos testes de paridade continua o do script e o do servidor; JSON quebrado é apontado por linha e coluna. |
 | `tests/markup.test.ts` | A barra do editor de conteúdo: o que cada comando escreve e seleciona, em Markdown e em HTML, e como desfaz a marcação que já está lá; o `{{STORAGE: …}}` que um prompt completa. |
 | `tests/egrx.test.ts` | Os cursos do corpus voltam byte a byte (`.egf` → `.egrx` → `.egf`); leitura estrita (outro app, versão mais nova, JSON quebrado com linha e coluna); conversas legadas preservadas. |
@@ -83,7 +83,7 @@ npm run update-assets          # copia o schema; avisa se o player, o viewer ou 
 node scripts/update-assets.mjs --check
 ```
 
-Só o schema é copiado: ele é a fonte de verdade do formato. O player e o viewer do editor (`assets/course_player.html`, `assets/course_viewer.html`) são código do editor, independente dos outros players (ver `EDUKORS/CLAUDE.md`), e nunca são sobrescritos pelos de referência; uma mudança neles é feita lendo e editando o arquivo do editor. O script vigia o player e o viewer de referência e o código que o editor porta — `bridge.js`, `ai.php`, `course.php`, as classes `Ai`, `JudgeView` e `Course` do player e o `validate.php` — e avisa qual arquivo do editor revisar quando um deles muda. Os ganchos de que o shim depende são conferidos no player do editor. Depois, `npm test` diz se a paridade se manteve. O registro (`assets/VERSIONS.json`) só deve ser gravado depois de revisados os avisos, porque gravá-lo os silencia.
+Só o schema é copiado: ele é a fonte de verdade do formato. O player e o viewer do editor (`assets/course_player.html`, `assets/course_viewer.html`) são código do editor, independente dos outros players (ver [AGENTS.md](../AGENTS.md)), e nunca são sobrescritos pelos de referência; uma mudança neles é feita lendo e editando o arquivo do editor. O script vigia o player e o viewer de referência e o código que o editor porta — `bridge.js`, `ai.php`, `course.php`, as classes `Ai`, `JudgeView` e `Course` do player e o `validate.php` — e avisa qual arquivo do editor revisar quando um deles muda. Os ganchos de que o shim depende são conferidos no player do editor. Depois, `npm test` diz se a paridade se manteve. O registro (`assets/VERSIONS.json`) só deve ser gravado depois de revisados os avisos, porque gravá-lo os silencia.
 
 ### Os recursos comuns no player
 

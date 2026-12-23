@@ -12,10 +12,10 @@ import { describe, expect, it } from "vitest";
 import { composeHtml, composeMarkdown, escapeHtml } from "../src/course/resources";
 import { renderMarkdown } from "../src/inspector/markdown";
 import { diagnose } from "../src/validate";
-import { GRAPH, hasPhp } from "./helpers";
+import { hasPhp } from "./helpers";
 
-const SITE = process.env.EDUKORS_GRAPHS_SITE ?? join(GRAPH, "..", "..", "_code", "public_html", "graphs");
-const available = hasPhp && existsSync(join(SITE, "src", "resources.php"));
+const SITE = process.env.EDUKORS_GRAPHS_SITE ?? "";
+const available = hasPhp && !!SITE && existsSync(join(SITE, "src", "resources.php"));
 
 /** Where the editor is stricter on purpose: a data: link opens a document of its own; an open <style> swallows the listed scripts. */
 const STRICTER = ['wrap used <a href="data:text/html,x">{{SLOT}}</a>', "html2 <style>a</style>{{MSG: add}}<style>"];
