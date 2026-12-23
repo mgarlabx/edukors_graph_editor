@@ -15,7 +15,7 @@
  * the interface shows it by, in its own language (rule.<code> in the locales).
  */
 import { fill, type Params } from "../i18n";
-import { authoredBody, checkComposed, checkMessages, checkReferences, checkResources, isComposed, resourcesOf } from "./resources";
+import { authoredBody, checkComposed, checkMessages, checkReferences, checkResources, isComposed, resourcesOf, warnUnusedResources, type Used } from "./resources";
 import { savedValueFields } from "../course/savedValues";
 import { composeHtml, composeMarkdown, type ResourceSet, type Scope } from "../course/resources";
 import { blank, isDict, repr, sorted, str, typeName, wholeNumber, words } from "./py";
@@ -348,6 +348,8 @@ const MESSAGES = {
   "resource-many": "includes more than {max} templates, one inside another: too much for one page",
   "place-literal": "{token} is left as written: nothing is resolved inside a tag or the address of a link in markdown",
   "message-literal": "a message is shown as written, so the {token} in it is never resolved",
+  "resource-unused": "no step uses it, and it still goes to every student inside the course — use it or delete it",
+  "message-unused": "this step never uses this message — use it or delete it",
   "rich-markers": "the markers of {token} do not pair up in '{lang}': each [[name]] needs its [[/name]], properly nested",
   "rich-languages": "the markers of {token} in '{lang}' are not the same ones, as many times, as in '{source}'",
   "rich-wrapper": "the template '{id}' cannot wrap a text: it needs one {slot} in its text and only fixed inline markup, with no scripts, event handlers or other references",
@@ -1152,12 +1154,14 @@ export function validateRules(course: unknown): RulesResult {
   });
 
   // What each node takes from the resources and from its own messages.
+  const usedResources: Used = new Set();
   for (const nid of order) {
     const { type, content } = ids.get(nid)!;
     const before = rep.errors.length;
-    checkReferences({ id: nid, type: type as string, content }, rep, resources, langs[0] ?? "");
+    checkReferences({ id: nid, type: type as string, content }, rep, resources, langs[0] ?? "", usedResources);
     if (rep.errors.length === before && isComposed(content)) checkComposedLength(content as Dict, type as string, `node ${nid}`, rep, resources, langs[0] ?? "");
   }
+  warnUnusedResources(resources, usedResources, rep);
 
   const gradedKeys = new Set(
     [...produced.entries()]

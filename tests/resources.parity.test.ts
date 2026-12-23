@@ -60,14 +60,24 @@ for(const b of ["<div>{{MSG: add}}</div>","<p align=center>\n{{MSG: add}} {{STOR
 // ------------------------------------------------------------ the comparison ----
 
 describe.skipIf(!available)("shared resources, against the site", () => {
-  const site: Record<string, string[]> = available
+  const reports: Record<string, { errors: string[]; warnings: string[] }> = available
     ? JSON.parse(execFileSync("php", [join(__dirname, "php/validator.php"), join(SITE, "src"), "--many"], { input: JSON.stringify(C), encoding: "utf8", maxBuffer: 1e8 }))
     : {};
+  const site = Object.fromEntries(Object.entries(reports).map(([k, r]) => [k, r.errors]));
   const editorErrors = (course: any) => diagnose(course).issues.filter((i) => i.level === "error");
 
   it("an error here exactly when the site refuses the course", () => {
     const differ = Object.keys(C).filter((k) => !!editorErrors(C[k]).length !== !!site[k].length);
     expect(differ.sort()).toEqual([...STRICTER].sort());
+  });
+
+  it("the same resources and messages nobody uses, in the courses both accept", () => {
+    const both = Object.keys(C).filter((k) => !site[k].length && !editorErrors(C[k]).length);
+    const ours = (k: string) => diagnose(C[k]).issues.filter((i) => i.code === "rule.resource-unused" || i.code === "rule.message-unused").map((i) => i.where);
+    const theirs = (k: string) => reports[k].warnings.filter((w) => w.includes(": is never used")).map((w) => w.slice(0, w.indexOf(": is never used")));
+    expect(both.length).toBeGreaterThan(100);
+    expect(both.filter((k) => ours(k).sort().join("\n") !== theirs(k).sort().join("\n"))).toEqual([]);
+    expect(both.flatMap(theirs).length).toBeGreaterThan(100);
   });
 
   it("the same page, in every language", () => {

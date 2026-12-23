@@ -227,7 +227,7 @@ El inspector de la Nota muestra las instrucciones del formulario al lado del sta
 El botón **Problemas** de la barra superior (o ⇧⌘M) abre y cierra el panel de problemas, debajo del mapa, con los errores y los avisos del curso; haga clic en un elemento para ir al paso o a la flecha. Los pasos con problemas también reciben una insignia roja o naranja en el mapa.
 
 - Los **errores** impiden que el curso funcione (una flecha a un paso que no existe, un cuestionario sin respuesta correcta).
-- Los **avisos** son consejos (un texto muy corto, una traducción que falta). El curso funciona, pero vale la pena leerlos.
+- Los **avisos** son consejos (un texto muy corto, una traducción que falta, un recurso común que ningún paso usa). El curso funciona, pero vale la pena leerlos.
 - Las **notas ℹ** aparecen solo en **Todos**, con la etiqueta *contexto de prueba*: el curso lee una clave `ctx.` que su contexto de prueba no tiene. No es un problema del curso; solo le indica que la vista previa tratará al estudiante como alguien sin esa información.
 - Las notas con la etiqueta *respuesta de prueba* hacen lo mismo con las acciones: el curso lee una clave, como `a1.moderation.status`, que la respuesta de prueba de esa acción no tiene.
 

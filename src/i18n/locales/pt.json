@@ -1086,6 +1086,8 @@
   "rule.place-kind": "{token} não está disponível neste campo",
   "rule.place-slot": "{slot} só cabe num envoltório, um modelo citado pelas [[marcas]] de uma mensagem",
   "rule.message-literal": "uma mensagem aparece como foi escrita, então o {token} nela nunca é resolvido",
+  "rule.resource-unused": "nenhum passo usa este recurso, e ele segue para todos os estudantes dentro do curso: use-o ou apague-o",
+  "rule.message-unused": "este passo nunca usa esta mensagem: use-a ou apague-a",
   "rule.rich-markers": "as marcas de {token} não formam pares em '{lang}': cada [[nome]] precisa do seu [[/nome]], bem aninhado",
   "rule.rich-languages": "as marcas de {token} em '{lang}' não são as mesmas, no mesmo número, que em '{source}'",
   "rule.rich-wrapper": "o modelo '{id}' não serve de envoltório: precisa de um {slot} no texto e só de marcação fixa de linha, sem scripts, eventos ou outras referências",

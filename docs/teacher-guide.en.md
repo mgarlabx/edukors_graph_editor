@@ -227,7 +227,7 @@ The Score's inspector shows the form's instructions next to the state and warns 
 The **Problems** button on the top bar (or ⇧⌘M) opens and closes the problems panel, below the map, with the course's errors and warnings; click an item to go to the step or the arrow. Steps with a problem also get a red or orange badge on the map.
 
 - **Errors** keep the course from working (an arrow to a step that doesn't exist, a quiz without a correct answer).
-- **Warnings** are advice (a very short text, a missing translation). The course works, but they are worth reading.
+- **Warnings** are advice (a very short text, a missing translation, a shared resource no step uses). The course works, but they are worth reading.
 - **ℹ notes** appear only under **All**, with the *test context* tag: the course reads a `ctx.` key your test context does not have. It is no problem of the course; it only tells you the preview will treat the student as someone without that information.
 - Notes tagged *test response* do the same for actions: the course reads a key, such as `a1.moderation.status`, that the action's test response does not have.
 

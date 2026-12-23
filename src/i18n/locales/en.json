@@ -1086,6 +1086,8 @@
   "rule.place-kind": "{token} is not available in this field",
   "rule.place-slot": "{slot} belongs only in a wrapper, a template named by the [[markers]] of a message",
   "rule.message-literal": "a message is shown as written, so the {token} in it is never resolved",
+  "rule.resource-unused": "no step uses it, and it still goes to every student inside the course — use it or delete it",
+  "rule.message-unused": "this step never uses this message — use it or delete it",
   "rule.rich-markers": "the markers of {token} do not pair up in '{lang}': each [[name]] needs its [[/name]], properly nested",
   "rule.rich-languages": "the markers of {token} in '{lang}' are not the same ones, as many times, as in '{source}'",
   "rule.rich-wrapper": "the template '{id}' cannot wrap a text: it needs one {slot} in its text and only fixed inline markup, with no scripts, event handlers or other references",

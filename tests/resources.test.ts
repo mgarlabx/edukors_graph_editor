@@ -151,6 +151,27 @@ describe("the validator", () => {
     expect(found.issues.map((i) => i.code)).toContain("rule.place-literal");
   });
 
+  it("warns of what no node uses, and only of that", () => {
+    const unused = (c: C) => diagnose(c).issues.filter((i) => i.code.endsWith("-unused") && i.code !== "rule.data-unused").map((i) => i.where);
+    const before = unused(example());
+    const found = diagnose(changed((c) => {
+      c.resources.templates.inner = "<i>x</i>";
+      c.resources.templates.outer = "{{TEMPLATE: inner}}";
+      c.nodes[0].content.messages.spare = loc("x", "x");
+    }));
+    expect(found.errors).toBe(0);
+    const added = found.issues.filter((i) => i.code === "rule.resource-unused" || i.code === "rule.message-unused").filter((i) => !before.includes(i.where));
+    expect(added.map((i) => i.where).sort()).toEqual(["node sh1.content.messages.spare", "resources.templates.inner", "resources.templates.outer"]);
+    expect(added.find((i) => i.code === "rule.message-unused")!.node).toBe("sh1");
+    // Through a template, and through the marker of a message, a template is used.
+    expect(before).not.toContain("resources.templates.focus");
+    expect(unused(changed((c) => {
+      c.resources.templates.inner = "<i>x</i>";
+      c.resources.templates.outer = "{{TEMPLATE: inner}}";
+      c.nodes[1].content.html += "{{TEMPLATE: outer}}";
+    }))).toEqual(before);
+  });
+
   it("reports at the node and the field, naming the reference", () => {
     const issue = errors(changed((c) => delete c.resources.messages.add)).find((i) => i.node === "sm1")!;
     expect(issue.where).toBe("node sm1.content.markdown");

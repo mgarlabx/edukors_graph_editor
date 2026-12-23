@@ -182,9 +182,20 @@ function checkSites(sites: Site[], where: string, rep: Reporter, set: ResourceSe
   }
 }
 
+/** What the nodes use of the course's resources: "templates.focus", "messages.add". */
+export type Used = Set<string>;
+
+/** What no node uses still travels to every student, inside the page of the course. */
+export function warnUnusedResources(set: ResourceSet, used: Used, rep: Reporter) {
+  for (const kind of RESOURCE_KINDS)
+    for (const id of Object.keys(set[kind] ?? {})) if (!used.has(`${kind}.${id}`)) rep.warn(`resources.${kind}.${id}`, "resource-unused");
+}
+
 /** A message a node uses: it exists, and, with {{RICH}}, its markers are sound in every language and name wrappers. */
-function checkMessageUse(site: Site, messages: unknown, where: string, rep: Reporter, set: ResourceSet, source: string) {
+function checkMessageUse(site: Site, messages: unknown, where: string, rep: Reporter, set: ResourceSet, source: string, used: Used) {
   const { id, token, kind } = site;
+  // The node's own message hides the shared one of the same name.
+  if (own<unknown>(isDict(messages) ? messages : undefined, id) === undefined) used.add(`messages.${id}`);
   const list = own<unknown>(isDict(messages) ? messages : undefined, id) ?? own<unknown>(set.messages, id);
   if (list === undefined) return rep.error(where, "resource-missing", { token });
   if (kind !== "RICH" || !Array.isArray(list)) return;
@@ -200,6 +211,7 @@ function checkMessageUse(site: Site, messages: unknown, where: string, rep: Repo
     else if (expected && count(found) !== count(expected)) rep.error(where, "rich-languages", { token, lang: String(lang), source });
   }
   for (const name of names) {
+    used.add(`templates.${name}`);
     const template = own<unknown>(set.templates, name);
     if (template === undefined) rep.error(where, "resource-missing", { token: `[[${name}]]` });
     // One that has a slot and cannot wrap is reported where it is defined.
@@ -207,8 +219,8 @@ function checkMessageUse(site: Site, messages: unknown, where: string, rep: Repo
   }
 }
 
-/** The references of one node: a composed static node's body, or the prompt of a dynamic one that has `messages`. */
-export function checkReferences(node: { id: string; type: string; content: unknown }, rep: Reporter, set: ResourceSet, source: string) {
+/** The references of one node: a composed static node's body, or the prompt of a dynamic one that has `messages`. What it uses goes into `used`. */
+export function checkReferences(node: { id: string; type: string; content: unknown }, rep: Reporter, set: ResourceSet, source: string, used: Used) {
   const { content, type } = node;
   if (!isDict(content)) return;
   const at = `node ${node.id}.content`;
@@ -224,7 +236,14 @@ export function checkReferences(node: { id: string; type: string; content: unkno
     warn: (where, code, params) => rep.warn(where, code, params),
     missingTranslation: (lang, where) => rep.missingTranslation(lang, where),
   };
-  const use = (site: Site, where: string) => checkMessageUse(site, content.messages, where, once, set, source);
+  const usedHere = new Set<string>();
+  const use = (site: Site, where: string) => {
+    usedHere.add(site.id);
+    checkMessageUse(site, content.messages, where, once, set, source, used);
+  };
+  const warnUnusedMessages = () => {
+    for (const id of Object.keys(isDict(content.messages) ? content.messages : {})) if (!usedHere.has(id)) rep.warn(`${at}.messages.${id}`, "message-unused");
+  };
 
   if (type === "dynamic-md" || type === "dynamic-html") {
     if (!isDict(content.messages) || !Array.isArray(content.prompt)) return;
@@ -235,6 +254,7 @@ export function checkReferences(node: { id: string; type: string; content: unkno
         else if (site.kind !== "STORAGE") once.error(`${at}.prompt`, "place-kind", { token: site.token });
       malformed(entry.text, textSites, `${at}.prompt`, once);
     }
+    warnUnusedMessages();
     return;
   }
   if (!isComposed(content)) return;
@@ -250,8 +270,12 @@ export function checkReferences(node: { id: string; type: string; content: unkno
       if (site.place === "tag" && site.kind !== "ASSET") once.warn(where, "place-literal", { token: site.token });
       else if (site.kind !== "MSG" && site.kind !== "ASSET") once.error(where, "place-kind", { token: site.token });
       else if (site.kind === "MSG" && !misplaced(site)) use(site, where);
-      else checkSites([site], where, once, set);
+      else {
+        if (site.kind === "ASSET") used.add(`assets.${site.id}`);
+        checkSites([site], where, once, set);
+      }
     }
+    warnUnusedMessages();
     return;
   }
   if (type !== "static-html") return;
@@ -261,6 +285,7 @@ export function checkReferences(node: { id: string; type: string; content: unkno
   const include = (kind: "STYLE" | "SCRIPT", id: string, token: string, where: string) => {
     if (included.has(`${kind} ${id}`)) once.error(where, "resource-twice", { token });
     included.add(`${kind} ${id}`);
+    used.add(`${DICTIONARY[kind]}.${id}`);
   };
   for (const [field, kind] of [["styles", "STYLE"], ["scripts", "SCRIPT"]] as const)
     for (const id of Array.isArray(content[field]) ? new Set(content[field].filter((v) => typeof v === "string")) : []) {
@@ -276,6 +301,7 @@ export function checkReferences(node: { id: string; type: string; content: unkno
       if (site.kind === "MSG" || site.kind === "RICH") use(site, where);
       else if (site.kind === "SLOT") once.error(where, "place-slot", { slot: site.token });
       else if (site.kind === "STYLE" || site.kind === "SCRIPT") include(site.kind, site.id, site.token, where);
+      else if (site.kind === "ASSET") used.add(`assets.${site.id}`);
       else if (site.kind === "TEMPLATE") template(site.id, where, inside);
     }
   };
@@ -285,6 +311,7 @@ export function checkReferences(node: { id: string; type: string; content: unkno
       if (left === -1) once.error(at, "resource-many", { max: MAX_TEMPLATES });
       return;
     }
+    used.add(`templates.${id}`);
     if (typeof text === "string" && !inside.includes(id)) walk(htmlSites(text), where, [...inside, id]);
   };
   if (typeof content.html === "string") {
@@ -297,6 +324,7 @@ export function checkReferences(node: { id: string; type: string; content: unkno
     if (own<unknown>(set.templates, content.template) === undefined) once.error(where, "resource-missing", { token: `{{TEMPLATE: ${content.template}}}` });
     template(content.template, where, []);
   }
+  warnUnusedMessages();
 }
 
 /** The shape of a composed node's content; the references in it are checked later, against the whole course. */

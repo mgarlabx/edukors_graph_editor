@@ -227,7 +227,7 @@ O inspetor da Nota mostra as instruções do formulário ao lado do state e avis
 O botão **Problemas** na barra de cima (ou ⇧⌘M) abre e fecha o painel de problemas, embaixo do mapa, com os erros e os avisos do curso; clique num item para ir até o passo ou a seta. Os passos com problema também ganham um selo vermelho ou laranja no mapa.
 
 - **Erros** impedem o curso de funcionar (uma seta para um passo que não existe, um quiz sem resposta correta).
-- **Avisos** são conselhos (um texto muito curto, uma tradução que falta). O curso funciona, mas vale a pena ler.
+- **Avisos** são conselhos (um texto muito curto, uma tradução que falta, um recurso comum que nenhum passo usa). O curso funciona, mas vale a pena ler.
 - **Notas ℹ** aparecem só em **Todos**, com a etiqueta *contexto de teste*: o curso lê uma chave `ctx.` que o seu contexto de teste não tem. Não é problema do curso; é só para você saber que o preview vai tratar o estudante como alguém sem essa informação.
 - Notas com a etiqueta *resposta de teste* fazem o mesmo para as ações: o curso lê uma chave, como `a1.moderation.status`, que a resposta de teste daquela ação não tem.
 
