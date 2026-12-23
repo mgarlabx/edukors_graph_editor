@@ -113,7 +113,7 @@ You can also paste onto the map a step copied from the **EGF** tab (the whole st
 
 ## 5. Building a course, step by step
 
-1. **New course.** Click **New** on the top bar (or the ＋ next to the course tabs). With nothing selected, fill in the title, the author and, if you like, the description in the inspector.
+1. **New course.** Click **New** on the top bar (or the ＋ next to the course tabs). With nothing selected, fill in the title, the author and, if you like, the description and a disclaimer (a notice the student reads before starting) in the inspector.
 2. **Add steps.** Click **Insert node** on the top bar and choose *Text*: the new step appears below the selected one and comes already selected. Write the title in the inspector. The content shows there read-only: click ✎ (or the text itself) to open it in the content editor.
 3. **Connect the steps.** Drag from the circle at the bottom of a step to another one. That creates an arrow.
 4. **Mark the start.** The course's first step has the ▶ badge. To change it, tick "This is the course's start node" on the step you want.
@@ -149,6 +149,17 @@ In the content editor, select the link's text, click the window icon beside the 
 
 On narrow screens, such as a phone's, the window takes almost the whole width in all three sizes. The address must start with `https://`. Some sites do not allow being opened inside another page and show as blocked: try the link in the preview and, if that happens, use an ordinary link.
 
+### One body for every language
+
+In a course with several languages, an elaborate *HTML* step would need a whole copy per language. Instead, in a *Text* or *HTML* step that is still empty, click **One body for every language**: the structure is written once, and only the **messages** are translated.
+
+- In the body, `{{MSG: name}}` shows the message of that name in the student's language. Create the messages right below, in the step itself, and translate them by switching the language of the texts at the top of the inspector. Without a translation, the source language's text is shown.
+- What several steps use belongs to the course: click an empty area of the map and open the **Specs** tab. There are the **shared messages**, the **templates** (pieces of HTML, `{{TEMPLATE: name}}`), the **styles**, the **scripts** and the **embedded media** (`<img src="{{ASSET: name}}">` in HTML, `![]({{ASSET: name}})` in text).
+- To highlight part of a message in HTML, use `{{RICH: name}}` and mark the part: `Count to [[focus]]three[[/focus]].` The template `focus` says how it looks: `<strong>{{SLOT}}</strong>`.
+- **View** shows the result in the chosen language. A wrong name appears in the **Problems** panel, with the step and the field.
+
+Embedded media makes the course file larger: prefer small images. Before publishing, check that your platform already accepts courses with shared resources; the Preview and the exported **Player (HTML)** do.
+
 ## 6. Different paths for different students
 
 When a step has more than one arrow leaving it, the student follows **the first one whose condition holds**. The arrows are numbered in that order.
@@ -170,7 +181,7 @@ When a step has more than one arrow leaving it, the student follows **the first 
 `{{STORAGE: key}}` shows the student something they already did: "You chose **{{STORAGE: f1.cat}}**", "You got {{STORAGE: q1.percent}}% of the quiz right". It works in every text the student reads (the content of a *Text* or *HTML* step, a quiz's question, feedback and options, a form's instructions and labels, the question of a *Yes/no*), in an AI step's prompt and in an assessment's state. In all these fields, typing `{{` opens the list of keys.
 
 - The key must come from an **earlier** step. A step's answers are saved only when the student moves on, so the editor warns when a text shows a key of its own step (a quiz's feedback, for example, would show up empty).
-- Titles, the course's description, section titles and the *Yes* and *No* labels show as they are written: there the tag is not replaced, and the editor warns.
+- Titles, the course's description and disclaimer, section titles and the *Yes* and *No* labels show as they are written: there the tag is not replaced, and the editor warns.
 - Inside code (`` `like this` `` or in a ``` block), the tag also shows as it is. Use this when you want to show the tag itself, in a course about the editor, for example.
 
 ### A field that starts filled in
@@ -216,7 +227,7 @@ The Score's inspector shows the form's instructions next to the state and warns 
 The **Problems** button on the top bar (or ⇧⌘M) opens and closes the problems panel, below the map, with the course's errors and warnings; click an item to go to the step or the arrow. Steps with a problem also get a red or orange badge on the map.
 
 - **Errors** keep the course from working (an arrow to a step that doesn't exist, a quiz without a correct answer).
-- **Warnings** are advice (a very short text, a missing translation). The course works, but they are worth reading.
+- **Warnings** are advice (a very short text, a missing translation, a shared resource no step uses). The course works, but they are worth reading.
 - **ℹ notes** appear only under **All**, with the *test context* tag: the course reads a `ctx.` key your test context does not have. It is no problem of the course; it only tells you the preview will treat the student as someone without that information.
 - Notes tagged *test response* do the same for actions: the course reads a key, such as `a1.moderation.status`, that the action's test response does not have.
 

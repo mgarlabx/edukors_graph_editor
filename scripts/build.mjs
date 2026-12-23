@@ -20,6 +20,12 @@ const shown = "v." + pkg.version.split(".").map((n, i) => (i ? n.padStart(2, "0"
 
 // The schema's validators, compiled ahead of time (no 'unsafe-eval' in the page's CSP).
 await import("./gen-validators.mjs");
+// The player and the map viewer carry the resource resolver of src/course/resources.ts: a build never ships an old copy.
+const { PAGES, synced } = await import("./sync-player-resources.mjs");
+for (const page of PAGES) {
+  const html = (await readFile(join(ROOT, page), "utf8")).replace(/\r\n/g, "\n"); // LF on a Windows checkout too
+  if (synced(html) !== html) throw Error(`${page}: the resource resolver is behind; run npm run sync-player`);
+}
 await rm(DIST, { recursive: true, force: true });
 await mkdir(join(DIST, "workers"), { recursive: true });
 

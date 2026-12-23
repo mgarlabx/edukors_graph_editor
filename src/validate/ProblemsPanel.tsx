@@ -69,7 +69,7 @@ export function ProblemsPanel() {
                 onClick={() => {
                   if (i.node) reveal({ node: i.node });
                   else if (i.edge !== undefined) reveal({ edge: i.edge });
-                  else if (i.where.startsWith("info") || i.where === "translations") select({ nodes: [], edge: null });
+                  else if (i.where.startsWith("info") || i.where.startsWith("resources") || i.where === "translations") select({ nodes: [], edge: null });
                 }}
               >
                 <span className="problem-icon">{i.level === "error" ? "✖" : "⚠"}</span>

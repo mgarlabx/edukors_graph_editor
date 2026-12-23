@@ -9,6 +9,7 @@ import { emptyLangs, Group, PanelHeader, Tab } from "./common";
 import { MapIcon } from "../ui/icons";
 import { LocalizedField, RowTools, move } from "./fields";
 import { ExtrasField } from "./ExtrasField";
+import { ResourcesForm } from "./resources";
 import { t } from "../i18n";
 
 export function CourseInfoForm() {
@@ -33,6 +34,7 @@ export function CourseInfoForm() {
         <Group title={t("insp.group.general")} help={describe("courseInfo")}>
           <LocalizedField path="info/title" label={t("course.title")} help={tip("courseInfo", "title")} kind="plain" />
           <LocalizedField path="info/description" label={t("course.description")} help={tip("courseInfo", "description")} kind="plain" optional open minRows={2} />
+          <LocalizedField path="info/disclaimer" label={t("course.disclaimer")} help={tip("courseInfo", "disclaimer")} kind="plain" optional open minRows={2} />
           <Field label="course-id" help={tip("courseInfo", "course-id")}>
             <div className="row">
               <TextInput className="mono grow" value={info["course-id"] ?? ""} onChange={(v) => set((i) => (i["course-id"] = v), "id")} />
@@ -142,6 +144,7 @@ export function CourseInfoForm() {
             + {t("course.addSection")}
           </button>
         </Group>
+        <ResourcesForm />
       </Tab>
       <Tab id="extras">
         <Group>

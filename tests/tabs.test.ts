@@ -17,7 +17,7 @@ import { newCourse } from "../src/course/factory";
 import { diagnose } from "../src/validate";
 import type { Course, CourseNode } from "../src/schema/types";
 import { positionsOf } from "../src/store/layout";
-import { clone, loadSample, SAMPLES } from "./helpers";
+import { clone, loadSample, READERS, readers, SAMPLES, withReaders } from "./helpers";
 
 const full = (): Course => clone(loadSample(SAMPLES[2].path));
 const editor = () => useEditor.getState();
@@ -249,6 +249,27 @@ describe("graph edits that copy nodes", () => {
     expect(c.nodes.find((n) => n.id === "s1")!.content.state.answer).toBe("{{STORAGE: f2.text}}");
     // (nothing leads into the copies yet: that is the only error)
     expect(errors(c).map((i) => i.where)).toEqual(["graph"]);
+  });
+
+  it("duplicated texts read the copied form; the originals, and what is outside the group, stay", () => {
+    const c = withReaders(full());
+    const before = clone(c.nodes);
+    const map = duplicateNodes(c, ["f1", ...READERS]);
+    expect(map.f1).not.toBe("f1");
+    expect(c.nodes.slice(0, before.length)).toEqual(before);
+    // `readers` also reads ctx.name and f2.text, which are not in the group
+    expect(READERS.map((id) => c.nodes.find((n) => n.id === map[id])!.content)).toEqual(readers(map.f1).map((n) => n.content));
+  });
+
+  it("texts pasted into another course read the form pasted with them", () => {
+    const from = withReaders(full());
+    const to = full();
+    const before = clone(to.nodes);
+    const map = pasteNodes(to, from.nodes.filter((n) => ["f1", ...READERS].includes(n.id)), []);
+    expect(map.f1).not.toBe("f1");
+    expect(to.nodes.slice(0, before.length)).toEqual(before);
+    expect(READERS.map((id) => to.nodes.find((n) => n.id === map[id])!.content)).toEqual(readers(map.f1).map((n) => n.content));
+    expect(from).toEqual(withReaders(full()));
   });
 
   it("a reference to a node left behind is kept as it was", () => {

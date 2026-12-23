@@ -4,7 +4,7 @@ Notas técnicas do Edukors Graph Editor: a arquitetura sobre o Edukors Common, o
 
 ## Requisitos e comandos
 
-Node 22.12+ e git (o Common vem do GitHub, por `git+https`, com `.npmrc` `allow-git=root`). Para os testes de paridade: `php` 8.4+ e o repositório `edukors_graph` (por padrão em `~/Library/CloudStorage/Dropbox/EDUKORS/edukors_graph`, ou em `EDUKORS_GRAPH`); sem eles, esses testes são pulados.
+Node 22.12+ e git (o Common vem do GitHub, por `git+https`, com `.npmrc` `allow-git=root`). Para os testes de paridade: `php` 8.4+ e o repositório `edukors_graph` (por padrão na pasta ao lado desta, `../edukors_graph`, ou em `EDUKORS_GRAPH`); sem eles, esses testes são pulados.
 
 ```sh
 npm ci
@@ -41,6 +41,8 @@ O editor é um app do [Edukors Common](https://github.com/mgarlabx/edukors_commo
 | `tests/insert.test.ts` | Inserir um tipo, pelo menu **Inserir** ou pelo ＋ da barra, cria o nó com o próximo id livre ao lado da seleção, selecionado e enquadrado no mapa, de qualquer vista; o que se digitava na aba EGF entra antes, sem apagar o nó novo. |
 | `tests/positions.test.ts` | As posições ficam no `position` de cada nó, arredondadas e antes do título; mover é uma alteração do curso, desfeita num passo; nada mudando, o curso é o mesmo objeto; o agente reescrevendo o curso não tira os nós do lugar. |
 | `tests/tabs.test.ts` | Cada aba guarda o seu curso, histórico, seleção e preview; nós colados de outro curso ganham ids novos, as referências dentro do grupo os acompanham e os textos ficam nos idiomas do curso de destino. |
+| `tests/resources.test.ts` | Os recursos comuns (`resources`): cada erro que o validador acusa, o que o resolvedor monta (idioma, escape, nada relido depois de inserido), prompts com `messages`, idiomas, colar em outro curso, renomear, o assistente; e que o player e o viewer têm a mesma cópia do resolvedor. |
+| `tests/resources.parity.test.ts` | Os recursos comuns contra o site (a pasta `graphs` dele, só lida, indicada em `EDUKORS_GRAPHS_SITE`): erro no editor **exatamente quando** o `validate.php` de lá recusaria o curso, os mesmos avisos de recurso ou mensagem sem uso, e a mesma página montada pelos dois players. As poucas diferenças de propósito estão listadas no arquivo. Pulado sem `EDUKORS_GRAPHS_SITE` ou sem PHP. |
 | `tests/errors.test.ts` | Os erros da validação, do julgamento da IA e do lado nativo aparecem no idioma da interface (pt, en, es), enquanto o inglês comparado nos testes de paridade continua o do script e o do servidor; JSON quebrado é apontado por linha e coluna. |
 | `tests/markup.test.ts` | A barra do editor de conteúdo: o que cada comando escreve e seleciona, em Markdown e em HTML, e como desfaz a marcação que já está lá; o `{{STORAGE: …}}` que um prompt completa. |
 | `tests/egrx.test.ts` | Os cursos do corpus voltam byte a byte (`.egf` → `.egrx` → `.egf`); leitura estrita (outro app, versão mais nova, JSON quebrado com linha e coluna); conversas legadas preservadas. |
@@ -71,7 +73,7 @@ src/
   agent/        o prompt e as especificações das ferramentas do curso, usadas pelo assistente do Common
 build/          ícone, entitlements, after-pack, instalador NSIS (installer.nsh), blocos da Store (appx/)
 assets/         course_player.html e course_viewer.html (cópias verbatim)
-scripts/        build, package, smoke, update-assets, gen-types, gen-validators, release-notes, public-installers
+scripts/        build, package, smoke, update-assets, gen-types, gen-validators, sync-player-resources, release-notes, public-installers
 ```
 
 ## Manter em dia com o repositório
@@ -81,10 +83,20 @@ npm run update-assets          # copia o schema; avisa se o player, o viewer ou 
 node scripts/update-assets.mjs --check
 ```
 
-Só o schema é copiado: ele é a fonte de verdade do formato. O player e o viewer do editor (`assets/course_player.html`, `assets/course_viewer.html`) são código do editor, independente dos outros players (ver `EDUKORS/CLAUDE.md`), e nunca são sobrescritos pelos de referência; uma mudança neles é feita lendo e editando o arquivo do editor. O script vigia o player e o viewer de referência e o código que o editor porta — `bridge.js`, `ai.php`, `course.php`, as classes `Ai`, `JudgeView` e `Course` do player e o `validate.php` — e avisa qual arquivo do editor revisar quando um deles muda. Os ganchos de que o shim depende são conferidos no player do editor. Depois, `npm test` diz se a paridade se manteve. O registro (`assets/VERSIONS.json`) só deve ser gravado depois de revisados os avisos, porque gravá-lo os silencia.
+Só o schema é copiado: ele é a fonte de verdade do formato. O player e o viewer do editor (`assets/course_player.html`, `assets/course_viewer.html`) são código do editor, independente dos outros players (ver [AGENTS.md](../AGENTS.md)), e nunca são sobrescritos pelos de referência; uma mudança neles é feita lendo e editando o arquivo do editor. O script vigia o player e o viewer de referência e o código que o editor porta — `bridge.js`, `ai.php`, `course.php`, as classes `Ai`, `JudgeView` e `Course` do player e o `validate.php` — e avisa qual arquivo do editor revisar quando um deles muda. Os ganchos de que o shim depende são conferidos no player do editor. Depois, `npm test` diz se a paridade se manteve. O registro (`assets/VERSIONS.json`) só deve ser gravado depois de revisados os avisos, porque gravá-lo os silencia.
+
+### Os recursos comuns no player
+
+O resolvedor de `resources` (`{{MSG}}`, `{{RICH}}`, `{{TEMPLATE}}`, `{{ASSET}}`…) é um só: `src/course/resources.ts`. O editor o importa; `assets/course_player.html` e `assets/course_viewer.html` levam uma cópia minificada, entre as marcas `/* resources: … */` e `/* end of resources */`. Depois de mudar o arquivo:
+
+```sh
+npm run sync-player            # regrava as cópias; --check só confere
+```
+
+O build e os testes falham quando uma cópia está atrasada. As regras de validação ficam em `src/validate/resources.ts`.
 
 ## Limitações conhecidas
 
 - **Assinatura**: o app do Mac sai assinado e notarizado pelo fluxo de release; um build local só é assinado quando o certificado *Developer ID* está no Keychain. O instalador do Windows não é assinado; a cópia da Microsoft Store é assinada pela própria Store.
-- **Mídia própria** (imagens e vídeos guardados no `.egrx`) fica fora desta versão: imagens e vídeos continuam por link, como no `.egf`.
+- **Mídia própria** (imagens e vídeos guardados no `.egrx`) fica fora desta versão: imagens e vídeos continuam por link, como no `.egf`, ou embutidos no curso, em `resources.assets` (só arquivos pequenos: o curso inteiro cresce com eles).
 - Os testes com IA usam um modelo simulado; o `tools/judge-probe.php` não é executado nos testes.

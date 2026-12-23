@@ -352,8 +352,13 @@ function OnScreen() {
   const states = usePreview((s) => s.states);
   const screen = usePreview((s) => s.screen);
   const state = currentState({ states });
+  const shown = state && !screen.cover ? (screen.reviewing ?? state.currentId) : undefined;
+  const known = !!shown && course.nodes.some((n) => n.id === shown);
+  useEffect(() => {
+    if (known) followNode(shown!);
+  }, [shown, known]);
   if (!state || screen.cover) return null;
-  const id = screen.reviewing ?? state.currentId;
+  const id = shown;
   if (!id) return <span className="small muted">{t("preview.finished")}</span>;
   const node = course.nodes.find((n) => n.id === id);
   return (
@@ -367,6 +372,20 @@ function OnScreen() {
       </IconButton>
     </span>
   );
+}
+
+/**
+ * As the student moves on, the inspector follows: when the left sidebar is open
+ * on a node, it shows the node now on screen. A course or an edge in the
+ * inspector stays as it is.
+ */
+function followNode(id: string) {
+  const toggle = document.querySelector<HTMLElement>('[data-command="sidebar"]');
+  if (toggle?.getAttribute("aria-pressed") !== "true") return;
+  const { selection, select } = useEditor.getState();
+  if (selection.edge || !selection.nodes.length) return;
+  if (selection.nodes.length === 1 && selection.nodes[0] === id) return;
+  select({ nodes: [id], edge: null });
 }
 
 /**

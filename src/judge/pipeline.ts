@@ -11,6 +11,7 @@
 import type { Course, CourseNode, Loc } from "../schema/types";
 import { isJudge } from "../course/nodeTypes";
 import { localize } from "../course/localize";
+import { expandPrompt, ResourceError } from "../course/resources";
 import { fill, type Params } from "../i18n";
 import { errorText, Said } from "../i18n/errors";
 
@@ -25,6 +26,7 @@ export const JUDGE_SPREAD = "~spread";
 const WHY = {
   "not-writer": "node {node} is not a node the AI writes",
   "no-prompt": "node {node} has no prompt",
+  "bad-reference": "node {node}: {token} in the prompt names nothing the course defines",
   "not-judge": "node {node} is not a node the AI judges",
   "no-model": "this server has no judge.model configured.",
   alias: 'judge.model "{model}" is an alias, not a version.',
@@ -185,7 +187,16 @@ export const buildGeneration = (
   const written = ((node.content?.prompt ?? []) as Loc).filter((e) => String(e?.text ?? "").trim() !== "");
   let prompt = localize(written, lang);
   if (prompt.trim() === "") throw said("no-prompt", { node: nodeId });
-  prompt = resolveStorage(prompt, vars);
+  // With `messages`, even empty, the prompt takes {{MSG: id}} too, in the student's language whatever its own.
+  const messages = node.content?.messages;
+  if (messages && typeof messages === "object")
+    try {
+      prompt = expandPrompt(prompt, { resources: course.resources, messages, lang, source: course.info?.["source-language"], storage: (_key, token) => resolveStorage(token, vars) });
+    } catch (e) {
+      if (e instanceof ResourceError) throw said("bad-reference", { node: nodeId, token: e.token });
+      throw e;
+    }
+  else prompt = resolveStorage(prompt, vars);
   const judge = course.nodes.find((n) => n.id === String(node.content?.from ?? ""));
   if (judge) prompt += "\n\n" + judgementBlock(judge, vars);
 

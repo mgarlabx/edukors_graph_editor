@@ -2,7 +2,7 @@
   "name": "edukors-graph-editor",
   "productName": "Edukors Graph Editor",
   "private": true,
-  "version": "26.12.18",
+  "version": "26.12.23",
   "description": "Visual editor of Edukors Graph courses, built on Edukors Common.",
   "author": {
     "name": "Edukors",
@@ -26,6 +26,7 @@
     "package": "node scripts/build.mjs --no-bump && node scripts/package.mjs",
     "gen:types": "node scripts/gen-types.mjs",
     "gen:validators": "node scripts/gen-validators.mjs",
+    "sync-player": "node scripts/sync-player-resources.mjs",
     "update-assets": "node scripts/update-assets.mjs"
   },
   "edukors": {

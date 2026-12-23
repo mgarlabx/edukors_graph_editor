@@ -1579,6 +1579,25 @@ kbd {
 
 /* A part's extras: the JSON shown in its box, and the editor the ✎ opens. */
 /* alone in its tab: the whole of it */
+.res-item > summary {
+  cursor: pointer;
+  padding: 4px 0;
+}
+.res-image {
+  display: block;
+  max-width: 100%;
+  max-height: 160px;
+}
+.res-file {
+  position: relative;
+  align-self: flex-start;
+}
+.res-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
 .extras-peek .content-peek-text {
   display: block;
   -webkit-line-clamp: unset;

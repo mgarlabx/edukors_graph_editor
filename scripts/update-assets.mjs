@@ -31,7 +31,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const GRAPH = process.env.EDUKORS_GRAPH ?? join(process.env.HOME ?? "", "Library/CloudStorage/Dropbox/EDUKORS/edukors_apps/edukors_graph");
+const GRAPH = process.env.EDUKORS_GRAPH ?? join(ROOT, "..", "edukors_graph");
 const CHECK = process.argv.includes("--check");
 const RECORD = join(ROOT, "assets", "VERSIONS.json");
 

@@ -6,13 +6,13 @@
  * languages.
  */
 import { courseLangs, useEditor } from "../store/editor";
-import { deleteEdges, deleteNodes, pasteNodes } from "../course/ops";
-import { fitLanguages } from "../i18n/languages";
+import { deleteEdges, deleteNodes, pasteNodes, pasteResources, resourcesUsed } from "../course/ops";
+import { fitLanguages, fitResources } from "../i18n/languages";
 import { NODE_TYPES } from "../course/nodeTypes";
 import { canvasView } from "../canvas/view";
 import { sizeOf } from "../canvas/elk";
 import { positionsOf, type Position } from "../store/layout";
-import type { Course, CourseEdge, CourseNode } from "../schema/types";
+import type { Course, CourseEdge, CourseNode, ResourceSet } from "../schema/types";
 import { copyTestResponses } from "../store/thisGraph";
 
 /** Marks clipboard text as nodes copied from this editor. */
@@ -25,6 +25,8 @@ interface Clip {
   from?: string;
   /** the languages of the course they came from, source first */
   langs?: string[];
+  /** what the nodes use of the resources of the course they came from */
+  resources?: ResourceSet;
 }
 
 /** The canvas is the only place nodes are cut, copied and pasted. */
@@ -53,7 +55,8 @@ export function selectionClip(): string | null {
   const ids = new Set(store.selection.nodes);
   const nodes = store.course.nodes.filter((n) => ids.has(n.id));
   const edges = store.course.edges.filter((x) => ids.has(x.from) && ids.has(x.to));
-  return JSON.stringify({ [CLIP]: true, from: store.docId, langs: courseLangs(store.course), nodes, edges }, null, 2);
+  const resources = resourcesUsed(nodes, store.course.resources);
+  return JSON.stringify({ [CLIP]: true, from: store.docId, langs: courseLangs(store.course), nodes, edges, ...(Object.keys(resources).length ? { resources } : {}) }, null, 2);
 }
 
 export function deleteSelectedNodes(reason = "delete") {
@@ -97,16 +100,18 @@ export function readClip(text: string): Clip | null {
   if (!data || typeof data !== "object") return null;
   const d = data as Record<string, unknown>;
   const edges = Array.isArray(d.edges) ? (d.edges as CourseEdge[]) : [];
+  const resources = d.resources && typeof d.resources === "object" && !Array.isArray(d.resources) ? (d.resources as ResourceSet) : undefined;
   if (d[CLIP])
     return {
       nodes: Array.isArray(d.nodes) ? d.nodes.filter(isNode) : [],
       edges,
       from: typeof d.from === "string" ? d.from : undefined,
       langs: Array.isArray(d.langs) ? d.langs.filter((l): l is string => typeof l === "string") : undefined,
+      resources,
     };
   const nodes = nodeList(d.nodes);
   if (!nodes) return null;
-  return { nodes, edges, langs: courseLangs({ info: d.info } as Course) };
+  return { nodes, edges, langs: courseLangs({ info: d.info } as Course), resources: resourcesUsed(nodes, resources) };
 }
 
 /** Adds the nodes in pasted text; false when the text holds none. */
@@ -117,7 +122,9 @@ export function pasteClip(text: string): boolean {
   const nodes = fitLanguages(clip.nodes, clip.langs ?? [], courseLangs(store.course));
   const positions = positionsOf(store.course);
   let map: Record<string, string> = {};
-  store.update((c) => (map = pasteNodes(c, nodes, clip.edges)), "paste");
+  // In the course they came from the resources are there already, as they are now.
+  const resources = clip.from !== undefined && clip.from === store.docId ? undefined : fitResources(clip.resources, clip.langs ?? [], courseLangs(store.course));
+  store.update((c) => (map = pasteNodes(c, pasteResources(c, nodes, resources), clip.edges)), "paste");
   const s = useEditor.getState();
   s.setPositions(placePasted(map, clip, positions, clip.from !== undefined && clip.from === s.docId));
   // Copied in this very course: the copies of its actions take their test responses along.

@@ -113,7 +113,7 @@ También puede pegar en el mapa un paso copiado de la pestaña **EGF** (el objet
 
 ## 5. Crear un curso, paso a paso
 
-1. **Nuevo curso.** Haga clic en **Nuevo** en la barra superior (o en el ＋ junto a las pestañas de curso). Sin nada seleccionado, complete en el inspector el título, el autor y, si quiere, la descripción.
+1. **Nuevo curso.** Haga clic en **Nuevo** en la barra superior (o en el ＋ junto a las pestañas de curso). Sin nada seleccionado, complete en el inspector el título, el autor y, si quiere, la descripción y un aviso (disclaimer), que el estudiante lee antes de empezar.
 2. **Agregue pasos.** Haga clic en **Insertar nodo** en la barra superior y elija *Texto*: el paso nuevo aparece debajo del seleccionado y ya viene seleccionado. Escriba el título en el inspector. El contenido aparece allí solo para lectura: haga clic en ✎ (o en el propio texto) para abrirlo en el editor de contenido.
 3. **Conecte los pasos.** Arrastre desde el círculo de abajo de un paso hasta otro. Eso crea una flecha.
 4. **Marque el inicio.** El primer paso del curso tiene la insignia ▶. Para cambiarlo, marque "Este es el nodo de inicio del curso" en el paso que quiera.
@@ -149,6 +149,17 @@ En el editor de contenido, seleccione el texto del enlace, haga clic en el icono
 
 En pantallas estrechas, como la de un teléfono, la ventana ocupa casi todo el ancho en los tres tamaños. La dirección debe empezar por `https://`. Algunos sitios no permiten abrirse dentro de otra página y aparecen bloqueados: pruebe el enlace en la vista previa y, si eso ocurre, use un enlace común.
 
+### Un solo cuerpo para todos los idiomas
+
+En un curso con varios idiomas, un paso *HTML* elaborado necesitaría una copia entera por idioma. En su lugar, en un paso *Texto* o *HTML* todavía vacío, haga clic en **Un cuerpo para todos los idiomas**: la estructura se escribe una vez, y solo se traducen los **mensajes**.
+
+- En el cuerpo, `{{MSG: nombre}}` muestra el mensaje de ese nombre en el idioma del estudiante. Cree los mensajes justo debajo, en el propio paso, y tradúzcalos cambiando el idioma de los textos en la parte superior del inspector. Sin traducción, aparece el texto del idioma de origen.
+- Lo que usan varios pasos es del curso: haga clic en una zona vacía del mapa y abra la pestaña **Especificaciones**. Allí están los **mensajes comunes**, las **plantillas** (fragmentos de HTML, `{{TEMPLATE: nombre}}`), los **estilos**, los **scripts** y los **medios incluidos** (`<img src="{{ASSET: nombre}}">` en HTML, `![]({{ASSET: nombre}})` en texto).
+- Para destacar parte de un mensaje en HTML, use `{{RICH: nombre}}` y marque la parte: `Cuente hasta [[destacado]]tres[[/destacado]].` La plantilla `destacado` dice cómo se ve: `<strong>{{SLOT}}</strong>`.
+- **Ver** muestra el resultado en el idioma elegido. Un nombre equivocado aparece en el panel **Problemas**, con el paso y el campo.
+
+Los medios incluidos aumentan el archivo del curso: prefiera imágenes pequeñas. Antes de publicar, compruebe que su plataforma ya acepta cursos con recursos comunes; la vista previa y el **Player (HTML)** exportado los aceptan.
+
 ## 6. Caminos distintos para estudiantes distintos
 
 Cuando de un paso sale más de una flecha, el estudiante sigue **la primera cuya condición se cumple**. Las flechas están numeradas en ese orden.
@@ -170,7 +181,7 @@ Cuando de un paso sale más de una flecha, el estudiante sigue **la primera cuya
 `{{STORAGE: clave}}` muestra al estudiante algo que ya hizo: "Usted eligió **{{STORAGE: f1.felino}}**", "Acertó el {{STORAGE: q1.percent}}% del cuestionario". Funciona en todo texto que el estudiante lee (el contenido de un paso *Texto* o *HTML*, la pregunta, el comentario y las opciones de un cuestionario, las instrucciones y las etiquetas de un formulario, la pregunta de un *Sí/no*), en el prompt de un paso con IA y en el state de una evaluación. En todos estos campos, escribir `{{` abre la lista de claves.
 
 - La clave debe venir de un paso **anterior**. Las respuestas de un paso se guardan solo cuando el estudiante sigue adelante; por eso el editor avisa cuando un texto muestra una clave de su propio paso (el comentario de un cuestionario, por ejemplo, aparecería vacío).
-- Los títulos, la descripción del curso, los títulos de sección y las etiquetas *Sí* y *No* aparecen tal como están escritos: allí la etiqueta no se reemplaza, y el editor avisa.
+- Los títulos, la descripción y el aviso del curso, los títulos de sección y las etiquetas *Sí* y *No* aparecen tal como están escritos: allí la etiqueta no se reemplaza, y el editor avisa.
 - Dentro de código (`` `así` `` o en un bloque ```), la etiqueta también aparece tal cual. Úselo cuando quiera mostrar la etiqueta misma, en un curso sobre el editor, por ejemplo.
 
 ### Un campo que ya viene rellenado
@@ -216,7 +227,7 @@ El inspector de la Nota muestra las instrucciones del formulario al lado del sta
 El botón **Problemas** de la barra superior (o ⇧⌘M) abre y cierra el panel de problemas, debajo del mapa, con los errores y los avisos del curso; haga clic en un elemento para ir al paso o a la flecha. Los pasos con problemas también reciben una insignia roja o naranja en el mapa.
 
 - Los **errores** impiden que el curso funcione (una flecha a un paso que no existe, un cuestionario sin respuesta correcta).
-- Los **avisos** son consejos (un texto muy corto, una traducción que falta). El curso funciona, pero vale la pena leerlos.
+- Los **avisos** son consejos (un texto muy corto, una traducción que falta, un recurso común que ningún paso usa). El curso funciona, pero vale la pena leerlos.
 - Las **notas ℹ** aparecen solo en **Todos**, con la etiqueta *contexto de prueba*: el curso lee una clave `ctx.` que su contexto de prueba no tiene. No es un problema del curso; solo le indica que la vista previa tratará al estudiante como alguien sin esa información.
 - Las notas con la etiqueta *respuesta de prueba* hacen lo mismo con las acciones: el curso lee una clave, como `a1.moderation.status`, que la respuesta de prueba de esa acción no tiene.
 

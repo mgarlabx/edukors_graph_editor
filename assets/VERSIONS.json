@@ -1,8 +1,8 @@
 {
-  "date": "2026-12-18",
-  "source": "fe28200",
+  "date": "2026-12-21",
+  "source": "60481b9",
   "files": {
-    "src/schema/schema.json": "9e93bd80411e76a3"
+    "src/schema/schema.json": "bc50b0a9205727e6"
   },
   "watched": {
     "player": "3ba8f027e29b4758",
@@ -13,6 +13,6 @@
     "player Ai": "5709db91e3f49a47",
     "player JudgeView": "c43d754e5d98f2c1",
     "player Course": "f8958edbef538b7a",
-    "validate.php": "8cd9f72c8a2b4045"
+    "validate.php": "54c6da9bb4f4eeb6"
   }
 }

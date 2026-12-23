@@ -15,7 +15,7 @@ import { newCourse } from "../src/course/factory";
 import { holds } from "../src/course/condition";
 import { invert } from "../src/conditions/ConditionEditor";
 import { buildGeneration } from "../src/judge/pipeline";
-import { clone, loadSample, SAMPLES } from "./helpers";
+import { clone, loadSample, READERS, readers, SAMPLES, withReaders } from "./helpers";
 
 const errors = (c: unknown) => diagnose(c).issues.filter((i) => i.level === "error");
 
@@ -69,6 +69,31 @@ describe("graph edits", () => {
     expect(text).not.toMatch(/"s1"|s1\.|STORAGE: s1/);
     expect(errors(c)).toEqual([]);
     expect(renameNode(c, "f1", "f2")).toBe(false);
+  });
+
+  it("renaming a node follows it in every text the student reads, in every language", () => {
+    const c = withReaders(full());
+    expect(renameNode(c, "f1", "f7")).toBe(true);
+    for (const id of READERS) {
+      const text = JSON.stringify(c.nodes.find((n: { id: string }) => n.id === id)!.content);
+      expect(text, id).not.toContain("STORAGE: f1.");
+      expect(text, id).toContain("{{STORAGE: ctx.name}} {{STORAGE: f2.text}}");
+    }
+    // every field, each language: the same course written with the new id from the start
+    expect(c.nodes.filter((n: { id: string }) => READERS.includes(n.id))).toEqual(readers("f7"));
+  });
+
+  it("renaming a node goes through unfinished and broken content", () => {
+    const c = full();
+    const broken = [
+      ["static-md", undefined], ["static-md", null], ["static-html", { item: 3 }], ["static-md", { item: [null, 1, {}, { lang: "en", text: null }] }],
+      ["quiz", {}], ["quiz", { items: "x" }], ["quiz", { items: [null, 2, { question: null, options: [null, "a", {}] }, { options: {} }] }],
+      ["form", { instructions: 1, items: [null, { label: {}, options: 3, initial: 5 }] }], ["bool", { question: {} }], ["bool", []],
+      ["dynamic-md", { prompt: [null, {}, { lang: "en", text: 4 }] }],
+    ].map(([type, content], i) => ({ id: `x${i}`, type, title: [], content }));
+    c.nodes.push(...(clone(broken) as never[]));
+    expect(renameNode(c, "f1", "f7")).toBe(true);
+    expect(c.nodes.slice(-broken.length)).toEqual(broken);
   });
 
   it("deleting a node takes its edges, duplicating keeps the inner ones", () => {

@@ -40,6 +40,22 @@ exports[`validator parity with the player's validate.php > world-cats-1-mini: co
 
 exports[`validator parity with the player's validate.php > world-cats-1-mini: context edge before the fallback 1`] = `[]`;
 
+exports[`validator parity with the player's validate.php > world-cats-1-mini: disclaimer 1`] = `[]`;
+
+exports[`validator parity with the player's validate.php > world-cats-1-mini: disclaimer not a list 1`] = `
+[
+  "ERROR   info.disclaimer: disclaimer must be a non-empty list of {lang, text} objects",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-1-mini: disclaimer without the source language 1`] = `
+[
+  "ERROR   info.disclaimer: missing the source language 'en'",
+  "WARNING info.disclaimer[0]: language 'ja' is not declared in info",
+  "WARNING info.disclaimer: plain text is shown as written, so the {{STORAGE: key}} in it is never resolved — move it into a markdown field",
+]
+`;
+
 exports[`validator parity with the player's validate.php > world-cats-1-mini: duplicate id 1`] = `
 [
   "ERROR   node sh1: two nodes use this id",
@@ -259,6 +275,22 @@ exports[`validator parity with the player's validate.php > world-cats-2-short: c
 exports[`validator parity with the player's validate.php > world-cats-2-short: context key not well formed 1`] = `
 [
   "ERROR   edge q1 -> f1.when: invalid key 'ctx.Name' (expected '<node-id>.<name>', '<action-id>.<name>' or 'ctx.<name>', e.g. 'q1.percent')",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-2-short: disclaimer 1`] = `[]`;
+
+exports[`validator parity with the player's validate.php > world-cats-2-short: disclaimer not a list 1`] = `
+[
+  "ERROR   info.disclaimer: disclaimer must be a non-empty list of {lang, text} objects",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-2-short: disclaimer without the source language 1`] = `
+[
+  "ERROR   info.disclaimer: missing the source language 'en'",
+  "WARNING info.disclaimer[0]: language 'ja' is not declared in info",
+  "WARNING info.disclaimer: plain text is shown as written, so the {{STORAGE: key}} in it is never resolved — move it into a markdown field",
 ]
 `;
 
@@ -619,6 +651,33 @@ exports[`validator parity with the player's validate.php > world-cats-3-full: co
   "ERROR   edge f1 -> sh1.when: invalid key 'ctx.Name' (expected '<node-id>.<name>', '<action-id>.<name>' or 'ctx.<name>', e.g. 'q1.percent')",
   "WARNING node sm1: content is very short (32 words) for a teaching node",
   "WARNING node sm5: content is very short (29 words) for a teaching node",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-3-full: disclaimer 1`] = `
+[
+  "WARNING node sm1: content is very short (32 words) for a teaching node",
+  "WARNING node sm5: content is very short (29 words) for a teaching node",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-3-full: disclaimer not a list 1`] = `
+[
+  "ERROR   info.disclaimer: disclaimer must be a non-empty list of {lang, text} objects",
+  "WARNING node sm1: content is very short (32 words) for a teaching node",
+  "WARNING node sm5: content is very short (29 words) for a teaching node",
+]
+`;
+
+exports[`validator parity with the player's validate.php > world-cats-3-full: disclaimer without the source language 1`] = `
+[
+  "ERROR   info.disclaimer: missing the source language 'en'",
+  "WARNING info.disclaimer[0]: language 'ja' is not declared in info",
+  "WARNING node sm1: content is very short (32 words) for a teaching node",
+  "WARNING node sm5: content is very short (29 words) for a teaching node",
+  "WARNING info.disclaimer: plain text is shown as written, so the {{STORAGE: key}} in it is never resolved — move it into a markdown field",
+  "WARNING translations: 1 text(s) have no 'pt' version (info.disclaimer)",
+  "WARNING translations: 1 text(s) have no 'zh' version (info.disclaimer)",
 ]
 `;
 

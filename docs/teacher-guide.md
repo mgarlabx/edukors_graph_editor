@@ -113,7 +113,7 @@ Também dá para colar no mapa um passo copiado da aba **EGF** (o objeto inteiro
 
 ## 5. Criar um curso, passo a passo
 
-1. **Novo curso.** Clique em **Novo** na barra de cima (ou no ＋ ao lado das abas de curso). Com nada selecionado, preencha no inspetor o título, o autor e, se quiser, a descrição.
+1. **Novo curso.** Clique em **Novo** na barra de cima (ou no ＋ ao lado das abas de curso). Com nada selecionado, preencha no inspetor o título, o autor e, se quiser, a descrição e um aviso (disclaimer), que o estudante lê antes de começar.
 2. **Adicione passos.** Clique em **Inserir nó** na barra de cima e escolha *Texto*: o passo novo aparece abaixo do que estiver selecionado e já vem selecionado. Escreva o título no inspetor. O conteúdo aparece ali só para leitura: clique no ✎ (ou no próprio texto) para abri-lo no editor de conteúdo.
 3. **Ligue os passos.** Puxe do círculo embaixo de um passo até outro. Isso cria uma seta.
 4. **Marque o início.** O primeiro passo do curso tem o selo ▶. Para mudar, marque "Este é o nó de início do curso" no passo desejado.
@@ -149,6 +149,17 @@ No editor de conteúdo, selecione o texto do link, clique no ícone de janela ao
 
 Em telas estreitas, como a de um celular, a janela ocupa quase toda a largura nos três tamanhos. O endereço precisa começar com `https://`. Alguns sites não permitem ser abertos dentro de outra página e aparecem bloqueados: teste o link no preview e, se isso acontecer, use um link comum.
 
+### Um corpo só para todos os idiomas
+
+Num curso em vários idiomas, um passo *HTML* elaborado precisaria de uma cópia inteira por idioma. Em vez disso, num passo *Texto* ou *HTML* ainda vazio, clique em **Um corpo para todos os idiomas**: a estrutura é escrita uma vez, e só as **mensagens** são traduzidas.
+
+- No corpo, `{{MSG: nome}}` mostra a mensagem com esse nome, no idioma do estudante. Crie as mensagens logo abaixo, no próprio passo, e traduza trocando o idioma dos textos no alto do inspetor. Sem tradução, aparece o texto do idioma de origem.
+- O que vários passos usam fica no curso: clique numa área vazia do mapa e abra a aba **Especificações**. Ali estão as **mensagens comuns**, os **modelos** (trechos de HTML, `{{TEMPLATE: nome}}`), os **estilos**, os **scripts** e a **mídia embutida** (`<img src="{{ASSET: nome}}">` no HTML, `![]({{ASSET: nome}})` no texto).
+- Para destacar parte de uma mensagem no HTML, use `{{RICH: nome}}` e marque o trecho: `Conte até [[destaque]]três[[/destaque]].` O modelo `destaque` diz como ele aparece: `<strong>{{SLOT}}</strong>`.
+- **Ver** mostra o resultado no idioma escolhido. Um nome errado aparece no painel **Problemas**, com o passo e o campo.
+
+A mídia embutida aumenta o arquivo do curso: prefira imagens pequenas. Antes de publicar, confira se a plataforma já aceita cursos com recursos comuns; o Preview e o **Player (HTML)** exportado aceitam.
+
 ## 6. Caminhos diferentes para estudantes diferentes
 
 Quando um passo tem mais de uma seta saindo, o estudante segue **a primeira cuja condição vale**. As setas são numeradas nessa ordem.
@@ -170,7 +181,7 @@ Quando um passo tem mais de uma seta saindo, o estudante segue **a primeira cuja
 `{{STORAGE: chave}}` mostra ao estudante algo que ele já fez: "Você escolheu **{{STORAGE: f1.felino}}**", "Você acertou {{STORAGE: q1.percent}}% do quiz". Funciona em todo texto que o estudante lê (o conteúdo de um passo *Texto* ou *HTML*, a pergunta, o comentário e as opções de um quiz, as instruções e os rótulos de um formulário, a pergunta de um *Sim/não*), no prompt de um passo com IA e no state de uma avaliação. Em todos esses campos, digitar `{{` abre a lista de chaves.
 
 - A chave precisa vir de um passo **anterior**. As respostas de um passo só são gravadas quando o estudante segue adiante; por isso o editor avisa quando um texto mostra uma chave do próprio passo (o comentário de um quiz, por exemplo, apareceria vazio).
-- Títulos, a descrição do curso, os títulos de seção e os rótulos *Sim* e *Não* aparecem como estão escritos: ali a etiqueta não é trocada, e o editor avisa.
+- Títulos, a descrição e o aviso do curso, os títulos de seção e os rótulos *Sim* e *Não* aparecem como estão escritos: ali a etiqueta não é trocada, e o editor avisa.
 - Dentro de código (`` `assim` `` ou num bloco ```), a etiqueta também aparece como está. Use isso quando quiser mostrar a própria etiqueta, num curso sobre o editor, por exemplo.
 
 ### Campo que já vem preenchido
@@ -216,7 +227,7 @@ O inspetor da Nota mostra as instruções do formulário ao lado do state e avis
 O botão **Problemas** na barra de cima (ou ⇧⌘M) abre e fecha o painel de problemas, embaixo do mapa, com os erros e os avisos do curso; clique num item para ir até o passo ou a seta. Os passos com problema também ganham um selo vermelho ou laranja no mapa.
 
 - **Erros** impedem o curso de funcionar (uma seta para um passo que não existe, um quiz sem resposta correta).
-- **Avisos** são conselhos (um texto muito curto, uma tradução que falta). O curso funciona, mas vale a pena ler.
+- **Avisos** são conselhos (um texto muito curto, uma tradução que falta, um recurso comum que nenhum passo usa). O curso funciona, mas vale a pena ler.
 - **Notas ℹ** aparecem só em **Todos**, com a etiqueta *contexto de teste*: o curso lê uma chave `ctx.` que o seu contexto de teste não tem. Não é problema do curso; é só para você saber que o preview vai tratar o estudante como alguém sem essa informação.
 - Notas com a etiqueta *resposta de teste* fazem o mesmo para as ações: o curso lê uma chave, como `a1.moderation.status`, que a resposta de teste daquela ação não tem.
 

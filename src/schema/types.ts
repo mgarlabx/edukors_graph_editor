@@ -7,6 +7,7 @@
  * the shapes here are the same ones, with the content of a node left open and
  * the arrays allowed to be empty.
  */
+import type { ResourceSet } from "../course/resources";
 import type {
   ActionContent,
   BoolContent,
@@ -99,6 +100,7 @@ export interface CourseInfo {
   "other-languages": string[];
   title: Loc;
   description?: Loc;
+  disclaimer?: Loc;
   author: string;
   version: string;
   date: string;
@@ -108,9 +110,13 @@ export interface CourseInfo {
   extras?: Extras;
 }
 
+/** The course's shared definitions (courseResources), for the composed forms of content and the prompts that ask for them. */
+export type { ResourceSet, Messages } from "../course/resources";
+
 export interface Course {
   $schema?: string;
   info: CourseInfo;
+  resources?: ResourceSet;
   nodes: CourseNode[];
   edges: CourseEdge[];
 }
