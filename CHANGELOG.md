@@ -5,6 +5,7 @@ Each version has its own section, written before the tag, **always in English**:
 ## Unreleased
 
 - **Fixed: the map could go blank for a moment, or end up off to one side,** when a course opened on a slow computer. Framing the whole course is now immediate, with no animation.
+- **Fixed: the inspector could show a different step from the one in the preview.** In **Preview** and **Preview with map** it now always shows the step on screen, also after you pick another step on the map and come back, or open the sidebar halfway through the course.
 
 ## 26.12.23
 

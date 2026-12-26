@@ -161,6 +161,28 @@ try {
   check("Preview: the player runs in its own frame (graph-frame:), under the page's strict CSP", played);
   if (process.env.GRAPH_SHOT) await page.screenshot({ path: process.env.GRAPH_SHOT.replace(/\.png$/, "-preview.png") });
 
+  // The inspector shows the step the player shows, also when another was picked on the map in between.
+  // With no key, the first preview opened Settings over the window: closed, so the map takes the clicks.
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector("dialog[open]"), null, { timeout: 3000 }).catch(() => undefined);
+  const go = (tab) => page.evaluate((detail) => document.dispatchEvent(new CustomEvent("graph:command", { detail })), tab);
+  for (const f of page.frames()) if (f.url().startsWith("graph-frame:")) await f.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.dataset.action === "start" || b.closest(".edukors-player-welcome"))?.click()).catch(() => undefined);
+  await page.waitForSelector(".preview-bar .chip", { timeout: 5000 }).catch(() => undefined);
+  const onScreen = await page.$eval(".preview-bar .chip", (e) => e.textContent).catch(() => null);
+  const inspected = () => page.evaluate(() => document.querySelector(".graph-sidebar .inspector")?.textContent ?? "");
+  const other = ids.find((id) => id !== onScreen);
+  for (const view of ["tab-preview", "tab-map-player"]) {
+    await go("tab-canvas");
+    await page.waitForSelector(`.react-flow__node[data-id="${other}"]`, { timeout: 5000 }).catch(() => undefined);
+    await page.click(`.react-flow__node[data-id="${other}"]`, { force: true, timeout: 5000 }).catch(() => undefined);
+    await page.waitForTimeout(300);
+    const picked = await inspected();
+    await go(view);
+    await page.waitForTimeout(300);
+    const now = await inspected();
+    check(`the inspector follows the step on screen (${view})`, !!onScreen && picked.includes(other) && now.includes(onScreen) && now !== picked, `${other} -> ${onScreen}`);
+  }
+
   // Common's AI assistant panel opens beside the course.
   await page.click('.toolbar [data-command="assistant"]').catch(() => undefined);
   await page.waitForTimeout(800);
