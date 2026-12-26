@@ -46,8 +46,12 @@ const SECTION_PAD = 28;
 /**
  * The whole course in view. One too long for that at a readable zoom is
  * framed from its start, at the top: it reads top to bottom.
+ *
+ * Never animated: React Flow animates with a size of the map it keeps for
+ * itself, renewed only after the next frame. A map that has just come on
+ * screen is still 0 wide there, and the animation would go through NaN.
  */
-function frameAll(rf: ReactFlowInstance, el: HTMLElement | null, duration: number) {
+function frameAll(rf: ReactFlowInstance, el: HTMLElement | null) {
   const all = rf.getNodes();
   if (!el || !all.length) return;
   const bounds = rf.getNodesBounds(all);
@@ -58,7 +62,7 @@ function frameAll(rf: ReactFlowInstance, el: HTMLElement | null, duration: numbe
   const view = getViewportForBounds(bounds, width, height, 0.35, 1, 0.12);
   if (bounds.height * view.zoom > height) view.y = 40 - bounds.y * view.zoom;
   if (![view.x, view.y, view.zoom].every(Number.isFinite)) return;
-  rf.setViewport(view, { duration });
+  rf.setViewport(view);
 }
 
 export function Canvas() {
@@ -357,7 +361,7 @@ export function Canvas() {
   useEffect(() => {
     if (!focus) return;
     const frame = () => {
-      if (focus.fit) frameAll(rf, wrapper.current, 250);
+      if (focus.fit) frameAll(rf, wrapper.current);
       else if (focus.node) rf.fitView({ nodes: [{ id: focus.node }], maxZoom: 1.1, duration: 300, padding: 0.6 });
       else if (focus.edge !== undefined) {
         const e = useEditor.getState().course?.edges[focus.edge];
@@ -388,7 +392,7 @@ export function Canvas() {
       current.setPositions(pos, !first);
       if (first && current.savedCourse === current.course) useEditor.setState({ savedCourse: useEditor.getState().course });
       useEditor.setState({ layoutRequested: 0 });
-      setTimeout(() => frameAll(rf, wrapper.current, 300), 80);
+      setTimeout(() => frameAll(rf, wrapper.current), 80);
     });
   }, [layoutRequested, rf]);
 
@@ -404,15 +408,18 @@ export function Canvas() {
 
   // A side panel opening or closing narrows or widens the map: the graph moves
   // with it, its center staying in the middle, and the node just picked is
-  // brought into view if the panel would have covered it.
+  // brought into view if the panel would have covered it. A map hidden and
+  // shown again (0 wide in between) has not been narrowed: it stays put.
   useEffect(() => {
     const el = wrapper.current;
     if (!el) return;
     let width = el.clientWidth;
     const observer = new ResizeObserver(() => {
-      const delta = el.clientWidth - width;
-      width = el.clientWidth;
-      if (!delta || !width) return;
+      const now = el.clientWidth;
+      if (!now) return;
+      const delta = width ? now - width : 0;
+      width = now;
+      if (!delta) return;
       const vp = rf.getViewport();
       let x = vp.x + delta / 2;
       const { nodes } = useEditor.getState().selection;

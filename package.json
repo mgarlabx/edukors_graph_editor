@@ -2,7 +2,7 @@
   "name": "edukors-graph-editor",
   "productName": "Edukors Graph Editor",
   "private": true,
-  "version": "26.12.23",
+  "version": "26.12.26",
   "description": "Visual editor of Edukors Graph courses, built on Edukors Common.",
   "author": {
     "name": "Edukors",

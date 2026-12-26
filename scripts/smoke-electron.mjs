@@ -72,6 +72,21 @@ try {
   });
   check("the map draws every step of the course", ids.every((id) => drawn.has(id)), `${ids.filter((id) => drawn.has(id)).length}/${ids.length} ${JSON.stringify(view)}`);
   if (process.env.GRAPH_SHOT_DIR) await page.screenshot({ path: join(process.env.GRAPH_SHOT_DIR, "map.png"), timeout: 5000 }).catch(() => undefined);
+  // A map hidden and shown again, framed before React Flow learns its new size (what a slow machine does by itself when
+  // a course opens): it stays where it was, and never goes through NaN.
+  const errorsBefore = errors.length;
+  const [shown, again] = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const at = () => document.querySelector(".react-flow__viewport").style.transform;
+    const map = document.querySelector(".canvas"), first = at();
+    map.style.display = "none";
+    await wait(300);
+    map.getBoundingClientRect = () => { map.style.display = ""; delete map.getBoundingClientRect; return map.getBoundingClientRect(); };
+    document.dispatchEvent(new CustomEvent("graph:command", { detail: "fit" }));
+    await wait(900);
+    return [first, at()];
+  });
+  check("the map hidden and shown again: same view, no errors", shown === again && errors.length === errorsBefore, [shown, again, ...errors.slice(errorsBefore, errorsBefore + 2)].join(" | "));
   check("the sidebar starts closed", await page.evaluate(() => document.querySelector('.toolbar [data-command="sidebar"]')?.getAttribute("aria-pressed") !== "true"));
   await page.click(`.react-flow__node[data-id="${ids[0]}"]`, { force: true });
   await page.waitForTimeout(300);
