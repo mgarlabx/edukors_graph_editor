@@ -17,6 +17,7 @@ import { currentThisGraph, useCurrentThisGraph } from "../store/thisGraph";
 import { ActionDialog, type ActionRequest } from "./ActionDialog";
 import { buildViewer } from "../app/export";
 import { answer } from "./host";
+import { followPreview, shownNode } from "./follow";
 import { chooseEdge, summarize } from "../course/condition";
 import { keysOfCourse, scaleLabel } from "../course/keys";
 import { localize } from "../course/localize";
@@ -352,11 +353,11 @@ function OnScreen() {
   const states = usePreview((s) => s.states);
   const screen = usePreview((s) => s.screen);
   const state = currentState({ states });
-  const shown = state && !screen.cover ? (screen.reviewing ?? state.currentId) : undefined;
-  const known = !!shown && course.nodes.some((n) => n.id === shown);
-  useEffect(() => {
-    if (known) followNode(shown!);
-  }, [shown, known]);
+  const shown = shownNode({ states, screen });
+  // The preview stays mounted behind the other views: coming back to it counts too, and so does any other selection.
+  const tab = useEditor((s) => s.tab);
+  const selection = useEditor((s) => s.selection);
+  useEffect(followPreview, [shown, course, tab, selection]);
   if (!state || screen.cover) return null;
   const id = shown;
   if (!id) return <span className="small muted">{t("preview.finished")}</span>;
@@ -372,20 +373,6 @@ function OnScreen() {
       </IconButton>
     </span>
   );
-}
-
-/**
- * As the student moves on, the inspector follows: when the left sidebar is open
- * on a node, it shows the node now on screen. A course or an edge in the
- * inspector stays as it is.
- */
-function followNode(id: string) {
-  const toggle = document.querySelector<HTMLElement>('[data-command="sidebar"]');
-  if (toggle?.getAttribute("aria-pressed") !== "true") return;
-  const { selection, select } = useEditor.getState();
-  if (selection.edge || !selection.nodes.length) return;
-  if (selection.nodes.length === 1 && selection.nodes[0] === id) return;
-  select({ nodes: [id], edge: null });
 }
 
 /**

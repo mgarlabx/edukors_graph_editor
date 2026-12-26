@@ -239,7 +239,7 @@ In the **Preview** view you take the course as the student would, with the real 
 
 1. In **Settings → Preview AI**, paste your **OpenRouter key** and click **Store key**. It is kept encrypted by the system itself and is never shown to the editor's page; **Delete** removes it. The same section holds the **Generation** and **Judgement** models, with the same values as the player.
 2. The AI texts are generated on the spot; the AI's grades and choices are made as on the server, with the same model and the same limits.
-3. Next to **Start over**, **Showing** gives the id of the step on screen, also when the student reviews an earlier step. Click it to go to that step on the map; the preview carries on from where it was. The pencil next to it opens that step in the inspector, in the left sidebar, without leaving the preview.
+3. Next to **Start over**, **Showing** gives the id of the step on screen, also when the student reviews an earlier step. Click it to go to that step on the map; the preview carries on from where it was. The pencil next to it opens that step in the inspector, in the left sidebar, without leaving the preview. With the sidebar open, the inspector always shows the step on screen; to edit the course details or an arrow, go back to the map.
 4. The button at the right end of the preview's bar opens and closes the **Calls, state, path and console** panel (it starts closed):
    - **Calls**: every call to the AI, with model, tokens, cost and time. Click one to see what was sent and the answer.
    - **State**: everything the student has produced so far.

@@ -2,6 +2,10 @@
 
 Each version has its own section, written before the tag, **always in English**: its text goes to the release page on GitHub (`scripts/release-notes.mjs`). A section changed after the release does not reach that page.
 
+## Unreleased
+
+- **Fixed: the inspector could show a different step from the one in the preview.** In **Preview** and **Preview with map** it now always shows the step on screen, also after you pick another step on the map and come back, or open the sidebar halfway through the course.
+
 ## 26.12.23
 
 - **Disclaimer:** a course can carry a notice, in each of its languages, written in the inspector below the description.
