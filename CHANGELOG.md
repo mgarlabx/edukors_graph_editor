@@ -2,6 +2,10 @@
 
 Each version has its own section, written before the tag, **always in English**: its text goes to the release page on GitHub (`scripts/release-notes.mjs`). A section changed after the release does not reach that page.
 
+## Unreleased
+
+- **Fixed: the map could go blank for a moment, or end up off to one side,** when a course opened on a slow computer. Framing the whole course is now immediate, with no animation.
+
 ## 26.12.23
 
 - **Disclaimer:** a course can carry a notice, in each of its languages, written in the inspector below the description.
