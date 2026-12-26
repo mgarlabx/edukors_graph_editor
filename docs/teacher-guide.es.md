@@ -239,7 +239,7 @@ En la vista **Vista previa** usted hace el curso como el estudiante, con la IA r
 
 1. En **Configuración → IA en la vista previa**, pegue su **Clave de OpenRouter** y haga clic en **Guardar clave**. Queda guardada cifrada por el propio sistema y nunca se muestra a la página del editor; **Borrar** la elimina. En la misma sección están los modelos de **Generación** y de **Juicio**, con los mismos valores que el player.
 2. Los textos con IA se generan en el momento; las notas y elecciones de la IA se hacen como en el servidor, con el mismo modelo y los mismos límites.
-3. Junto a **Reiniciar**, **Mostrando** indica el id del paso en pantalla, también cuando el estudiante revisa un paso anterior. Haga clic en él para ir a ese paso en el mapa; la vista previa sigue donde estaba. El lápiz a su lado abre ese paso en el inspector, en la barra lateral izquierda, sin salir de la vista previa.
+3. Junto a **Reiniciar**, **Mostrando** indica el id del paso en pantalla, también cuando el estudiante revisa un paso anterior. Haga clic en él para ir a ese paso en el mapa; la vista previa sigue donde estaba. El lápiz a su lado abre ese paso en el inspector, en la barra lateral izquierda, sin salir de la vista previa. Con la barra lateral abierta, el inspector muestra siempre el paso en pantalla; para editar los datos del curso o una flecha, vuelva al mapa.
 4. El botón del extremo derecho de la barra de la vista previa abre y cierra el panel **Llamadas, estado, recorrido y consola** (empieza cerrado):
    - **Llamadas**: cada llamada a la IA, con modelo, tokens, costo y tiempo. Haga clic para ver lo que se envió y la respuesta.
    - **Estado**: todo lo que el estudiante ya produjo.
