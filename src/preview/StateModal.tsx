@@ -1,9 +1,10 @@
 /**
  * The student's state in this graph, as JSON: what the preview's player holds now (where they are, the path, the
  * variables and the answers). Shown as a tree that
- * opens and closes, or as text to change by hand; applied, the preview picks up from it. Copied or downloaded whole.
+ * opens and closes, or as text to change by hand; applied, the preview picks up from it. Copied or downloaded whole; a
+ * file uploaded lands in the text, and changes the preview only when applied.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useEditor } from "../store/editor";
 import { useUi } from "../store/ui";
 import { currentState, usePreview, type PlayerState } from "./session";
@@ -106,6 +107,8 @@ export function StateModal() {
   const [note, setNote] = useState("");
   const [tree, setTree] = useState<{ open: boolean | null; version: number }>({ open: null, version: 0 });
 
+  const picker = useRef<HTMLInputElement>(null);
+
   const data = useMemo(
     () => playerState() as unknown as Json,
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -133,6 +136,15 @@ export function StateModal() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const upload = async (file: File) => {
+    try {
+      setEditing(await file.text());
+      setError("");
+    } catch {
+      flash(t("state.unreadable"));
+    }
   };
 
   const apply = () => {
@@ -180,6 +192,20 @@ export function StateModal() {
           <button className="btn" onClick={download}>
             {t("state.download")}
           </button>
+          <button className="btn" onClick={() => picker.current?.click()}>
+            {t("state.upload")}
+          </button>
+          <input
+            ref={picker}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void upload(file);
+            }}
+          />
           {editing === null ? (
             <button
               className="btn btn-primary"

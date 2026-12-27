@@ -2,6 +2,11 @@
 
 Each version has its own section, written before the tag, **always in English**: its text goes to the release page on GitHub (`scripts/release-notes.mjs`). A section changed after the release does not reach that page.
 
+## Unreleased
+
+- **Upload a state:** the preview's **State** window can now load a JSON file, next to the button that downloads it. The file goes to the text first; the preview changes when you click **Apply**.
+- **Player:** a form now leaves a blank line between its instructions and the first field, also in the exported HTML.
+
 ## 26.12.26
 
 - **Fixed: the map could go blank for a moment, or end up off to one side,** when a course opened on a slow computer. Framing the whole course is now immediate, with no animation.

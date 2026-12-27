@@ -242,7 +242,7 @@ In the **Preview** view you take the course as the student would, with the real 
 3. Next to **Start over**, **Showing** gives the id of the step on screen, also when the student reviews an earlier step. Click it to go to that step on the map; the preview carries on from where it was. The pencil next to it opens that step in the inspector, in the left sidebar, without leaving the preview. With the sidebar open, the inspector always shows the step on screen; to edit the course details or an arrow, go back to the map.
 4. The button at the right end of the preview's bar opens and closes the **Calls, state, path and console** panel (it starts closed):
    - **Calls**: every call to the AI, with model, tokens, cost and time. Click one to see what was sent and the answer.
-   - **State**: everything the student has produced so far.
+   - **State**: everything the student has produced so far. In the **State** window you can download the state as JSON and upload a file: check the text and click **Apply** for the preview to go on from there.
    - **Path**: each step, the arrow taken and the condition that decided it; the path also shows in green on the map. Use **Back to node** to test another branch without redoing everything.
    - **Console**: what the course writes to the browser's console and the errors it leaves unhandled, including those of an HTML page, each line with the time and the step it came from. Use it to understand why a simulation doesn't work.
 5. If you edit the course with the preview open, click **Apply changes** to reload while keeping the student where they are. Saving the file does the same.

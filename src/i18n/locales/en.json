@@ -976,6 +976,8 @@
   "state.keys": "{n} keys",
   "state.notObject": "The state must be a JSON object.",
   "state.title": "State",
+  "state.unreadable": "The file could not be read.",
+  "state.upload": "Upload",
   "tab.canvas": "Map",
   "tab.json": "EGF",
   "tab.map-player": "Preview with map",

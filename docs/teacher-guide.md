@@ -242,7 +242,7 @@ Na vista **Preview** você faz o curso como o estudante, com a IA de verdade.
 3. Ao lado de **Recomeçar**, **Exibindo** mostra o id do passo na tela, também quando o estudante revê um passo anterior. Clique nele para ir a esse passo no mapa; o preview continua de onde estava. O lápis ao lado abre esse passo no inspetor, na barra lateral esquerda, sem sair do preview. Com a barra lateral aberta, o inspetor mostra sempre o passo na tela; para editar os dados do curso ou uma seta, volte ao mapa.
 4. O botão na ponta direita da barra do preview abre e fecha o painel **Chamadas, estado, trajeto e console** (ele começa fechado):
    - **Chamadas**: cada chamada à IA, com modelo, tokens, custo e tempo. Clique para ver o que foi enviado e a resposta.
-   - **Estado**: tudo o que o estudante já produziu.
+   - **Estado**: tudo o que o estudante já produziu. Na janela **Estado**, você pode baixar o estado em JSON e subir um arquivo: confira o texto e clique em **Aplicar** para o preview continuar dali.
    - **Caminho**: cada passo, a seta tomada e a condição que a decidiu; o caminho também aparece em verde no mapa. Use **Voltar ao nó** para testar outro ramo sem refazer tudo.
    - **Console**: o que o curso escreve no console do navegador e os erros que ele não trata, também os de uma página HTML, cada linha com a hora e o passo de onde veio. Use para entender por que uma simulação não funciona.
 5. Se você editar o curso com o preview aberto, clique em **Aplicar alterações** para recarregar mantendo o estudante onde está. Salvar o arquivo faz o mesmo.

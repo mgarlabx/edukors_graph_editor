@@ -242,7 +242,7 @@ En la vista **Vista previa** usted hace el curso como el estudiante, con la IA r
 3. Junto a **Reiniciar**, **Mostrando** indica el id del paso en pantalla, también cuando el estudiante revisa un paso anterior. Haga clic en él para ir a ese paso en el mapa; la vista previa sigue donde estaba. El lápiz a su lado abre ese paso en el inspector, en la barra lateral izquierda, sin salir de la vista previa. Con la barra lateral abierta, el inspector muestra siempre el paso en pantalla; para editar los datos del curso o una flecha, vuelva al mapa.
 4. El botón del extremo derecho de la barra de la vista previa abre y cierra el panel **Llamadas, estado, recorrido y consola** (empieza cerrado):
    - **Llamadas**: cada llamada a la IA, con modelo, tokens, costo y tiempo. Haga clic para ver lo que se envió y la respuesta.
-   - **Estado**: todo lo que el estudiante ya produjo.
+   - **Estado**: todo lo que el estudiante ya produjo. En la ventana **Estado** puede descargar el estado en JSON y subir un archivo: revise el texto y haga clic en **Aplicar** para que la vista previa continúe desde ahí.
    - **Camino**: cada paso, la flecha tomada y la condición que la decidió; el camino también aparece en verde en el mapa. Use **Volver al nodo** para probar otra rama sin rehacerlo todo.
    - **Consola**: lo que el curso escribe en la consola del navegador y los errores que no maneja, también los de una página HTML, cada línea con la hora y el paso del que vino. Úsela para entender por qué una simulación no funciona.
 5. Si edita el curso con la vista previa abierta, haga clic en **Aplicar cambios** para recargar manteniendo al estudiante donde está. Guardar el archivo hace lo mismo.
