@@ -15,9 +15,10 @@
  * the interface shows it by, in its own language (rule.<code> in the locales).
  */
 import { fill, type Params } from "../i18n";
-import { authoredBody, checkComposed, checkMessages, checkReferences, checkResources, isComposed, resourcesOf, warnUnusedResources, type Used } from "./resources";
+import { authoredBody, checkAdvanced, checkReferences, checkResources, resourcesOf, warnUnusedResources, type Used } from "./resources";
 import { savedValueFields } from "../course/savedValues";
-import { composeHtml, composeMarkdown, type ResourceSet, type Scope } from "../course/resources";
+import { isAdvanced } from "../course/nodeTypes";
+import { composeHtml, type ResourceSet, type Scope } from "../course/resources";
 import { blank, isDict, repr, sorted, str, typeName, wholeNumber, words } from "./py";
 
 export type Level = "error" | "warning";
@@ -66,7 +67,7 @@ export interface ContextRead {
 }
 
 const LANG_RE = /^[a-z]{2}(-[A-Z]{2})?$/;
-const ID_RE = /^(sm|sh|dm|dh|q|f|b|a|c|s|n)[0-9]+$/;
+const ID_RE = /^(sm|sh|sha|dm|dh|q|f|b|a|c|s|n)[0-9]+$/;
 const NAME_RE = /^[a-z][a-z0-9-]*$/;
 const VERSION_RE = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 const DATE_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
@@ -93,6 +94,7 @@ const PARAMETER_STORAGE_RE = () =>
 const PREFIX: Record<string, string> = {
   "static-md": "sm",
   "static-html": "sh",
+  "static-html-advanced": "sha",
   "dynamic-md": "dm",
   "dynamic-html": "dh",
   quiz: "q",
@@ -121,8 +123,8 @@ const NODE_OPTIONAL = ["section", "position", "extras"];
 const CONTENT_FIELDS: Record<string, [string[], string[]]> = {
   "static-md": [["item"], []],
   "static-html": [["item"], []],
-  "dynamic-md": [["prompt"], ["from", "messages"]],
-  "dynamic-html": [["prompt"], ["from", "messages"]],
+  "dynamic-md": [["prompt"], ["from"]],
+  "dynamic-html": [["prompt"], ["from"]],
   quiz: [["items"], []],
   form: [["items"], ["instructions"]],
   bool: [["question"], ["yes-label", "no-label", "default"]],
@@ -339,14 +341,12 @@ const MESSAGES = {
   "content-body": "the content needs exactly one of 'html' and 'template'",
   "place-element": "{token} goes between elements, never inside a tag, an attribute or a text box",
   "place-text": "{token} goes only in the text between elements, never inside a tag or an attribute",
-  "place-asset": "{token} must be the whole quoted src of an img, audio, video or source, or the whole address of a markdown image",
+  "place-asset": "{token} must be the whole quoted src of an img, audio, video or source",
   "place-message": "{token} goes only in text, or in a quoted alt, title, aria-label or data-* attribute of HTML",
-  "place-kind": "{token} is not available in this field",
   "place-slot": "{slot} belongs only in a wrapper, a template named by the [[markers]] of a message",
   "resource-unclosed": "{tag} is opened and never closed, and would swallow what comes after it",
   "resource-comment": "'<!--' followed by '<script' would keep the script's element open; write one of them another way",
   "resource-many": "includes more than {max} templates, one inside another: too much for one page",
-  "place-literal": "{token} is left as written: nothing is resolved inside a tag or the address of a link in markdown",
   "message-literal": "a message is shown as written, so the {token} in it is never resolved",
   "resource-unused": "no step uses it, and it still goes to every student inside the course — use it or delete it",
   "message-unused": "this step never uses this message — use it or delete it",
@@ -945,8 +945,8 @@ function validateNode(
 
   const content = node.content;
   // One body for every language, with the course's resources; how much text it makes is counted once they are known.
-  if ((ntype === "static-md" || ntype === "static-html") && isComposed(content)) {
-    checkComposed(content as Dict, ntype, `${where}.content`, rep, langs);
+  if (isAdvanced(ntype)) {
+    checkAdvanced(content, `${where}.content`, rep, langs);
     return [nid, [], [], new Map()];
   }
   const [required, optional] = CONTENT_FIELDS[ntype];
@@ -967,7 +967,6 @@ function validateNode(
     }
   } else if (ntype === "dynamic-md" || ntype === "dynamic-html") {
     checkLocalized(content.prompt, `${where}.content.prompt`, rep, null, null, "prompt", true);
-    if (has(content, "messages")) checkMessages(content.messages, `${where}.content.messages`, rep, langs);
     prompts = localizedTexts(content.prompt);
     let sourceJudge = content.from as string | null | undefined;
     if (sourceJudge !== undefined && sourceJudge !== null && (typeof sourceJudge !== "string" || !/^(c|s|n)[0-9]+$/.test(sourceJudge))) {
@@ -1061,9 +1060,9 @@ function displayedTexts(node: Dict, at: string, resources: ResourceSet): { where
     if (texts.length) out.push({ where, texts, html });
   };
   const where = `${at}.content`;
-  if ((node.type === "static-md" || node.type === "static-html") && isComposed(content)) {
-    const field = ["html", "template", "markdown"].find((k) => has(content, k));
-    if (field) add(`${where}.${field}`, authoredBody(content, resources), node.type === "static-html");
+  if (isAdvanced(node.type as string)) {
+    const field = ["html", "template"].find((k) => has(content, k));
+    if (field) add(`${where}.${field}`, authoredBody(content, resources), true);
     return out;
   }
   // 'initial' is checked apart, by the rules of its own.
@@ -1093,15 +1092,11 @@ export function withoutCode(text: string, html: boolean): string {
 }
 
 /** The same advice an `item` gets on its length, over the text the resources make of the body in the source language. */
-function checkComposedLength(content: Dict, type: string, where: string, rep: Report, resources: ResourceSet, source: string) {
+function checkAdvancedLength(content: Dict, where: string, rep: Report, resources: ResourceSet, source: string) {
   const scope: Scope = { resources, messages: isDict(content.messages) ? (content.messages as Scope["messages"]) : undefined, lang: source, source, storage: (_key, token) => token };
   let text: string;
   try {
-    if (type === "static-html") text = composeHtml({ ...content, styles: undefined, scripts: undefined }, scope);
-    else {
-      const { text: marked, finish } = composeMarkdown(content, scope);
-      text = finish(marked);
-    }
+    text = composeHtml({ ...content, styles: undefined, scripts: undefined }, scope);
   } catch {
     // Something the checks above, or the schema's, have already reported.
     return;
@@ -1159,7 +1154,7 @@ export function validateRules(course: unknown): RulesResult {
     const { type, content } = ids.get(nid)!;
     const before = rep.errors.length;
     checkReferences({ id: nid, type: type as string, content }, rep, resources, langs[0] ?? "", usedResources);
-    if (rep.errors.length === before && isComposed(content)) checkComposedLength(content as Dict, type as string, `node ${nid}`, rep, resources, langs[0] ?? "");
+    if (rep.errors.length === before && isAdvanced(type as string) && isDict(content)) checkAdvancedLength(content, `node ${nid}`, rep, resources, langs[0] ?? "");
   }
   warnUnusedResources(resources, usedResources, rep);
 

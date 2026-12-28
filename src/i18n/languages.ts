@@ -79,7 +79,7 @@ export function fitLanguages(nodes: CourseNode[], from: string[], to: string[]):
 /** The same for the resources that come with them: their messages, in the languages of `to`. */
 export function fitResources(resources: ResourceSet | undefined, from: string[], to: string[]): ResourceSet | undefined {
   if (!resources?.messages) return resources;
-  const holder = { id: "sm0", type: "static-md", title: [], content: { markdown: "", messages: resources.messages } } as unknown as CourseNode;
+  const holder = { id: "sha0", type: "static-html-advanced", title: [], content: { html: "", messages: resources.messages } } as unknown as CourseNode;
   return { ...resources, messages: fitLanguages([holder], from, to)[0].content.messages };
 }
 

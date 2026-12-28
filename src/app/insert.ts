@@ -1,20 +1,20 @@
 /**
- * Inserting a node of one of the eleven types, from the Insert menu or the
+ * Inserting a node of one of the twelve types, from the Insert menu or the
  * toolbar's + list (plan 5.1). The native menu lists the same groups, in the
  * same order.
  */
 import { courseLangs, useEditor } from "../store/editor";
 import { flushPending } from "../store/docs";
 import { positionsOf } from "../store/layout";
-import { NODE_TYPES } from "../course/nodeTypes";
+import { JUDGE_TYPES } from "../course/nodeTypes";
 import { addNode } from "../course/ops";
 import type { NodeType } from "../schema/types";
 
 export const INSERT_GROUPS: { label: string; types: NodeType[] }[] = [
-  { label: "insert.content", types: NODE_TYPES.slice(0, 4) },
-  { label: "insert.activities", types: NODE_TYPES.slice(4, 7) },
-  { label: "insert.judges", types: NODE_TYPES.slice(7, 10) },
-  { label: "insert.execution", types: NODE_TYPES.slice(10) },
+  { label: "insert.content", types: ["static-md", "static-html", "static-html-advanced", "dynamic-md", "dynamic-html"] },
+  { label: "insert.activities", types: ["quiz", "form", "bool"] },
+  { label: "insert.judges", types: JUDGE_TYPES },
+  { label: "insert.execution", types: ["action"] },
 ];
 
 /** Drag data for a type, dropped where the node goes (canvas/Canvas.tsx). */

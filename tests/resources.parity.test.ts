@@ -9,8 +9,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { composeHtml, composeMarkdown, escapeHtml } from "../src/course/resources";
-import { renderMarkdown } from "../src/inspector/markdown";
+import { composeHtml, escapeHtml } from "../src/course/resources";
 import { diagnose } from "../src/validate";
 import { hasPhp } from "./helpers";
 
@@ -29,9 +28,9 @@ const loc=(en:string,pt?:string)=>pt===undefined?[{lang:"en",text:en}]:[{lang:"e
 const lib=()=>({styles:{base:"p{}"},scripts:{count:"let n=0;"},assets:{dot:PNG,wav:"data:audio/wav;base64,UklGRgAAAABXQVZFZm10IA=="},
  templates:{bold:"<strong>{{SLOT}}</strong>",ev:'<p title="{{MSG: add}}">{{MSG: add}}</p>',sty:"{{STYLE: base}}<i>x</i>"},
  messages:{add:loc('Add & "x" <b>','Somar'),rich:loc("[[bold]]A <i>[[/bold]] b","b [[bold]]A[[/bold]]"),empty:loc("full",""),stor:loc("{{STORAGE: ctx.a}} {{MSG: add}}","s")}});
-const mk=(type:string,content:any,over:any={})=>{const id=({"static-html":"sh1","static-md":"sm1","dynamic-md":"dm1"} as any)[type];const r:any=lib();for(const k in over)r[k]={...r[k],...over[k]};
+const mk=(type:string,content:any,over:any={})=>{const id=({"static-html-advanced":"sha1","static-html":"sh1","static-md":"sm1","dynamic-md":"dm1"} as any)[type];const r:any=lib();for(const k in over)r[k]={...r[k],...over[k]};
  return {info:{"course-id":"ba3c1864-0f90-48f5-82e1-1d9b547ca965","source-language":"en","other-languages":["pt"],title:loc("T","T"),author:"A",version:"1.0.0",date:"2026-12-21",start:id},resources:r,nodes:[{id,type,title:loc("T","T"),content}],edges:[]}};
-const h=(html:string,over?:any,more:any={})=>mk("static-html",{html,...more},over), m=(markdown:string,over?:any)=>mk("static-md",{markdown},over);
+const h=(html:string,over?:any,more:any={})=>mk("static-html-advanced",{html,...more},over), m=(markdown:string,over?:any)=>mk("static-md",{markdown},over);
 const bodies=["x","{{MSG: add}}","{{MSG:add}}","{{MSG:\tadd }}","{{ MSG: add}}","{{msg: add}}","{{MSG: }}","{{MSG add}}","{{MSG: 1a}}","{{MSG: nope}}","{{MSG: empty}}","{{MSG: stor}}","{{RICH: rich}}","{{RICH: add}}","{{SLOT}}","{{TEMPLATE: ev}}","{{TEMPLATE: bold}}","{{TEMPLATE: sty}}","{{TEMPLATE: sty}}{{STYLE: base}}","{{ASSET: dot}}","{{STORAGE: ctx.a}}","{{STORAGE: f9.x}}","{{FOO: x}}",
  '<img src="{{ASSET: dot}}">',"<img src='{{ASSET: dot}}' alt='{{MSG: add}}'>","<img src={{ASSET: dot}}>",'<img src=" {{ASSET: dot}}">','<img src="{{ASSET: wav}}">','<audio src="{{ASSET: wav}}"></audio>','<audio src="{{ASSET: dot}}"></audio>','<video><source src="{{ASSET: wav}}"></video>','<source src="{{ASSET: dot}}">','<picture><source srcset="{{ASSET: dot}}"></picture>','<input type="image" src="{{ASSET: dot}}">','<svg><image href="{{ASSET: dot}}"/></svg>','<IMG SRC="{{ASSET: dot}}">',
  '<a href="{{MSG: add}}">x</a>','<b title="a {{MSG: add}} b">x</b>','<b data-x="{{MSG: add}}">x</b>','<b aria-label="{{MSG: add}}">x</b>','<b aria-description="{{MSG: add}}">x</b>','<input placeholder="{{MSG: add}}">','<input value="{{MSG: add}}">','<b TITLE="{{MSG: add}}">x</b>','<b title="{{RICH: rich}}">x</b>','<b title="{{TEMPLATE: ev}}">x</b>','<b {{MSG: add}}>x</b>','<{{MSG: add}}>x','<b title={{MSG: add}}>x</b>','<b title="{{STORAGE: ctx.a}}">x</b>','<b onclick="{{STORAGE: ctx.a}}">x</b>',
@@ -48,11 +47,12 @@ for(const k in over)C["def "+k]=h("x",over[k]);
 const rich:Record<string,any>={open:loc("[[bold]]x","[[bold]]x[[/bold]]"),crossed:loc("[[bold]][[b2]]x[[/bold]][[/b2]]"),nested:loc("[[bold]][[b2]]x[[/b2]][[/bold]]","[[b2]][[bold]]x[[/bold]][[/b2]]"),lost:loc("[[bold]]x[[/bold]]","x"),none:loc("[[zz]]x[[/zz]]"),ptopen:loc("[[bold]]x[[/bold]]","x[[/bold]]"),order:loc("[[bold]]a[[/bold]][[b2]]b[[/b2]]","[[b2]]b[[/b2]][[bold]]a[[/bold]]"),odd:loc("[[ bold ]]x [[1]]")};
 for(const k in rich)C["rich "+k]=h("{{RICH: q}}",{messages:{q:rich[k]},templates:{b2:"<i>{{SLOT}}</i>"}});
 const shapes:Record<string,any>={"item+html":{item:loc("x","x"),html:"x"},"item+messages":{item:loc("x","x"),messages:{}},"html+template":{html:"x",template:"ev"},none:{messages:{}},"styles only":{styles:["base"]},"empty html":{html:""},"tpl":{template:"ev"},"tpl wrapper":{template:"bold"},"tpl missing":{template:"zz"},"styles dup":{html:"x",styles:["base","base"]},"styles []":{html:"x",styles:[]},"styles str":{html:"x",styles:"base"},"styles num":{html:"x",styles:[1]},"styles miss":{html:"x",styles:["zz"]},"scripts ok":{html:"x",scripts:["count"]},"local":{html:"{{MSG: add}}",messages:{add:loc("L & l")}},"local empty":{html:"x",messages:{}},"markdown":{markdown:"x"},"tpl num":{template:1},"local unused fr":{html:"x",messages:{a:[...loc("a"),{lang:"fr",text:"x"}]}}};
-for(const k in shapes)C["shape "+k]=mk("static-html",shapes[k]);
+for(const k in shapes){C["shape "+k]=mk("static-html-advanced",shapes[k]);C["plain "+k]=mk("static-html",shapes[k]);}
+C["plain item"]=mk("static-html",{item:loc("{{MSG: zz}}","{{TEMPLATE: zz}}")});C["md item"]=mk("static-md",{item:loc("{{MSG: zz}}","x")});
 for(const [k,t] of Object.entries({ok:"{{MSG: add}} {{STORAGE: ctx.a}}",miss:"{{MSG: zz}}",rich:"{{RICH: rich}}",slot:"{{SLOT}}",tpl:"{{TEMPLATE: ev}}",sp:"{{ MSG: add}}",code:"`{{MSG: zz}}`",html:"<b title={{MSG: add}}>",cmt:"<!-- {{MSG: zz}} -->"})){C["prompt+ "+k]=mk("dynamic-md",{prompt:loc(t),messages:{}});C["prompt- "+k]=mk("dynamic-md",{prompt:loc(t)});}
 
 const bomb:any={t0:"x"};for(let i=1;i<=40;i++)bomb["t"+i]=`{{TEMPLATE: t${i-1}}}`.repeat(2);
-C["bomb"]=mk("static-html",{template:"t40"},{templates:bomb});C["bomb html"]=h("{{TEMPLATE: t40}}",{templates:bomb});C["bomb unused"]=h("x",{templates:bomb});
+C["bomb"]=mk("static-html-advanced",{template:"t40"},{templates:bomb});C["bomb html"]=h("{{TEMPLATE: t40}}",{templates:bomb});C["bomb unused"]=h("x",{templates:bomb});
 for(const w of ['<a href="p.html">{{SLOT}}</a>','<a href="/p?x=1&amp;y=2">{{SLOT}}</a>','<a href="java&#115;cript:x()">{{SLOT}}</a>','<a href=" javascript:x()">{{SLOT}}</a>','<a href="#x">{{SLOT}}</a>','<svg><text>{{SLOT}}</text></svg>','<!-- {{SLOT}} --><b>{{SLOT}}</b>','<b>{{SLOT}}</b','<b title="{{MSG: add}}">{{SLOT}}</b>'])C["wrap2 "+w]=h("{{RICH: rich}}",{templates:{bold:w}});
 for(const b of ["</b","x </p","<code>a</code x>{{MSG: add}}","<script>x</script\n>{{MSG: add}}","<textarea>{{MSG: add}}","<!-- a --> <!-- b","{{Template: ev}}","{{MSG: add","{{SLOT }}","{{slot}}","{{RICH rich}}","<b title='{{msg: add}}'>x</b>","<!--{{msg: x}}-->","{{MSG:\nadd}}","<b\n title=\"{{MSG: add}}\"\n>x</b>","<a title=x{{MSG: add}}>x</a>","{{MSGS: x}}","<br/>{{MSG: add}}","<b title = \"{{MSG: add}}\">x</b>","<style>a</style>{{MSG: add}}<style>","<1>{{MSG: add}}","<!-->{{MSG: add}}"])C["html2 "+b]=h(b);
 for(const b of ["<div>{{MSG: add}}</div>","<p align=center>\n{{MSG: add}} {{STORAGE: ctx.a}}\n</p>","{{msg: add}}","[a]({{ MSG: x}})","<b title='{{ MSG: add}}'>x</b>","![a]({{ ASSET: dot}})","<b class='{{STYLE: base}}'>x</b>","<table><tr><td>{{MSG: add}}</td></tr></table>","<div>\n\n**{{MSG: add}}**\n\n</div>","<textarea>{{MSG: add}}</textarea>","<!-- a -->{{MSG: add}}","a < b {{MSG: add}}","[{{ASSET: dot}}](x)","![{{RICH: rich}}]({{ASSET: dot}})","<script>{{MSG: x}}</script>","1. {{MSG: add}}\n2. ![]({{ASSET: dot}})"])C["md2 "+b]=m(b);
@@ -89,17 +89,16 @@ describe.skipIf(!available)("shared resources, against the site", () => {
     let compared = 0;
     for (const [k, course] of Object.entries(C)) {
       const { type, content } = course.nodes[0];
-      if (content.item || !type.startsWith("static") || site[k].length || editorErrors(course).length) continue;
+      if (type !== "static-html-advanced" || site[k].length || editorErrors(course).length) continue;
       for (const lang of ["en", "pt"]) {
         const scope = { resources: course.resources, messages: content.messages, lang, source: "en", storage: (key: string) => escapeHtml(vars[key] ?? "") };
         const theirs = new Theirs(course.resources, "en");
-        const made = composeMarkdown(content, scope);
-        const [ours, other] = type === "static-html" ? [composeHtml(content, scope), theirs.html(content, lang, vars)] : [made.finish(renderMarkdown(made.text)), theirs.markdown(content, lang, vars, renderMarkdown)];
+        const [ours, other] = [composeHtml(content, scope), theirs.html(content, lang, vars)];
         compared++;
         if (ours !== other) differ.add(k);
       }
     }
-    expect(compared).toBeGreaterThan(200);
+    expect(compared).toBeGreaterThan(150);
     expect([...differ]).toEqual(OTHER_PAGE);
   });
 });

@@ -45,7 +45,7 @@ export type LocalizedTextList4 = [LocalizedText, ...LocalizedText[]];
  */
 export type Node = {
   /**
-   * Identifier of the node, unique within the course. The prefix must match the type: sm (static-md), sh (static-html), dm (dynamic-md), dh (dynamic-html), q (quiz), f (form), b (bool), a (action), c (choice), s (score), n (noul).
+   * Identifier of the node, unique within the course. The prefix must match the type: sm (static-md), sh (static-html), sha (static-html-advanced), dm (dynamic-md), dh (dynamic-html), q (quiz), f (form), b (bool), a (action), c (choice), s (score), n (noul).
    */
   id: string;
   type: NodeType;
@@ -70,6 +70,7 @@ export type Node = {
 export type NodeType =
   | "static-md"
   | "static-html"
+  | "static-html-advanced"
   | "dynamic-md"
   | "dynamic-html"
   | "quiz"
@@ -93,7 +94,7 @@ export type LocalizedTextList5 = [LocalizedText, ...LocalizedText[]];
  */
 export type EdgeCondition = Comparison | AndCondition | OrCondition;
 /**
- * The same text in several languages. At least the source-language version must be present. Each field that uses it says how its text is formatted: plain text, markdown for a block of content, or inline markdown for a short line such as a label. Wherever markdown is accepted, simple HTML (e.g. <img>) and LaTeX are accepted too. A link in markdown or inline markdown can carry a list of attributes in braces right after it, as in [text](https://example.org){.name key=value}: a class starts with a dot, and a key and its value are joined by '='. The list is never shown as text. Attributes are presentation hints: a player applies the ones it knows, ignores the others, and the link works as a link either way. LaTeX is written between $...$ or \(...\) inside a line, and between $$...$$ or \[...\] as a block of its own. A single $ only opens a formula when it does not follow a letter or a digit and is followed by something other than a space, and only closes it when it follows something other than a space and is not followed by a digit, so amounts such as 'R$ 10' or 'US$5' stay as written. Text inside `code` is never read as LaTeX. Every field shown to the student in markdown or inline markdown, and the markup of a static-html node, can also show data the student has saved, with {{STORAGE: key}}: 'Hello, {{STORAGE: f1.name}}!' is shown as 'Hello, Pedro!'. The key is written as in the prompt of dynamic-md nodes, with the spaces around it optional and 'STORAGE' followed directly by the colon, and it must be one produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score or noul node, or a key of the context, 'ctx.<name>', as described for the key of a comparison. It is resolved each time the text is shown: a key the student has not produced yet is shown as an empty text, and a list of answers (a 'check' field) as its values separated by ', '. The value is shown exactly as it was saved: in markdown it is never read as markdown, HTML or LaTeX, and in HTML its characters are escaped, so that nothing a student typed can change the page around it. A value that itself contains {{STORAGE: key}} is shown as written, never resolved again. Text inside `code`, inline or in a block, is never resolved, so a course can still show the syntax itself, as in `{{STORAGE: f1.goal}}`; in HTML the same holds for the content of the <code>, <pre>, <script> and <style> elements. Plain-text fields, such as titles, descriptions and the labels of the bool answers, are never resolved, and neither is the content an AI generates. A text should not show a key of its own node: a node saves its keys only when the student moves on from it, so the text would show an empty value, or the value of an earlier visit when the student comes back. The feedback of a quiz question is no exception, since it appears as soon as the question is answered. To show a result, use a later node, such as a static-md after the quiz; validators warn about a text that shows a key of its own node.
+ * The same text in several languages. At least the source-language version must be present. Each field that uses it says how its text is formatted: plain text, markdown for a block of content, or inline markdown for a short line such as a label. Wherever markdown is accepted, simple HTML (e.g. <img>) and LaTeX are accepted too. A link in markdown or inline markdown can carry a list of attributes in braces right after it, as in [text](https://example.org){.name key=value}: a class starts with a dot, and a key and its value are joined by '='. The list is never shown as text. Attributes are presentation hints: a player applies the ones it knows, ignores the others, and the link works as a link either way. LaTeX is written between $...$ or \(...\) inside a line, and between $$...$$ or \[...\] as a block of its own. A single $ only opens a formula when it does not follow a letter or a digit and is followed by something other than a space, and only closes it when it follows something other than a space and is not followed by a digit, so amounts such as 'R$ 10' or 'US$5' stay as written. Text inside `code` is never read as LaTeX. Every field shown to the student in markdown or inline markdown, and the markup of a static-html or static-html-advanced node, can also show data the student has saved, with {{STORAGE: key}}: 'Hello, {{STORAGE: f1.name}}!' is shown as 'Hello, Pedro!'. The key is written as in the prompt of dynamic-md nodes, with the spaces around it optional and 'STORAGE' followed directly by the colon, and it must be one produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score or noul node, or a key of the context, 'ctx.<name>', as described for the key of a comparison. It is resolved each time the text is shown: a key the student has not produced yet is shown as an empty text, and a list of answers (a 'check' field) as its values separated by ', '. The value is shown exactly as it was saved: in markdown it is never read as markdown, HTML or LaTeX, and in HTML its characters are escaped, so that nothing a student typed can change the page around it. A value that itself contains {{STORAGE: key}} is shown as written, never resolved again. Text inside `code`, inline or in a block, is never resolved, so a course can still show the syntax itself, as in `{{STORAGE: f1.goal}}`; in HTML the same holds for the content of the <code>, <pre>, <script> and <style> elements. Plain-text fields, such as titles, descriptions and the labels of the bool answers, are never resolved, and neither is the content an AI generates. A text should not show a key of its own node: a node saves its keys only when the student moves on from it, so the text would show an empty value, or the value of an earlier visit when the student comes back. The feedback of a quiz question is no exception, since it appears as soon as the question is answered. To show a result, use a later node, such as a static-md after the quiz; validators warn about a text that shows a key of its own node.
  *
  * @minItems 1
  *
@@ -115,12 +116,24 @@ export type ResourceId = string;
  */
 export type LocalizedTextList7 = [LocalizedText, ...LocalizedText[]];
 /**
- * Static HTML with one structure for all languages. Choose html OR template. Expand templates, then resolve authored tokens in their allowed contexts. Apply STORAGE only at original storage sites. Never rescan inserted data. Render the self-contained result in the same sandbox as item. No resource expansion in code, pre, script, style or comments. Reject missing definitions and repeated script or style IDs across lists and inline sites. Preserve the original STORAGE exclusions and escaping.
+ * The content, in markdown. It can show saved data with {{STORAGE: key}}, as described for the localized text list.
+ *
+ * @minItems 1
+ */
+export type LocalizedTextList8 = [LocalizedText, ...LocalizedText[]];
+/**
+ * The HTML markup shown to the student. It runs in the student's browser, so the frontend renders it in a sandboxed iframe rather than injecting it into the page: scripts run, but they have no access to the page or to the session of the student, and links open in a new tab. The markup must be self-contained: CSS, SVG and scripts written inline, with no external scripts or stylesheets. It can show saved data with {{STORAGE: key}}, as described for the localized text list: the value is escaped as HTML, and it is not resolved inside the <code>, <pre>, <script> and <style> elements.
+ *
+ * @minItems 1
+ */
+export type LocalizedTextList9 = [LocalizedText, ...LocalizedText[]];
+/**
+ * Web content built in advance, with one structure for all languages. Choose html OR template. Expand templates, then resolve authored tokens in their allowed contexts. Apply STORAGE only at original storage sites. Never rescan inserted data. Render the self-contained result in the same sandbox as a static-html node. No resource expansion in code, pre, script, style or comments. Reject missing definitions and repeated script or style IDs across lists and inline sites. Preserve the original STORAGE exclusions and escaping.
  *
  * This interface was referenced by `Course`'s JSON-Schema
- * via the `definition` "composedHtml".
+ * via the `definition` "staticHtmlAdvancedContent".
  */
-export type ComposedHtml = {
+export type StaticHtmlAdvancedContent = {
   /**
    * HTML fragment. Use {{TEMPLATE: id}}, {{STYLE: id}} and {{SCRIPT: id}} at element positions, {{ASSET: id}} as the entire quoted media src, {{MSG: id}} for escaped text or quoted alt, title, aria-label and data-* values. Use {{RICH: id}} in text for paired [[name]]...[[/name]] markers mapped to wrapper templates with {{SLOT}}. Escape all text. Never insert translations into code, URLs or markup syntax.
    */
@@ -142,62 +155,22 @@ export type ComposedHtml = {
    */
   scripts?: [ResourceId, ...ResourceId[]];
   messages?: MessageMap2;
-} & ComposedHtml1;
+} & StaticHtmlAdvancedContent1;
 /**
  * Plain text. Only RICH supports paired markers. Never evaluate resource or STORAGE tokens inside a translation.
- *
- * @minItems 1
- */
-export type LocalizedTextList8 = [LocalizedText, ...LocalizedText[]];
-export type ComposedHtml1 = {
-  [k: string]: unknown;
-};
-/**
- * Plain text. Only RICH supports paired markers. Never evaluate resource or STORAGE tokens inside a translation.
- *
- * @minItems 1
- */
-export type LocalizedTextList9 = [LocalizedText, ...LocalizedText[]];
-/**
- * Choose exactly one form. Keep item for existing localized documents without resource processing. Use the composed form to share structure across languages. Never mix the forms.
- *
- * This interface was referenced by `Course`'s JSON-Schema
- * via the `definition` "staticMdContent".
- */
-export type StaticMdContent =
-  | {
-      item: LocalizedTextList10;
-    }
-  | ComposedMarkdown;
-/**
- * The content, in markdown. It can show saved data with {{STORAGE: key}}, as described for the localized text list.
  *
  * @minItems 1
  */
 export type LocalizedTextList10 = [LocalizedText, ...LocalizedText[]];
-/**
- * Choose exactly one form. Keep item for existing localized documents without resource processing. Use the composed form to share structure across languages. Never mix the forms.
- *
- * This interface was referenced by `Course`'s JSON-Schema
- * via the `definition` "staticHtmlContent".
- */
-export type StaticHtmlContent =
-  | {
-      item: LocalizedTextList11;
-    }
-  | ComposedHtml;
-/**
- * The HTML markup shown to the student. It runs in the student's browser, so the frontend renders it in a sandboxed iframe rather than injecting it into the page: scripts run, but they have no access to the page or to the session of the student, and links open in a new tab. The markup must be self-contained: CSS, SVG and scripts written inline, with no external scripts or stylesheets. It can show saved data with {{STORAGE: key}}, as described for the localized text list: the value is escaped as HTML, and it is not resolved inside the <code>, <pre>, <script> and <style> elements.
- *
- * @minItems 1
- */
-export type LocalizedTextList11 = [LocalizedText, ...LocalizedText[]];
+export type StaticHtmlAdvancedContent1 = {
+  [k: string]: unknown;
+};
 /**
  * The prompt, in markdown. It is recommended to write prompts in English and to instruct the AI to answer in the student's language. It can reference saved data with {{STORAGE: key}}, using a key produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score, noul or action node, or a key of the context ('ctx.<name>', as described for the key of a comparison), such as {{STORAGE: f1.goal}}. The spaces around the key are optional, but 'STORAGE' must be followed directly by the colon. Before the prompt is sent, a key the student has not produced yet is replaced by an empty text, and a list of answers (a 'check' field) by its values separated by ', '.
  *
  * @minItems 1
  */
-export type LocalizedTextList12 = [LocalizedText, ...LocalizedText[]];
+export type LocalizedTextList11 = [LocalizedText, ...LocalizedText[]];
 /**
  * The id of the judgement node this content is written from. When set, the AI receives, after the prompt, the 'state' that node judged and the judgement itself, rendered in full: for each question its instructions and its answer -- on a score the level reached, with the text of every level of the scale and the weight the judgement put on each; on a choice the option picked; on a noul the probability of a yes -- then its points when there are any and its confidence, and the total of the node when its questions carry points. The prompt then only says how to write -- audience, length, tone, what to praise and what to correct -- and must not judge again: the level is settled, and a feedback that argues with it is the one thing this arrangement exists to prevent. The node is only reached when that judgement exists, so a course where the unconditional edge of the judge leads here is refused: there would be nothing to write from. {{STORAGE: key}} still works in the prompt for anything else. Optional.
  *
@@ -206,47 +179,35 @@ export type LocalizedTextList12 = [LocalizedText, ...LocalizedText[]];
  */
 export type FeedbackFrom = string;
 /**
- * Plain text. Only RICH supports paired markers. Never evaluate resource or STORAGE tokens inside a translation.
- *
- * @minItems 1
- */
-export type LocalizedTextList13 = [LocalizedText, ...LocalizedText[]];
-/**
  * The prompt describing the HTML to build. It is recommended to write prompts in English and to instruct the AI to answer in the student's language. It can reference saved data with {{STORAGE: key}}, using a key produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score, noul or action node, or a key of the context ('ctx.<name>', as described for the key of a comparison), such as {{STORAGE: f1.goal}}, resolved as described for the prompt of dynamic-md nodes. The HTML returned is rendered like the item of a static-html node, except that a {{STORAGE: key}} in it is not resolved.
  *
  * @minItems 1
  */
-export type LocalizedTextList14 = [LocalizedText, ...LocalizedText[]];
-/**
- * Plain text. Only RICH supports paired markers. Never evaluate resource or STORAGE tokens inside a translation.
- *
- * @minItems 1
- */
-export type LocalizedTextList15 = [LocalizedText, ...LocalizedText[]];
+export type LocalizedTextList12 = [LocalizedText, ...LocalizedText[]];
 /**
  * Text of the question in each language, in markdown.
  *
  * @minItems 1
  */
-export type LocalizedTextList16 = [LocalizedText, ...LocalizedText[]];
+export type LocalizedTextList13 = [LocalizedText, ...LocalizedText[]];
 /**
  * Text of the option in each language, in inline markdown.
  *
  * @minItems 1
  */
-export type LocalizedTextList17 = [LocalizedText, ...LocalizedText[]];
+export type LocalizedTextList14 = [LocalizedText, ...LocalizedText[]];
 /**
  * Explanation shown after the student answers, in markdown. It appears as soon as the question is answered, before the quiz saves its keys, so it should not show a key of its own quiz, such as its score: use a later node for that.
  *
  * @minItems 1
  */
-export type LocalizedTextList18 = [LocalizedText, ...LocalizedText[]];
+export type LocalizedTextList15 = [LocalizedText, ...LocalizedText[]];
 /**
  * Text shown above the fields, in markdown. For a writing task this is the assignment: what to write, how long it should be, what will be judged and what happens next. The 'label' of a field is a single line, so this is where the paragraphs, the lists and the worked example go. Optional.
  *
  * @minItems 1
  */
-export type LocalizedTextList19 = [LocalizedText, ...LocalizedText[]];
+export type LocalizedTextList16 = [LocalizedText, ...LocalizedText[]];
 /**
  * A single form field.
  *
@@ -262,7 +223,7 @@ export type FormField = {
    * Type of the field. It determines whether 'options' is used.
    */
   type: "text-line" | "text-area" | "radio" | "check" | "select";
-  label: LocalizedTextList20;
+  label: LocalizedTextList17;
   /**
    * Whether the student must answer this field before moving on.
    */
@@ -291,31 +252,31 @@ export type FormField = {
  *
  * @minItems 1
  */
-export type LocalizedTextList20 = [LocalizedText, ...LocalizedText[]];
+export type LocalizedTextList17 = [LocalizedText, ...LocalizedText[]];
 /**
  * Text of the option in each language, in inline markdown. A 'select' field shows it as plain text, since a drop-down list cannot hold formatting.
  *
  * @minItems 1
  */
-export type LocalizedTextList21 = [LocalizedText, ...LocalizedText[]];
+export type LocalizedTextList18 = [LocalizedText, ...LocalizedText[]];
 /**
  * Text of the question in each language, in markdown.
  *
  * @minItems 1
  */
-export type LocalizedTextList22 = [LocalizedText, ...LocalizedText[]];
+export type LocalizedTextList19 = [LocalizedText, ...LocalizedText[]];
 /**
  * Text of the affirmative answer in each language, when the default wording of the frontend should be replaced by something more specific, such as 'Yes, show me more'. Plain text. Optional.
  *
  * @minItems 1
  */
-export type LocalizedTextList23 = [LocalizedText, ...LocalizedText[]];
+export type LocalizedTextList20 = [LocalizedText, ...LocalizedText[]];
 /**
  * Text of the negative answer in each language, when the default wording of the frontend should be replaced by something more specific, such as 'No, move on'. Plain text. Optional.
  *
  * @minItems 1
  */
-export type LocalizedTextList24 = [LocalizedText, ...LocalizedText[]];
+export type LocalizedTextList21 = [LocalizedText, ...LocalizedText[]];
 /**
  * Name of the question, unique within the node. Together with the id of the node it forms the key of the answer in the record that tracks the student's progress: a question named 'track' in the node 'c1' answers to 'c1.track'. It cannot end in '-confidence' or '-points', which are the suffixes the node produces on its own, and it cannot be 'total' or 'percent', which a score node produces for the whole of it.
  *
@@ -428,11 +389,11 @@ export interface Section {
  */
 export interface Extras {}
 /**
- * Optional shared definitions. Use only with the explicit resource forms of content. Declaring resources never changes legacy item fields or unmodified prompts.
+ * Optional shared definitions, used only by static-html-advanced nodes. No other node type reads them.
  */
 export interface CourseResources {
   /**
-   * Shared stylesheets for composed static HTML.
+   * Shared stylesheets for static-html-advanced nodes.
    */
   styles?: {
     /**
@@ -441,7 +402,7 @@ export interface CourseResources {
     [k: string]: string;
   };
   /**
-   * Shared classic scripts for composed static HTML.
+   * Shared classic scripts for static-html-advanced nodes.
    */
   scripts?: {
     /**
@@ -450,7 +411,7 @@ export interface CourseResources {
     [k: string]: string;
   };
   /**
-   * Self-contained media. Use {{ASSET: id}} as a complete quoted src of img, audio, video or source or Markdown image destination. Keep alt text outside the asset. For inline SVG with localized labels use templates.
+   * Self-contained media. Use {{ASSET: id}} as a complete quoted src of img, audio, video or source. Keep alt text outside the asset. For inline SVG with localized labels use templates.
    */
   assets?: {
     /**
@@ -470,7 +431,7 @@ export interface CourseResources {
   messages?: MessageMap;
 }
 /**
- * Course-wide labels and prose shared by nodes. Local content.messages takes precedence.
+ * Course-wide labels and prose shared by static-html-advanced nodes. Local content.messages takes precedence.
  */
 export interface MessageMap {
   [k: string]: LocalizedTextList4;
@@ -618,14 +579,14 @@ export interface MessageMap1 {
   [k: string]: LocalizedTextList7;
 }
 /**
- * Optional dictionaries scoped to this course. Only messages are translated. Keep CSS, JavaScript, HTML structure and media here once. No player API, network lookup or implicit inclusion. Check references, language coverage, insertion contexts and cycles separately from JSON Schema. Use {{KIND: id}} with an uppercase kind and optional spaces or tabs around the ID. For translation extract source messages with stable IDs and context, never the assembled document. Keep existing localized fields such as titles.
+ * Optional dictionaries scoped to this course, used only by static-html-advanced nodes. Only messages are translated. Keep CSS, JavaScript, HTML structure and media here once. No player API, network lookup or implicit inclusion. Check references, language coverage, insertion contexts and cycles separately from JSON Schema. Use {{KIND: id}} with an uppercase kind and optional spaces or tabs around the ID. For translation extract source messages with stable IDs and context, never the assembled document. Keep existing localized fields such as titles.
  *
  * This interface was referenced by `Course`'s JSON-Schema
  * via the `definition` "courseResources".
  */
 export interface CourseResources1 {
   /**
-   * Shared stylesheets for composed static HTML.
+   * Shared stylesheets for static-html-advanced nodes.
    */
   styles?: {
     /**
@@ -634,7 +595,7 @@ export interface CourseResources1 {
     [k: string]: string;
   };
   /**
-   * Shared classic scripts for composed static HTML.
+   * Shared classic scripts for static-html-advanced nodes.
    */
   scripts?: {
     /**
@@ -643,7 +604,7 @@ export interface CourseResources1 {
     [k: string]: string;
   };
   /**
-   * Self-contained media. Use {{ASSET: id}} as a complete quoted src of img, audio, video or source or Markdown image destination. Keep alt text outside the asset. For inline SVG with localized labels use templates.
+   * Self-contained media. Use {{ASSET: id}} as a complete quoted src of img, audio, video or source. Keep alt text outside the asset. For inline SVG with localized labels use templates.
    */
   assets?: {
     /**
@@ -663,29 +624,28 @@ export interface CourseResources1 {
   messages?: MessageMap;
 }
 /**
+ * Markdown content written in advance, translated into every language of the course.
+ *
+ * This interface was referenced by `Course`'s JSON-Schema
+ * via the `definition` "staticMdContent".
+ */
+export interface StaticMdContent {
+  item: LocalizedTextList8;
+}
+/**
+ * Web content built in advance, translated into every language of the course.
+ *
+ * This interface was referenced by `Course`'s JSON-Schema
+ * via the `definition` "staticHtmlContent".
+ */
+export interface StaticHtmlContent {
+  item: LocalizedTextList9;
+}
+/**
  * Node-local translations, also available to included templates. Omit when shared messages suffice.
  */
 export interface MessageMap2 {
-  [k: string]: LocalizedTextList8;
-}
-/**
- * One Markdown body for all languages. No scripts, styles or HTML templates.
- *
- * This interface was referenced by `Course`'s JSON-Schema
- * via the `definition` "composedMarkdown".
- */
-export interface ComposedMarkdown {
-  /**
-   * Use {{MSG: id}} as literal text and {{ASSET: id}} as a complete Markdown image destination. Preserve STORAGE rules. Skip code, raw HTML and link URLs. Never interpret translated text as markup.
-   */
-  markdown: string;
-  messages?: MessageMap3;
-}
-/**
- * Local messages overriding shared entries by ID.
- */
-export interface MessageMap3 {
-  [k: string]: LocalizedTextList9;
+  [k: string]: LocalizedTextList10;
 }
 /**
  * A prompt the AI runs to generate markdown during the course. It usually exists in a single language, and the answer is generated in the student's language. The generated result must be saved in the record that tracks the student's progress, so that the node always shows the same content whenever the student comes back to it. It produces one key, '<id>.text', holding that generated content: a node with id 'dm1' therefore produces 'dm1.text'. That key is what lets a later judgement read a challenge written for this student, so that the AI judging the answer sees the same task the student saw. Because the content is generated once and kept, the key does not change when the student comes back. The generated content is shown as the AI returned it: a {{STORAGE: key}} in it is not resolved.
@@ -694,15 +654,8 @@ export interface MessageMap3 {
  * via the `definition` "dynamicMdContent".
  */
 export interface DynamicMdContent {
-  prompt: LocalizedTextList12;
+  prompt: LocalizedTextList11;
   from?: FeedbackFrom;
-  messages?: MessageMap4;
-}
-/**
- * Presence opts the authored prompt into {{MSG: id}} substitution as plain text in the requested course language. Use {} to access only shared messages. Resolve alongside STORAGE in one pass. Never expand tokens in generated output or insert executable resources into prompts.
- */
-export interface MessageMap4 {
-  [k: string]: LocalizedTextList13;
 }
 /**
  * A prompt the AI runs to generate web content during the course. It usually exists in a single language, and the answer is generated in the student's language. The generated result must be saved in the record that tracks the student's progress, so that the node always shows the same content whenever the student comes back to it. It produces one key, '<id>.text', holding that generated markup, on the same terms as a dynamic-md node. Because this markup is written by the AI at run time and never reviewed by the author, the frontend must render it in a sandboxed iframe, without access to the session of the student.
@@ -711,15 +664,8 @@ export interface MessageMap4 {
  * via the `definition` "dynamicHtmlContent".
  */
 export interface DynamicHtmlContent {
-  prompt: LocalizedTextList14;
+  prompt: LocalizedTextList12;
   from?: FeedbackFrom;
-  messages?: MessageMap5;
-}
-/**
- * Presence opts the authored prompt into {{MSG: id}} substitution as plain text in the requested course language. Use {} to access only shared messages. Resolve alongside STORAGE in one pass. Never expand tokens in generated output or insert executable resources into prompts.
- */
-export interface MessageMap5 {
-  [k: string]: LocalizedTextList15;
 }
 /**
  * A set of objective questions the student answers. It produces three keys in the record that tracks the student's progress, where <id> is the id of the node: '<id>.score' (how many answers were right), '<id>.total' (how many questions there are) and '<id>.percent' (the share of right answers, from 0 to 100). A node with id 'q1' therefore produces 'q1.score', 'q1.total' and 'q1.percent'. A question that carries a 'key' produces one more key, holding the 'value' of the option the student picked. They can be used in the prompt of dynamic-md and dynamic-html nodes and in the text shown to the student with {{STORAGE: key}}, and in the 'when' of the edges.
@@ -747,14 +693,14 @@ export interface QuizQuestion {
    * Name of the question, unique within the quiz. It makes this single answer addressable: a question named 'fractions' in the node 'q1' produces the key 'q1.fractions', holding the 'value' of the option the student picked. It cannot be 'score', 'total' or 'percent', which the quiz already produces on its own. Omit it when only the overall score matters. Optional.
    */
   key?: string;
-  question: LocalizedTextList16;
+  question: LocalizedTextList13;
   /**
    * Answer options, in display order. Exactly one of them must have 'correct' set to true. The frontend shows them in the order listed and never shuffles them, so the position of the correct option is the author's choice and should vary from question to question.
    *
    * @minItems 2
    */
   options: [QuizOption, QuizOption, ...QuizOption[]];
-  feedback?: LocalizedTextList18;
+  feedback?: LocalizedTextList15;
 }
 /**
  * One answer option of a question.
@@ -767,7 +713,7 @@ export interface QuizOption {
    * Identifier of the option, unique within the question. It is what gets stored when the student picks this option, and what the 'when' of an edge is compared to, so it must not change with the language of the labels.
    */
   value: string;
-  label: LocalizedTextList17;
+  label: LocalizedTextList14;
   /**
    * Whether this is the correct answer. Exactly one option of the question has it set to true.
    */
@@ -780,7 +726,7 @@ export interface QuizOption {
  * via the `definition` "formContent".
  */
 export interface FormContent {
-  instructions?: LocalizedTextList19;
+  instructions?: LocalizedTextList16;
   /**
    * Fields of the form, in display order.
    *
@@ -800,7 +746,7 @@ export interface FormOption {
    * Identifier of the option, unique within the field. It is what gets stored when the student picks this option, and what the 'when' of an edge is compared to, so it must not change with the language of the labels.
    */
   value: string;
-  label: LocalizedTextList21;
+  label: LocalizedTextList18;
 }
 /**
  * A yes/no question the student answers. It produces one key in the record that tracks the student's progress, '<id>.answer', holding true when the student answered yes and false when the student answered no: a node with id 'b1' therefore produces 'b1.answer'. It can be used in the prompt of dynamic-md and dynamic-html nodes and in the text shown to the student with {{STORAGE: key}}, and in the 'when' of the edges, which is its main use: one edge for the yes path and one for the no path, so that the course continues into a longer or a shorter track.
@@ -809,9 +755,9 @@ export interface FormOption {
  * via the `definition` "boolContent".
  */
 export interface BoolContent {
-  question: LocalizedTextList22;
-  "yes-label"?: LocalizedTextList23;
-  "no-label"?: LocalizedTextList24;
+  question: LocalizedTextList19;
+  "yes-label"?: LocalizedTextList20;
+  "no-label"?: LocalizedTextList21;
   /**
    * Answer preselected when the node is shown. Omit it to leave both answers unselected, which forces the student to choose. Optional.
    */

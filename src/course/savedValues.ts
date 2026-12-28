@@ -1,5 +1,5 @@
 /**
- * The fields of a node, outside a composed body, that show the student a saved value through {{STORAGE: key}}. One
+ * The fields of a node, outside the body of an advanced HTML node, that show the student a saved value through {{STORAGE: key}}. One
  * list for the validator, which checks the keys they read (validate/rules.ts), and for renaming and pasting nodes,
  * which point them at the new ids (ops.ts): a field that comes to accept {{STORAGE}} goes in here, and both follow.
  *

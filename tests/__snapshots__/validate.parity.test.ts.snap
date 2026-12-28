@@ -101,7 +101,7 @@ exports[`validator parity with the player's validate.php > world-cats-1-mini: im
 
 exports[`validator parity with the player's validate.php > world-cats-1-mini: invalid type 1`] = `
 [
-  "ERROR   node sm1: invalid type 'video' (one of ['action', 'bool', 'choice', 'dynamic-html', 'dynamic-md', 'form', 'noul', 'quiz', 'score', 'static-html', 'static-md'])",
+  "ERROR   node sm1: invalid type 'video' (one of ['action', 'bool', 'choice', 'dynamic-html', 'dynamic-md', 'form', 'noul', 'quiz', 'score', 'static-html', 'static-html-advanced', 'static-md'])",
   "ERROR   edge sm1 -> sh1: 'from' points to 'sm1', which is not a node",
   "ERROR   info.start: start node 'sm1' does not exist",
 ]
@@ -366,7 +366,7 @@ exports[`validator parity with the player's validate.php > world-cats-2-short: i
 
 exports[`validator parity with the player's validate.php > world-cats-2-short: invalid type 1`] = `
 [
-  "ERROR   node sm1: invalid type 'video' (one of ['action', 'bool', 'choice', 'dynamic-html', 'dynamic-md', 'form', 'noul', 'quiz', 'score', 'static-html', 'static-md'])",
+  "ERROR   node sm1: invalid type 'video' (one of ['action', 'bool', 'choice', 'dynamic-html', 'dynamic-md', 'form', 'noul', 'quiz', 'score', 'static-html', 'static-html-advanced', 'static-md'])",
   "ERROR   edge sm1 -> sh1: 'from' points to 'sm1', which is not a node",
   "ERROR   info.start: start node 'sm1' does not exist",
 ]
@@ -779,7 +779,7 @@ exports[`validator parity with the player's validate.php > world-cats-3-full: im
 
 exports[`validator parity with the player's validate.php > world-cats-3-full: invalid type 1`] = `
 [
-  "ERROR   node sm1: invalid type 'video' (one of ['action', 'bool', 'choice', 'dynamic-html', 'dynamic-md', 'form', 'noul', 'quiz', 'score', 'static-html', 'static-md'])",
+  "ERROR   node sm1: invalid type 'video' (one of ['action', 'bool', 'choice', 'dynamic-html', 'dynamic-md', 'form', 'noul', 'quiz', 'score', 'static-html', 'static-html-advanced', 'static-md'])",
   "ERROR   edge sm1 -> f1: 'from' points to 'sm1', which is not a node",
   "ERROR   info.start: start node 'sm1' does not exist",
   "WARNING node sm5: content is very short (29 words) for a teaching node",

@@ -336,7 +336,10 @@ export function Canvas() {
     [openArrangeMenu],
   );
 
-  const onPaneClick = useCallback(() => useEditor.getState().select({ nodes: [], edge: null }), []);
+  const onPaneClick = useCallback(() => {
+    useUi.getState().setPart(null);
+    useEditor.getState().select({ nodes: [], edge: null });
+  }, []);
 
   const onDrop = useCallback(
     (event: React.DragEvent) => {

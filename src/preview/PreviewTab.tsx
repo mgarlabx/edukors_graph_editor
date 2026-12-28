@@ -4,9 +4,10 @@
  * the path and why each branch was taken, and what the course wrote to the
  * console. With the map beside it (the "map-player" tab), the course's map
  * follows the student from step to step, as the server's player_map.php does.
+ * Its steps take no clicks here; it can be dragged and zoomed.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useEditor } from "../store/editor";
+import { isPreviewTab, useEditor } from "../store/editor";
 import { usePrefs } from "../store/prefs";
 import { useUi } from "../store/ui";
 import { useResizable } from "../ui/resize";
@@ -17,13 +18,15 @@ import { currentThisGraph, useCurrentThisGraph } from "../store/thisGraph";
 import { ActionDialog, type ActionRequest } from "./ActionDialog";
 import { buildViewer } from "../app/export";
 import { answer } from "./host";
-import { followPreview, shownNode } from "./follow";
+import { followPreview, onCover, shownNode } from "./follow";
+import { BarTools } from "../common/ViewBar";
+import { Tool } from "../common/Tool";
 import { chooseEdge, summarize } from "../course/condition";
 import { keysOfCourse, scaleLabel } from "../course/keys";
 import { localize } from "../course/localize";
 import { formatCost } from "../ai/client";
 import { IconButton, Tabs } from "../ui/controls";
-import { EditIcon, ExitFullscreenIcon, SidebarIcon } from "../ui/icons";
+import { ExitFullscreenIcon, RefreshIcon, SidebarIcon } from "../ui/icons";
 import { openLink } from "../app/platform";
 import { currentTheme, useTheme } from "../app/theme";
 import { useFrameDoc } from "../app/frames";
@@ -45,6 +48,8 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
   const reload = usePreview((s) => s.reload);
   const seed = usePreview((s) => s.seed);
   const lang = usePreview((s) => s.lang);
+  const tab = useEditor((s) => s.tab);
+  useInspector();
   const [side, setSide] = useState<Side>("calls");
   const [alone, setAlone] = useState<Half | null>(null);
   const sideOpen = useUi((s) => s.previewSide);
@@ -73,6 +78,10 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
     [reload, frozen, frozenContext, hasKey],
   );
   const playerDoc = useFrameDoc(html);
+  // A rebuilt player takes the place of the one before only once its document is there: a frame made any earlier would
+  // ask for the old document, already dropped, and stay blank.
+  const playerKey = useRef("");
+  if (playerDoc.ready) playerKey.current = `${reload} ${playerDoc.src ?? ""}`;
 
   useEffect(() => {
     const onMessage = async (event: MessageEvent) => {
@@ -221,41 +230,29 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
             <ExitFullscreenIcon />
           </IconButton>
         )}
-        <div className="preview-bar">
-          <button className="btn btn-small" onClick={() => usePreview.getState().restart()}>
-            ↺ {t("preview.restart")}
-          </button>
-          <OnScreen />
-          {changed && (
-            <button
-              className="btn btn-small btn-primary"
-              onClick={applyEdits}
-              title={t("preview.reloadHint")}
-            >
-              ⟳ {t("preview.reload")}
-            </button>
-          )}
-          <span className="spacer" />
-          {!hasKey && (
-            <span className="notice notice-warning inline">
-              {t("preview.noKey")}{" "}
-              <button className="link" onClick={() => useUi.getState().open("prefs")}>
-                {t("preview.configure")}
-              </button>
-            </span>
-          )}
-          <IconButton title={t("preview.calls")} aria-pressed={sideOpen} className={sideOpen ? "is-on" : ""} onClick={() => useUi.getState().toggleSidebar(true)}>
-            <SidebarIcon />
-          </IconButton>
-        </div>
+        {isPreviewTab(tab) && !presenting && (
+          <BarTools>
+            {!hasKey && (
+              <span className="notice notice-warning inline">
+                {t("preview.noKey")}{" "}
+                <button className="link" onClick={() => useUi.getState().open("prefs")}>
+                  {t("preview.configure")}
+                </button>
+              </span>
+            )}
+            {changed && <Tool id="apply" className="is-main" icon={<RefreshIcon />} label={t("preview.reload")} onClick={applyEdits} />}
+            <Tool id="calls" icon={<SidebarIcon />} label={t("preview.calls")} pressed={sideOpen} onClick={() => useUi.getState().toggleSidebar(true)} />
+          </BarTools>
+        )}
         <div className={`preview-stage ${withMap ? "with-map" : ""} ${withMap && alone ? `alone-${alone}` : ""}`}>
           <iframe
-            key={reload + (frozen === course ? 0 : 0)}
+            key={playerKey.current}
             ref={frame}
             className="preview-frame"
             title={t("preview.title")}
             sandbox="allow-scripts allow-popups allow-forms allow-modals allow-popups-to-escape-sandbox"
-            {...playerDoc}
+            src={playerDoc.src}
+            srcDoc={playerDoc.srcDoc}
           />
           {withMap && <CourseMap course={frozen} alone={alone} setAlone={setAlone} />}
         </div>
@@ -286,6 +283,21 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
   );
 }
 
+/** What the inspector shows as the student goes along: the info on the cover, then each step. */
+function useInspector() {
+  const course = useEditor((s) => s.course);
+  const docId = useEditor((s) => s.docId);
+  // The preview stays mounted behind the other views: coming back to it counts too, and so does any other selection.
+  const tab = useEditor((s) => s.tab);
+  const selection = useEditor((s) => s.selection);
+  const states = usePreview((s) => s.states);
+  const screen = usePreview((s) => s.screen);
+  const shown = shownNode({ states, screen });
+  const inPreview = isPreviewTab(tab);
+  useEffect(onCover, [screen.cover, inPreview, docId]);
+  useEffect(followPreview, [shown, course, tab, selection]);
+}
+
 /**
  * The map of the course beside the player: the viewer, told where the student
  * is every time the player saves -- {edukors: "player-state", state: {currentId,
@@ -296,7 +308,7 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
  */
 function CourseMap({ course, alone, setAlone }: { course: Course; alone: Half | null; setAlone: (half: Half | null) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const html = useMemo(() => buildViewer(course), [course]);
+  const html = useMemo(() => buildViewer(course, { still: true }), [course]);
   const mapDoc = useFrameDoc(html);
   const states = usePreview((s) => s.states);
   const state = currentState({ states });
@@ -340,50 +352,10 @@ function CourseMap({ course, alone, setAlone }: { course: Course; alone: Half | 
   return (
     <>
       {button("course")}
-      <iframe ref={frame} className="preview-map" title={t("preview.map")} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" {...mapDoc} />
+      <iframe ref={frame} className="preview-map" title={t("preview.map")} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" src={mapDoc.src} srcDoc={mapDoc.srcDoc} />
       {button("map")}
     </>
   );
-}
-
-/** The node the player is showing; a click shows it on the graph. */
-function OnScreen() {
-  const course = useEditor((s) => s.course)!;
-  const lang = useEditor((s) => s.canvasLang);
-  const states = usePreview((s) => s.states);
-  const screen = usePreview((s) => s.screen);
-  const state = currentState({ states });
-  const shown = shownNode({ states, screen });
-  // The preview stays mounted behind the other views: coming back to it counts too, and so does any other selection.
-  const tab = useEditor((s) => s.tab);
-  const selection = useEditor((s) => s.selection);
-  useEffect(followPreview, [shown, course, tab, selection]);
-  if (!state || screen.cover) return null;
-  const id = shown;
-  if (!id) return <span className="small muted">{t("preview.finished")}</span>;
-  const node = course.nodes.find((n) => n.id === id);
-  return (
-    <span className="row small">
-      <span className="muted">{t("preview.showing")}</span>
-      <button className="chip" disabled={!node} onClick={() => useEditor.getState().reveal({ node: id })} title={node ? `${localize(node.title, lang)} — ${t("preview.showInGraph")}` : undefined}>
-        {id}
-      </button>
-      <IconButton title={t("preview.editNode")} disabled={!node} onClick={() => editNode(id)}>
-        <EditIcon />
-      </IconButton>
-    </span>
-  );
-}
-
-/**
- * The node on screen in the inspector, in the left sidebar, with the preview
- * left where it is: the sidebar is Common's, opened by its own toolbar toggle.
- */
-function editNode(id: string) {
-  useEditor.getState().select({ nodes: [id], edge: null });
-  useUi.setState({ inspector: true });
-  const toggle = document.querySelector<HTMLElement>('[data-command="sidebar"]');
-  if (toggle && toggle.getAttribute("aria-pressed") !== "true") toggle.click();
 }
 
 function Calls() {

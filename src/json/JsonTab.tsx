@@ -14,8 +14,47 @@ import { isDark as dark, type monaco } from "./monaco";
 import { useEditor } from "../store/editor";
 import { onLeave } from "../store/docs";
 import { stringify, syntaxErrorAt } from "../course/serialize";
+import { BarTools } from "../common/ViewBar";
+import { Tool } from "../common/Tool";
+import { FoldAllIcon, FormatIcon, SearchIcon, SuggestIcon, UnfoldAllIcon } from "../ui/icons";
+import { difference, outline } from "./outline";
 import { t } from "../i18n";
 import { jsonEditor, trackEditor } from "./ref";
+
+/** Another text in place of the one there, changing only what differs, so that what is folded stays so. */
+function put(editor: monaco.editor.IStandaloneCodeEditor, text: string) {
+  const model = editor.getModel()!;
+  // Monaco counts what it holds, whose line ends may be "\r\n".
+  const next = text.replace(/\r?\n/g, model.getEOL());
+  const { from, to, text: put } = difference(model.getValue(), next);
+  if (from === to && !put) return;
+  const [start, end] = [model.getPositionAt(from), model.getPositionAt(to)];
+  editor.executeEdits("store", [{ range: { startLineNumber: start.lineNumber, startColumn: start.column, endLineNumber: end.lineNumber, endColumn: end.column }, text: put }]);
+}
+
+/** The names of the first level stand out, with a line between them, and a fine one between the nodes. */
+function markSections(editor: monaco.editor.IStandaloneCodeEditor) {
+  const marks = editor.createDecorationsCollection();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const draw = () => {
+    const { sections, nodes } = outline(editor.getValue());
+    const line = (number: number, className: string) => ({ range: { startLineNumber: number, startColumn: 1, endLineNumber: number, endColumn: 1 }, options: { isWholeLine: true, className } });
+    marks.set([
+      ...sections.map(({ name, from, column }) => ({ range: { startLineNumber: from, startColumn: column, endLineNumber: from, endColumn: column + name.length + 2 }, options: { inlineClassName: "egf-top" } })),
+      ...sections.filter((s, i) => i > 0 && sections[i - 1].to < s.from).map((s) => line(s.from, "egf-next")),
+      ...nodes.map((n) => line(n, "egf-node")),
+    ]);
+  };
+  draw();
+  const typed = editor.onDidChangeModelContent(() => {
+    clearTimeout(timer);
+    timer = setTimeout(draw, 80);
+  });
+  editor.onDidDispose(() => {
+    clearTimeout(timer);
+    typed.dispose();
+  });
+}
 
 export default function JsonTab() {
   const course = useEditor((s) => s.course);
@@ -34,7 +73,7 @@ export default function JsonTab() {
     const text = stringify(course, style);
     if (editor.getValue() !== text) {
       const selection = editor.getSelection();
-      editor.executeEdits("store", [{ range: editor.getModel()!.getFullModelRange(), text }]);
+      put(editor, text);
       if (selection) editor.setSelection(selection);
       setParseError(null);
     }
@@ -44,6 +83,7 @@ export default function JsonTab() {
     editorRef.current = editor;
     jsonEditor.current = editor;
     editor.onDidDispose(trackEditor(editor));
+    markSections(editor);
   };
 
   /** What was typed, into the course; reads the store, not the render, as it may run on the way out. */
@@ -81,9 +121,37 @@ export default function JsonTab() {
     timer.current = setTimeout(commit, 450);
   };
 
+  const run = (id: string, args?: unknown) => {
+    const editor = editorRef.current;
+    editor?.focus();
+    return editor?.getAction(id)?.run(args);
+  };
+  // Everything closed but the course itself: its first level stays in sight.
+  const foldAll = async () => {
+    await run("editor.foldAll");
+    await run("editor.unfold", { selectionLines: [0], levels: 1 });
+    editorRef.current?.setScrollTop(0);
+  };
+  // The text as the editor writes the course, in the style of its file.
+  const format = () => {
+    const editor = editorRef.current;
+    commit();
+    const { course: current, style: currentStyle } = useEditor.getState();
+    if (editor && current && !syntaxErrorAt(editor.getValue())) put(editor, stringify(current, currentStyle));
+  };
+
   if (!course) return null;
   return (
     <div className="json-tab">
+      <BarTools>
+        <Tool id="search" icon={<SearchIcon />} label={t("json.search")} onClick={() => void run("actions.find")} />
+        <span className="separator" aria-hidden="true" />
+        <Tool id="unfold-all" icon={<UnfoldAllIcon />} label={t("json.unfoldAll")} onClick={() => void run("editor.unfoldAll")} />
+        <Tool id="fold-all" icon={<FoldAllIcon />} label={t("json.foldAll")} onClick={() => void foldAll()} />
+        <span className="separator" aria-hidden="true" />
+        <Tool id="suggest" icon={<SuggestIcon />} label={t("json.suggest")} onClick={() => void run("editor.action.triggerSuggest")} />
+        <Tool id="format" icon={<FormatIcon />} label={t("json.format")} disabled={!!parseError} onClick={format} />
+      </BarTools>
       {parseError && <div className="notice notice-error json-error">{t("json.invalid")}: {parseError}</div>}
       <Editor
         defaultLanguage="json"
@@ -101,6 +169,8 @@ export default function JsonTab() {
           scrollBeyondLastLine: false,
           automaticLayout: true,
           formatOnPaste: false,
+          showFoldingControls: "always",
+          foldingHighlight: false,
         }}
       />
     </div>

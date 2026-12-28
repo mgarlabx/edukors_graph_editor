@@ -54,10 +54,11 @@ Version 2.20 cannot open `.egrx` files. To take a course back to it, use **Expor
 
 | Part | What it does |
 | --- | --- |
-| **Top bar** | From left to right: the logo (opens edukors.org); **File** (New, Open, Recent, Save, Export, Show in folder); the **Map / EGF / Preview / Preview with map** views; Undo and Redo; Cut, Copy, Paste, Duplicate and Delete; **Insert node**, **Fit the graph** and **Problems**; **Settings** and **Help**. At the far right, the **Sidebar** button (the inspector) and the **AI assistant** button. |
+| **Top bar** | From left to right: the logo (opens edukors.org); **File** (New, Open, Recent, Save, Export, Show in folder); the **Map / EGF / Preview / Preview with map** views; Undo and Redo; Cut, Copy, Paste, Duplicate and Delete; **Insert node**, **Fit the graph** and **Problems**; **Settings** and **Help**. At the far right, the **AI assistant** button. |
 | **Course tabs** (just below) | One open course per tab; ＋ creates a new course. |
+| **Second bar** (above the work area) | The same in every view, with icons only; rest the mouse on one to read its name. The **»** and **«** arrows, at the left end, open and close the inspector. **Info** shows the course's information in it, and **Resources**, the shared resources. In the Preview, **Node** shows the step on screen. The icon of what the inspector is showing has a filled background. The commands of the view are on the right. |
 | **Map** (center) | The steps and the arrows. Drag the steps to arrange them, or drag a section's title to move the whole section; ⇧⌘L arranges everything automatically. |
-| **Inspector** (sidebar, on the left) | The content of whatever is selected. The title, the type and the id stay fixed at the top; below, the step is split in two parts: *General data* (identification, exits and extras) and the part for its type (the content, the questions, the judgement…). It starts closed; the **Sidebar** button, at the far right of the top bar, opens and closes it. Its edge can be dragged to change its width. With nothing selected, it shows the course's information. |
+| **Inspector** (sidebar, on the left) | The content of whatever is selected. The title, the type and the id stay fixed at the top; below, three tabs: **Data** (the identification), **Specs** (what belongs to its type: the content, the questions, the judgement…) and **Extras**. It starts closed; the **»** and **«** arrows of the second bar open and close it. Its edge can be dragged to change its width. With nothing selected, it shows the course's information. |
 | **AI assistant** (on the right) | The assistant's panel (section 12). It opens and closes with its own button, independently of the inspector: both can be open together. |
 
 With no course open, the bar shows only New, Open, Recent, Settings and Help.
@@ -83,6 +84,15 @@ To **bring steps from one course to another**: select the steps on the map, pres
 
 You can also paste onto the map a step copied from the **EGF** tab (the whole step object, from `{` to `}`).
 
+### The EGF view
+
+The **EGF** view shows the course file as text. The small arrows next to the line numbers close and open each part; a line separates the sections of the file, and a dotted line separates the steps. On the second bar:
+
+- **Search the file**, with the previous and next buttons in the search box itself.
+- **Expand all** and **Collapse all**. Collapse all leaves only the sections in sight.
+- **Suggest what to write here** shows what fits where the cursor is.
+- **Format** tidies the spaces and line breaks.
+
 ## 4. The step types
 
 **What the student sees**
@@ -91,6 +101,7 @@ You can also paste onto the map a step copied from the **EGF** tab (the whole st
 | --- | --- |
 | Text | A lesson written in markdown (headings, lists, bold, images, formulas). |
 | HTML | A ready-made interactive page (simulations, charts). |
+| Advanced HTML | A page with a single structure for every language, messages translated separately and the course's shared resources (section 5). |
 | AI text | The AI writes the text on the spot, for that student (for example, a review of what they got wrong). |
 | AI HTML | The AI builds a page for that student. |
 | Quiz | Multiple-choice questions, each with one correct option. |
@@ -149,16 +160,18 @@ In the content editor, select the link's text, click the window icon beside the 
 
 On narrow screens, such as a phone's, the window takes almost the whole width in all three sizes. The address must start with `https://`. Some sites do not allow being opened inside another page and show as blocked: try the link in the preview and, if that happens, use an ordinary link.
 
-### One body for every language
+### Advanced HTML: one structure for every language
 
-In a course with several languages, an elaborate *HTML* step would need a whole copy per language. Instead, in a *Text* or *HTML* step that is still empty, click **One body for every language**: the structure is written once, and only the **messages** are translated.
+In a course with several languages, an elaborate *HTML* step would need a whole copy per language. In an *Advanced HTML* step the structure is written once, and only the **messages** are translated. Only this type of step uses the course's shared resources.
 
-- In the body, `{{MSG: name}}` shows the message of that name in the student's language. Create the messages right below, in the step itself, and translate them by switching the language of the texts at the top of the inspector. Without a translation, the source language's text is shown.
-- What several steps use belongs to the course: click an empty area of the map and open the **Specs** tab. There are the **shared messages**, the **templates** (pieces of HTML, `{{TEMPLATE: name}}`), the **styles**, the **scripts** and the **embedded media** (`<img src="{{ASSET: name}}">` in HTML, `![]({{ASSET: name}})` in text).
-- To highlight part of a message in HTML, use `{{RICH: name}}` and mark the part: `Count to [[focus]]three[[/focus]].` The template `focus` says how it looks: `<strong>{{SLOT}}</strong>`.
-- **View** shows the result in the chosen language. A wrong name appears in the **Problems** panel, with the step and the field.
+- In the inspector, the groups have the names used in the course file (`html` or `template`, `styles`, `scripts`, `messages`) and start closed.
+- Choose **html** to write the page in the step itself, or **template** to use a template of the course: it is one or the other. When you switch, what was on the other side is kept while the course is open, and comes back if you switch back.
+- `{{MSG: name}}` shows the message of that name in the student's language. Create the messages in `messages`, in the step itself, and translate them by switching the language of the texts at the top of the inspector. They are listed in the order the text uses them. Without a translation, the source language's text is shown.
+- What several steps use belongs to the course: click **Resources**, on the second bar. There are `messages` (shared messages), `templates` (pieces of HTML, `{{TEMPLATE: name}}`), `styles`, `scripts` and `assets` (embedded media, `<img src="{{ASSET: name}}">`).
+- To highlight part of a message, use `{{RICH: name}}` and mark the part: `Count to [[focus]]three[[/focus]].` The template `focus` says how it looks: `<strong>{{SLOT}}</strong>`.
+- In the content editor, **View** shows the result in the chosen language; the text is one and the same. A wrong name appears in the **Problems** panel, with the step and the field.
 
-Embedded media makes the course file larger: prefer small images. Before publishing, check that your platform already accepts courses with shared resources; the Preview and the exported **Player (HTML)** do.
+Embedded media makes the course file larger: prefer small images. Before publishing, check that your platform already accepts *Advanced HTML* steps; the Preview and the exported **Player (HTML)** do.
 
 ## 6. Different paths for different students
 
@@ -239,7 +252,7 @@ In the **Preview** view you take the course as the student would, with the real 
 
 1. In **Settings → Preview AI**, paste your **OpenRouter key** and click **Store key**. It is kept encrypted by the system itself and is never shown to the editor's page; **Delete** removes it. The same section holds the **Generation** and **Judgement** models, with the same values as the player.
 2. The AI texts are generated on the spot; the AI's grades and choices are made as on the server, with the same model and the same limits.
-3. Next to **Start over**, **Showing** gives the id of the step on screen, also when the student reviews an earlier step. Click it to go to that step on the map; the preview carries on from where it was. The pencil next to it opens that step in the inspector, in the left sidebar, without leaving the preview. With the sidebar open, the inspector always shows the step on screen; to edit the course details or an arrow, go back to the map.
+3. On the second bar, **Node** opens the step on screen in the inspector, without leaving the preview; the button's tooltip gives the id of the step. While the inspector is open, it follows the student from step to step, also when they review an earlier one. **Info** and **Resources** show the course in place of the step, until you click **Node**. On the start screen, the inspector shows the course's information. To start over, use the player's own button.
 4. The button at the right end of the preview's bar opens and closes the **Calls, state, path and console** panel (it starts closed):
    - **Calls**: every call to the AI, with model, tokens, cost and time. Click one to see what was sent and the answer.
    - **State**: everything the student has produced so far. In the **State** window you can download the state as JSON and upload a file: check the text and click **Apply** for the preview to go on from there.
@@ -247,7 +260,7 @@ In the **Preview** view you take the course as the student would, with the real 
    - **Console**: what the course writes to the browser's console and the errors it leaves unhandled, including those of an HTML page, each line with the time and the step it came from. Use it to understand why a simulation doesn't work.
 5. If you edit the course with the preview open, click **Apply changes** to reload while keeping the student where they are. Saving the file does the same.
 6. The links in a step open in your computer's browser, and the preview stays where it was. A `peekframe` link opens in the window over the course; there, a site that depends on cookies or a sign-in may not work as it does in the player.
-7. The **Preview with map** view (⇧⌘P) is the same preview with the course map beside it, as the student sees it on the platform: the map marks the steps already done and the path taken, and follows the current step. The arrows on the line between the two halves widen one of them. Switching between the two views does not restart the student.
+7. The **Preview with map** view (⇧⌘P) is the same preview with the course map beside it, as the student sees it on the platform: the map marks the steps already done and the path taken, and follows the current step. The arrows on the line between the two halves widen one of them. The map there only follows along: clicking a step does nothing, but you can drag and zoom. Switching between the two views does not restart the student.
 
 **The test context.** In **Settings → This graph → Test context**, write what a platform would know about the student, as a JSON object: `{"name": "Ana", "prev": {"level": 2}}`. The preview hands it to the course as the player would, and the keys show up as `ctx.name` and `ctx.prev.level` (letters become lowercase; `_` and spaces become `-`). Whatever cannot become a key (an empty value, a list with numbers) is listed below the field, with the reason. The test context's keys also appear in the condition editor's list and in the `{{` list. Leave the field empty to test as an anonymous student; after changing it, save the file (or click **Apply changes**) and the preview uses it.
 

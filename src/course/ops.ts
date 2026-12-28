@@ -7,10 +7,10 @@
  * edges of its own node, leaving every other edge where it was.
  */
 import type { Condition, Course, CourseEdge, CourseNode, NodeType } from "../schema/types";
-import { emptyLoc, isJudge, newNode, nextId, NODE_TYPES } from "./nodeTypes";
+import { emptyLoc, isAdvanced, isJudge, newNode, nextId, NODE_TYPES } from "./nodeTypes";
 import { keysOfNode } from "./keys";
 import { savedValueFields } from "./savedValues";
-import { htmlSites, markdownSites, MARKER, own, type Kind, type ResourceSet } from "./resources";
+import { htmlSites, MARKER, own, type Kind, type ResourceSet } from "./resources";
 
 const ids = (c: Course) => c.nodes.map((n) => n.id);
 
@@ -156,8 +156,8 @@ function renameRefs(nodes: CourseNode[], edges: CourseEdge[], rename: Rename) {
         if (typeof item?.instructions === "string") item.instructions = replaceKeyRefs(item.instructions, rename);
     // What the student reads, and what a form field starts from.
     for (const { holder, field } of savedValueFields(n)) holder[field] = replaceInTexts(holder[field], rename);
-    // The body of a composed static node.
-    for (const field of ["html", "markdown"]) if (typeof content[field] === "string") content[field] = replaceKeyRefs(content[field], rename);
+    // The body of an advanced HTML node.
+    if (isAdvanced(n.type) && typeof content.html === "string") content.html = replaceKeyRefs(content.html, rename);
     // What an action sends.
     if (n.type === "action" && content.parameters && typeof content.parameters === "object")
       for (const [name, value] of Object.entries(content.parameters))
@@ -216,19 +216,12 @@ const visitMessage = (list: unknown, visit: Visit) => {
 /** `renaming`: the node's own messages change names along with the shared ones, so that they go on replacing them in the templates. */
 function visitNode(node: CourseNode, visit: Visit, renaming = false) {
   const content = node.content;
-  if (!isMap(content)) return;
+  if (!isAdvanced(node.type) || !isMap(content)) return;
   // The node's own messages come before the course's: a reference to one is not to the resources.
   const local: Visit = (kind, id) => (!renaming && kind === "messages" && isMap(content.messages) && own(content.messages, id) !== undefined ? id : visit(kind, id));
-  if (node.type === "static-html" && content.item === undefined) {
-    if (typeof content.html === "string") content.html = visitBody(content.html, htmlSites(content.html), local);
-    if (typeof content.template === "string") content.template = visit("templates", content.template);
-    for (const kind of ["styles", "scripts"] as const) if (Array.isArray(content[kind])) content[kind] = content[kind].map((id) => (typeof id === "string" ? visit(kind, id) : id));
-  } else if (node.type === "static-md" && content.item === undefined) {
-    if (typeof content.markdown === "string") content.markdown = visitBody(content.markdown, markdownSites(content.markdown), local);
-  } else if ((node.type === "dynamic-md" || node.type === "dynamic-html") && isMap(content.messages)) {
-    if (Array.isArray(content.prompt))
-      for (const e of content.prompt) if (typeof e?.text === "string") e.text = e.text.replace(/\{\{MSG:[ \t]*([A-Za-z][A-Za-z0-9_.-]*)[ \t]*\}\}/g, (m: string, id: string) => (local("messages", id) === id ? m : `{{MSG: ${local("messages", id)}}}`));
-  } else return;
+  if (typeof content.html === "string") content.html = visitBody(content.html, htmlSites(content.html), local);
+  if (typeof content.template === "string") content.template = visit("templates", content.template);
+  for (const kind of ["styles", "scripts"] as const) if (Array.isArray(content[kind])) content[kind] = content[kind].map((id) => (typeof id === "string" ? visit(kind, id) : id));
   if (!isMap(content.messages)) return;
   for (const list of Object.values(content.messages)) visitMessage(list, visit);
   if (renaming) content.messages = Object.fromEntries(Object.entries(content.messages).map(([id, list]) => [visit("messages", id), list]));

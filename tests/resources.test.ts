@@ -1,16 +1,18 @@
 /**
- * The shared resources (schema: courseResources, composedHtml, composedMarkdown, messageMap): what the validator
+ * The shared resources (schema: courseResources, staticHtmlAdvancedContent, messageMap): what the validator
  * accepts and refuses, what the resolver makes of a body, and that the player and the map viewer carry the very same
  * resolver (scripts/sync-player-resources.mjs).
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { assetProblem, composeHtml, composeMarkdown, expandPrompt, htmlSites, isDataUri, wrapperSlot, type ComposedContent, type ResourceSet, type Scope } from "../src/course/resources";
+import { assetProblem, composeHtml, htmlSites, isDataUri, wrapperSlot, type AdvancedContent, type ResourceSet, type Scope } from "../src/course/resources";
 import { diagnose } from "../src/validate";
+import { messagesInOrder } from "../src/validate/resources";
+import { newNode } from "../src/course/nodeTypes";
+import { keepBody, bodyOf, carryBody, withBody } from "../src/inspector/bodies";
 import { validateRules } from "../src/validate/rules";
 import { buildGeneration } from "../src/judge/pipeline";
-import { renderMarkdown } from "../src/inspector/markdown";
 import schema from "../src/schema/schema.json";
 import { PAGES, synced } from "../scripts/sync-player-resources.mjs";
 import { pasteNodes, pasteResources, renameNode, resourcesUsed } from "../src/course/ops";
@@ -25,12 +27,12 @@ type C = any;
 const loc = (en: string, pt?: string) => [{ lang: "en", text: en }, ...(pt === undefined ? [] : [{ lang: "pt", text: pt }])];
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
-/** The schema's own bilingual example, copied: two counters that share their code, and a markdown node. */
+/** The schema's own bilingual example, copied: two counters that share their code, and an ordinary markdown node. */
 const example = (): C => ({
   $schema: "https://edukors.org/graph/schema/v1/",
   info: {
     "course-id": "ba3c1864-0f90-48f5-82e1-1d9b547ca965", "source-language": "en", "other-languages": ["pt"],
-    title: loc("Counting", "Contagem"), author: "Example", version: "1.0.0", date: "2026-12-21", start: "sh1",
+    title: loc("Counting", "Contagem"), author: "Example", version: "1.0.0", date: "2026-12-21", start: "sha1",
   },
   resources: {
     styles: { base: "button { font: inherit }" },
@@ -43,11 +45,11 @@ const example = (): C => ({
     messages: { add: loc("Add one", "Somar um"), total: loc("Total", "Total") },
   },
   nodes: [
-    { id: "sh1", type: "static-html", title: loc("Three", "Três"), content: { template: "counter", styles: ["base"], scripts: ["count"], messages: { instruction: loc("Count to [[focus]]three[[/focus]].", "Conte até [[focus]]três[[/focus]].") } } },
-    { id: "sh2", type: "static-html", title: loc("Five", "Cinco"), content: { html: "{{STYLE: base}}<section>{{TEMPLATE: counter}}</section>{{SCRIPT: count}}", messages: { instruction: loc("Now count to [[focus]]five[[/focus]].", "Agora conte até [[focus]]cinco[[/focus]].") } } },
-    { id: "sm1", type: "static-md", title: loc("Review", "Revisão"), content: { markdown: "![]({{ASSET: dot}}) **{{MSG: add}}**" } },
+    { id: "sha1", type: "static-html-advanced", title: loc("Three", "Três"), content: { template: "counter", styles: ["base"], scripts: ["count"], messages: { instruction: loc("Count to [[focus]]three[[/focus]].", "Conte até [[focus]]três[[/focus]].") } } },
+    { id: "sha2", type: "static-html-advanced", title: loc("Five", "Cinco"), content: { html: "{{STYLE: base}}<section>{{TEMPLATE: counter}}</section>{{SCRIPT: count}}", messages: { instruction: loc("Now count to [[focus]]five[[/focus]].", "Agora conte até [[focus]]cinco[[/focus]].") } } },
+    { id: "sm1", type: "static-md", title: loc("Review", "Revisão"), content: { item: loc("You counted to three.", "Você contou até três.") } },
   ],
-  edges: [{ from: "sh1", to: "sh2" }, { from: "sh2", to: "sm1" }],
+  edges: [{ from: "sha1", to: "sha2" }, { from: "sha2", to: "sm1" }],
 });
 
 const errors = (course: C) => diagnose(course).issues.filter((i) => i.level === "error");
@@ -64,12 +66,7 @@ const scope = (over: Partial<Scope> & { lang?: string } = {}): Scope => ({
   resources: example().resources, lang: "en", source: "en",
   storage: (key) => (vars[key] ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"), ...over,
 });
-const html = (content: ComposedContent, over: Partial<Scope> = {}) => composeHtml(content, scope({ messages: content.messages, ...over }));
-const md = (content: ComposedContent, over: Partial<Scope> = {}) => {
-  const { text, finish } = composeMarkdown(content, scope({ messages: content.messages, ...over }));
-  return finish(renderMarkdown(text)).trim();
-};
-
+const html = (content: AdvancedContent, over: Partial<Scope> = {}) => composeHtml(content, scope({ messages: content.messages, ...over }));
 describe("the validator", () => {
   it("accepts the schema's example, by the rules and by the schema", () => {
     expect(errors(example())).toEqual([]);
@@ -119,7 +116,14 @@ describe("the validator", () => {
     ["a wrapper with a handler", ["rich-wrapper"], (c) => (c.resources.templates.focus = '<b onclick="x()">{{SLOT}}</b>')],
     ["a wrapper with two slots", ["rich-wrapper"], (c) => (c.resources.templates.focus = "<b>{{SLOT}}{{SLOT}}</b>")],
     ["a wrapper that takes a message", ["rich-wrapper"], (c) => (c.resources.templates.focus = "<b>{{SLOT}}{{MSG: add}}</b>")],
-    ["a template in markdown", ["place-kind"], (c) => (c.nodes[2].content.markdown += " {{TEMPLATE: counter}}")],
+    ["a list for the body", ["not-object"], (c) => (c.nodes[1].content = [])],
+    ["no content at all", ["not-object"], (c) => (c.nodes[1].content = null)],
+    // What only the advanced type has, in the others.
+    ["a shared body on static-html", ["missing-field", "unknown-field"], (c) => (c.nodes[2] = { ...c.nodes[2], id: "sh1", type: "static-html", content: { html: "<p>x</p>" } })],
+    ["messages beside the item of static-html", ["unknown-field"], (c) => (c.nodes[2] = { ...c.nodes[2], id: "sh1", type: "static-html", content: { item: loc("x", "x"), messages: {} } })],
+    ["a shared body on static-md", ["missing-field", "unknown-field"], (c) => (c.nodes[2].content = { markdown: "{{MSG: add}}" })],
+    ["messages in a prompt", ["unknown-field"], (c) => (c.nodes[2] = { ...c.nodes[2], id: "dm1", type: "dynamic-md", content: { prompt: loc("x"), messages: {} } })],
+    ["the id of the ordinary type", ["node-prefix"], (c) => (c.nodes[1].id = "sh2")],
     ["a comment left open", ["resource-unclosed"], (c) => (c.nodes[1].content.html += "<!-- x")],
     ["a tag left open", ["resource-unclosed"], (c) => (c.nodes[1].content.html += '<b title="x')],
     ["a script that keeps its element open", ["resource-comment"], (c) => (c.resources.scripts.count = 'x = "<!--<script>"')],
@@ -145,12 +149,6 @@ describe("the validator", () => {
       for (const code of expected) expect(found).toContain(code);
     });
 
-  it("warns of a reference left as written, in a tag or a link of markdown", () => {
-    const found = diagnose(changed((c) => (c.nodes[2].content.markdown += ' [x](https://a.org/{{MSG: add}}) <b title="{{MSG: add}}">x</b>')));
-    expect(found.errors).toBe(0);
-    expect(found.issues.map((i) => i.code)).toContain("rule.place-literal");
-  });
-
   it("warns of what no node uses, and only of that", () => {
     const unused = (c: C) => diagnose(c).issues.filter((i) => i.code.endsWith("-unused") && i.code !== "rule.data-unused").map((i) => i.where);
     const before = unused(example());
@@ -161,8 +159,8 @@ describe("the validator", () => {
     }));
     expect(found.errors).toBe(0);
     const added = found.issues.filter((i) => i.code === "rule.resource-unused" || i.code === "rule.message-unused").filter((i) => !before.includes(i.where));
-    expect(added.map((i) => i.where).sort()).toEqual(["node sh1.content.messages.spare", "resources.templates.inner", "resources.templates.outer"]);
-    expect(added.find((i) => i.code === "rule.message-unused")!.node).toBe("sh1");
+    expect(added.map((i) => i.where).sort()).toEqual(["node sha1.content.messages.spare", "resources.templates.inner", "resources.templates.outer"]);
+    expect(added.find((i) => i.code === "rule.message-unused")!.node).toBe("sha1");
     // Through a template, and through the marker of a message, a template is used.
     expect(before).not.toContain("resources.templates.focus");
     expect(unused(changed((c) => {
@@ -173,15 +171,14 @@ describe("the validator", () => {
   });
 
   it("reports at the node and the field, naming the reference", () => {
-    const issue = errors(changed((c) => delete c.resources.messages.add)).find((i) => i.node === "sm1")!;
-    expect(issue.where).toBe("node sm1.content.markdown");
+    const issue = errors(changed((c) => delete c.resources.messages.add)).find((i) => i.node === "sha2")!;
+    expect(issue.where).toBe("node sha2.content.html");
     expect(issue.message).toContain("{{MSG: add}}");
   });
 
   it("refuses nothing in code and comments, where a reference is shown as written", () => {
     expect(errors(changed((c) => {
       c.nodes[1].content.html += "<!-- {{MSG: x}} --><pre>{{TEMPLATE: y}}</pre><code>{{ MSG: z }}</code>";
-      c.nodes[2].content.markdown += "\n\n`{{MSG: x}}`\n\n```\n{{TEMPLATE: y}}\n```";
     }))).toEqual([]);
   });
 
@@ -196,20 +193,19 @@ describe("the validator", () => {
   it("follows {{STORAGE}} into a body and its templates, never into a message", () => {
     const found = validateRules(changed((c) => {
       c.resources.templates.counter += "{{STORAGE: f9.x}}";
-      c.nodes[2].content.markdown += "{{STORAGE: ctx.name}}";
+      c.nodes[1].content.html += "{{STORAGE: ctx.name}}";
       c.resources.messages.add[0].text = "{{STORAGE: f8.y}}";
     }));
-    expect(found.issues.filter((i) => i.code === "rule.storage-unproduced").map((i) => i.where)).toEqual(["node sh1.content.template", "node sh2.content.html"]);
-    expect(found.contextReads).toEqual([{ key: "ctx.name", where: "node sm1.content.markdown", node: "sm1" }]);
+    expect(found.issues.filter((i) => i.code === "rule.storage-unproduced").map((i) => i.where)).toEqual(["node sha1.content.template", "node sha2.content.html"]);
+    expect(found.contextReads).toEqual([{ key: "ctx.name", where: "node sha2.content.html", node: "sha2" }]);
     expect(found.issues.map((i) => i.code)).toContain("rule.message-literal");
   });
 
-  it("holds a prompt to its messages only when it has the field", () => {
-    const dynamic = (messages: unknown, text: string) => changed((c) => (c.nodes[2] = { id: "dm1", type: "dynamic-md", title: loc("A", "A"), content: { prompt: [{ lang: "en", text }], ...(messages ? { messages } : {}) } }, c.edges[1].to = "dm1"));
-    expect(codes(dynamic({}, "Explain {{MSG: add}}"))).toEqual([]);
-    expect(codes(dynamic({}, "Explain {{MSG: nope}}"))).toEqual(["resource-missing"]);
-    expect(codes(dynamic({}, "Explain {{SCRIPT: count}}"))).toEqual(["place-kind"]);
-    expect(codes(dynamic(null, "Explain {{MSG: nope}}"))).toEqual([]);
+  it("leaves the references of a prompt, and of an ordinary HTML step, as text", () => {
+    for (const [id, type, content] of [["dm1", "dynamic-md", { prompt: loc("Explain {{MSG: nope}}") }], ["sh1", "static-html", { item: loc("{{TEMPLATE: nope}}", "{{MSG: nope}}") }]] as const) {
+      const c = changed((c) => ((c.nodes[2] = { id, type, title: loc("A", "A"), content }), (c.edges[1].to = id)));
+      expect(codes(c)).toEqual([]);
+    }
   });
 
   it("holds an asset of many MB to the schema's rule without overflowing, and still refuses a bad one", () => {
@@ -261,14 +257,6 @@ describe("the resolver", () => {
     ]);
   });
 
-  it("puts a message in markdown as plain text, and an asset as an image", () => {
-    const messages = { m: loc("**not bold** | $5 and $6 <u> [a](https://b.org) {{STORAGE: f1.name}}") };
-    expect(md({ markdown: "**{{MSG: m}}**", messages })).toBe("<p><strong>**not bold** | $5 and $6 &lt;u&gt; [a](https://b.org) {{STORAGE: f1.name}}</strong></p>");
-    expect(md({ markdown: "![{{MSG: add}}]({{ASSET: dot}})" })).toBe(`<p><img src="${PNG}" alt="Add one"></p>`);
-    expect(md({ markdown: "`{{MSG: add}}` {{STORAGE: f1.name}}" })).toBe("<p><code>{{MSG: add}}</code> Ana &lt;b&gt; &quot;x&quot; {{MSG: add}}</p>");
-    expect(md({ markdown: "a\uE0020\uE003b {{MSG: add}}" })).toBe("<p>a\uE0020\uE003b Add one</p>");
-  });
-
   it("wraps only with fixed inline markup", () => {
     for (const ok of ["<b>{{SLOT}}</b>", '<a href="https://example.org/x">{{SLOT}}</a>', `<img src="${PNG}" alt=""><i>{{SLOT}}</i>`]) expect(wrapperSlot(ok), ok).not.toBeNull();
     for (const bad of ["{{SLOT}}</b>", "<div>{{SLOT}}</div>", '<a href="javascript:x()">{{SLOT}}</a>', '<a href="java&#115;cript:x()">{{SLOT}}</a>', '<a title="{{SLOT}}"></a>', "<code>{{SLOT}}</code>", "<b>{{SLOT}}</b><script>x</script>"])
@@ -282,19 +270,34 @@ describe("the resolver", () => {
     expect(assetProblem(`data:image/png;base64,${btoa("<html></html>")}`)).toBe("asset-bytes");
   });
 
-  it("fills a prompt in one pass, in the student's language", () => {
-    expect(expandPrompt("{{MSG: add}} / {{STORAGE: k}} / {{SCRIPT: count}}", scope({ lang: "pt", storage: () => "{{MSG: total}}" }))).toBe("Somar um / {{MSG: total}} / {{SCRIPT: count}}");
-    const course = changed((c) => c.nodes.push({ id: "dm1", type: "dynamic-md", title: loc("A"), content: { prompt: loc("Explain {{MSG: add}} to {{STORAGE: ctx.name}}."), messages: {} } }));
-    const ask = (c: C) => buildGeneration(c, "dm1", "pt", { "ctx.name": "Ana" }, { model: "m", maxTokens: 1 }).user;
-    expect(ask(course)).toBe("Explain Somar um to Ana.");
-    delete course.nodes[3].content.messages;
-    expect(ask(course)).toBe("Explain {{MSG: add}} to Ana.");
-    course.nodes[3].content = { prompt: loc("{{MSG: nope}}"), messages: {} };
-    expect(() => ask(course)).toThrow("{{MSG: nope}}");
+  it("a prompt goes to the AI with its references as written", () => {
+    const course = changed((c) => c.nodes.push({ id: "dm1", type: "dynamic-md", title: loc("A"), content: { prompt: loc("Explain {{MSG: add}} to {{STORAGE: ctx.name}}.") } }));
+    expect(buildGeneration(course, "dm1", "pt", { "ctx.name": "Ana" }, { model: "m", maxTokens: 1 }).user).toBe("Explain {{MSG: add}} to Ana.");
   });
 });
 
 describe("editing", () => {
+  it("a new advanced step has an empty html, and shows its messages in the order its body reads them", () => {
+    expect(newNode("static-html-advanced", "sha1", ["en", "pt"])).toMatchObject({ id: "sha1", content: { html: "" } });
+    const messages = { spare: loc("s"), total: loc("t"), first: loc("f"), instruction: loc("i") };
+    const content = { html: "<!-- {{MSG: spare}} -->{{MSG: first}}{{TEMPLATE: counter}}{{MSG: first}}", messages };
+    expect(messagesInOrder(content, example().resources).map(([id]) => id)).toEqual(["first", "instruction", "total", "spare"]);
+    expect(Object.keys(content.messages)).toEqual(["spare", "total", "first", "instruction"]);
+    for (const broken of [{}, { html: 3 }, { template: "nope", messages: null }]) expect(messagesInOrder(broken, {})).toEqual([]);
+  });
+
+  it("going from html to template and back keeps the text, and the place of the field", () => {
+    const start = { styles: ["base"], html: "<p>x</p>", messages: {} };
+    const there = withBody(start, "template", "counter");
+    expect(Object.entries(there)).toEqual([["styles", ["base"]], ["template", "counter"], ["messages", {}]]);
+    expect(JSON.stringify(withBody(there, "html", "<p>x</p>"))).toBe(JSON.stringify(start));
+    keepBody("d", "sha1", { html: "<p>x</p>" });
+    keepBody("d", "sha1", { template: "counter" });
+    carryBody("d", "sha1", "sha7");
+    expect(bodyOf("d", "sha7")).toEqual({ html: "<p>x</p>", template: "counter" });
+    expect(bodyOf("other", "sha1")).toEqual({});
+  });
+
   it("a new language leaves the messages to the source's text until they are translated, and counts them", () => {
     const c = example();
     addLanguage(c, "es");
@@ -302,7 +305,7 @@ describe("editing", () => {
     expect(errors(c)).toEqual([]);
     const missing = coverage(c, ["es"])[0].missing.map((f) => f.path);
     expect(missing).toContain("resources/messages/add");
-    expect(missing).toContain("node:sh1/content/messages/instruction");
+    expect(missing).toContain("node:sha1/content/messages/instruction");
     expect(getText(c, "resources/messages/add")).toBe(c.resources.messages.add);
     removeLanguage(c, "pt");
     expect(c.resources.messages.add).toEqual(loc("Add one"));
@@ -318,7 +321,7 @@ describe("editing", () => {
     const to: C = { ...example(), resources: undefined, nodes: [{ id: "sm1", type: "static-md", title: loc("A", "A"), content: { item: loc("a", "a") } }], edges: [] };
     to.info.start = "sm1";
     delete to.resources;
-    to.edges.push({ from: "sm1", to: pasteNodes(to, pasteResources(to, nodes, used), []).sh1 });
+    to.edges.push({ from: "sm1", to: pasteNodes(to, pasteResources(to, nodes, used), []).sha1 });
     expect(to.resources).toEqual(used);
     expect(errors(to)).toEqual([]);
   });
@@ -334,14 +337,14 @@ describe("editing", () => {
       c.nodes[1].content = { html: "<p>{{MSG: add}}</p>" };
     });
     const map = pasteNodes(to, pasteResources(to, example().nodes, used), []);
-    to.edges.push({ from: "sm1", to: map.sh1 }, { from: map.sh1, to: map.sh2 }, { from: map.sh2, to: map.sm1 });
+    to.edges.push({ from: "sm1", to: map.sha1 }, { from: map.sha1, to: map.sha2 }, { from: map.sha2, to: map.sm1 });
     expect(errors(to)).toEqual([]);
     const show = (c: C, id: string) => {
       const { content } = c.nodes.find((n: C) => n.id === id);
       return composeHtml(content, scope({ resources: c.resources as ResourceSet, messages: content.messages, lang: "pt" }));
     };
-    for (const id of ["sh1", "sh2"]) expect(show(to, map[id])).toBe(show(example(), id));
-    expect(show(to, "sh1")).toBe("<p>Outro</p>");
+    for (const id of ["sha1", "sha2"]) expect(show(to, map[id])).toBe(show(example(), id));
+    expect(show(to, "sha1")).toBe("<p>Outro</p>");
   });
 
   it("an equal template over a message of other words is not shared, and a node's own message still replaces it", () => {
@@ -353,27 +356,26 @@ describe("editing", () => {
       const { content } = to.nodes.find((n: C) => n.id === id);
       return composeHtml(content, scope({ resources: to.resources, messages: content.messages }));
     };
-    expect(show(map.sh1)).toContain("Add one");
-    expect(show(map.sh2)).toContain("Mine");
-    expect(show("sh1")).toContain("Other");
+    expect(show(map.sha1)).toContain("Add one");
+    expect(show(map.sha2)).toContain("Mine");
+    expect(show("sha1")).toContain("Other");
   });
 
   it("messages pasted follow the languages of the course they go to", () => {
     const given = fitResources(example().resources, ["en", "pt"], ["pt", "es"])!;
     expect(given.messages!.add).toEqual([{ lang: "pt", text: "Somar um" }]);
-    const [sh1] = fitLanguages(example().nodes, ["en", "pt"], ["pt", "es"]);
-    expect(sh1.content.messages.instruction.map((e: C) => e.lang)).toEqual(["pt"]);
+    const [sha1] = fitLanguages(example().nodes, ["en", "pt"], ["pt", "es"]);
+    expect(sha1.content.messages.instruction.map((e: C) => e.lang)).toEqual(["pt"]);
   });
 
   it("a renamed node is followed in the bodies and the templates", () => {
     const c = changed((c) => {
       c.nodes.push({ id: "f1", type: "form", title: loc("F"), content: { items: [] } });
       c.nodes[1].content.html += "{{STORAGE: f1.name}}";
-      c.nodes[2].content.markdown += "{{STORAGE: f1.name}}";
       c.resources.templates.counter += "{{STORAGE: f1.name}}";
     });
     renameNode(c, "f1", "f7");
-    for (const text of [c.nodes[1].content.html, c.nodes[2].content.markdown, c.resources.templates.counter]) expect(text).toContain("{{STORAGE: f7.name}}");
+    for (const text of [c.nodes[1].content.html, c.resources.templates.counter]) expect(text).toContain("{{STORAGE: f7.name}}");
   });
 
   it("the assistant sets and removes definitions, and reads them with the media cut short", () => {
@@ -402,6 +404,5 @@ describe("the player and the map viewer", () => {
     const player = new Function(`${code}; return Resources;`)();
     for (const lang of ["en", "pt"])
       for (const n of example().nodes.slice(0, 2)) expect(player.composeHtml(n.content, scope({ messages: n.content.messages, lang }))).toBe(html(n.content, { lang }));
-    expect(clone(player.composeMarkdown(example().nodes[2].content, scope()).text)).toBe(composeMarkdown(example().nodes[2].content, scope()).text);
   });
 });

@@ -49,11 +49,12 @@ const jsLiteral = (data: unknown) =>
   JSON.stringify(data).replace(/<\//g, "<\\/").split(LS).join("\\u2028").split(PS).join("\\u2029");
 
 /** build_viewer.py: the map. */
-export const buildViewer = (course: Course): string => {
+/** `still`: the steps take no clicks (the preview with map, where the inspector is the place to see one). */
+export const buildViewer = (course: Course, { still = false } = {}): string => {
   let html = viewerTemplate;
   if (!html.includes("</body>") || !html.includes("function render(")) throw new Error("the template does not look like the course viewer");
   html = retitle(html, titleOf(course, "Course map"));
-  const block = `const COURSE = ${jsLiteral(course)};\nrender(COURSE);`;
+  const block = `const COURSE = ${jsLiteral(course)};\nrender(COURSE${still ? ", { still: true }" : ""});`;
   const start = html.indexOf("const DEMO = {");
   const end = html.indexOf("render(DEMO);");
   if (start !== -1 && end > start) return html.slice(0, start) + block + html.slice(end + "render(DEMO);".length);

@@ -63,12 +63,12 @@ export function selectionLabel(): string | null {
 function openTextLine(): string | null {
   const ui = useUi.getState();
   if (ui.modal !== "content" || !ui.content) return null;
-  const { path, kind, lang, node } = ui.content;
+  const { path, kind, lang, node, shared } = ui.content;
   const field = (path.startsWith("node:") ? path.split("/").slice(1).join(".") : path.replace(/\//g, ".")) || path;
   const type = node ? useEditor.getState().course?.nodes.find((n) => n.id === node)?.type : undefined;
   const what = kind === "prompt" ? "the prompt the AI runs for each student" : `${kind === "html" ? "HTML" : "Markdown"} shown to the student`;
   const where = node ? `${node}${type ? ` (${type})` : ""}'s \`${field}\`` : `\`${field}\``;
-  return `The person has the full-screen text editor open on ${where} — ${what} — in language "${lang}", and is writing in it right now. "This text" and the like mean that one; change it with edit_course as usual and the editor shows the change at once.`;
+  return `The person has the full-screen text editor open on ${where} — ${what} — ${shared ? "one text for every language" : `in language "${lang}"`}, and is writing in it right now. "This text" and the like mean that one; change it with edit_course as usual and the editor shows the change at once.`;
 }
 
 export function messageContext(withSelection: boolean, mode: "ask" | "auto" | "plan" = "ask"): MessageContext {

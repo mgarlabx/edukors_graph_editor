@@ -7,25 +7,18 @@ import { localize } from "../course/localize";
 import { Field } from "../ui/controls";
 import { LocalizedField } from "./fields";
 import { useNodeEdit } from "./common";
-import { ComposedForm, NodeMessages, UseSharedBody } from "./resources";
-import { isComposed } from "../validate/resources";
 import { t } from "../i18n";
 
 export function StaticForm({ node }: { node: CourseNode }) {
   const html = node.type === "static-html";
-  // One body for every language, with messages and the course's resources.
-  if (isComposed(node.content)) return <ComposedForm node={node} />;
   return (
-    <>
-      <LocalizedField
-        path={`node:${node.id}/content/item`}
-        label={t("insp.content")}
-        help={tip(html ? "staticHtmlContent" : "staticMdContent", "item")}
-        kind={html ? "html" : "markdown"}
-        fullEditor
-      />
-      <UseSharedBody node={node} />
-    </>
+    <LocalizedField
+      path={`node:${node.id}/content/item`}
+      label={t("insp.content")}
+      help={tip(html ? "staticHtmlContent" : "staticMdContent", "item")}
+      kind={html ? "html" : "markdown"}
+      fullEditor
+    />
   );
 }
 
@@ -38,7 +31,6 @@ export function DynamicForm({ node }: { node: CourseNode }) {
   return (
     <>
       <LocalizedField path={`node:${node.id}/content/prompt`} label={t("insp.prompt")} help={tip(def, "prompt")} kind="prompt" owner={node.id} fullEditor />
-      <NodeMessages node={node} optional />
       <Field label={t("insp.from")} help={tip("feedbackFrom")}>
         <select
           className="input"

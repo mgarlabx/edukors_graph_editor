@@ -28,13 +28,15 @@ import { ThisGraphSettings } from "../prefs/ThisGraphSettings";
 import { duplicateNodes } from "../course/ops";
 import { NODE_TYPES } from "../course/nodeTypes";
 import { deleteSelectedNodes, deleteSelection, onCanvas, pasteClip, selectAllNodes, selectionClip, textSelected } from "../app/clipboard";
-import { insertNode } from "../app/insert";
+import { INSERT_GROUPS, insertNode } from "../app/insert";
 import { exportCourse } from "../app/files";
 import { focusedEditor } from "../json/ref";
 import { stopPresenting } from "../app/present";
 import { keyLabel } from "../app/os";
 import { installDocument } from "./document";
 import { configureAssistant } from "./assistant";
+import { Tool } from "./Tool";
+import { BarSlot, ViewBar } from "./ViewBar";
 import { commonDocOf, syncTabs, watchChanges } from "./tabs";
 import type { NodeType } from "../schema/types";
 import { copyTestResponses, followTestResponses } from "../store/thisGraph";
@@ -43,7 +45,6 @@ const JsonTab = lazy(() => import("../json/JsonTab"));
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const common: any = globalThis;
-const svg = (name: string) => ({ __html: common.EdukorsIcons.svg(name) });
 const shellButton = (command: string) => document.querySelector<HTMLElement>(`.toolbar [data-command="${command}"]`);
 const editable = (el: Element | null) => !!el && (el.closest("input, textarea, select, [contenteditable=true], .monaco-editor") !== null || (el as HTMLElement).isContentEditable);
 const asking = () => isDialogOpen() || useUi.getState().modal !== null || !!document.querySelector("dialog[open]");
@@ -253,18 +254,6 @@ document.addEventListener("paste", (e) => {
 });
 
 // ---------- Interface ----------
-/** `icon`: a name in Common's catalog, or an icon of the editor's own (src/ui/icons.tsx). */
-function Tool({ icon, label, keys, pressed, onClick }: { icon: string | ReactNode; label: string; keys?: string; pressed?: boolean; onClick: (button: HTMLButtonElement) => void }) {
-  return (
-    <button type="button" className="tool" aria-label={label} aria-pressed={pressed} onMouseDown={(e) => e.preventDefault()} onClick={(e) => onClick(e.currentTarget)}>
-      {typeof icon === "string" ? <span className="graph-contents" dangerouslySetInnerHTML={svg(icon)} /> : <span className="graph-contents">{icon}</span>}
-      <span className="tooltip" aria-hidden="true">
-        {keys ? `${label} (${keys})` : label}
-      </span>
-    </button>
-  );
-}
-
 function Menu({ icon, label, items }: { icon: string; label: string; items: ({ label: string; run: () => void } | null)[] }) {
   return (
     <Tool
@@ -304,7 +293,7 @@ function Toolbar() {
       )}
       {createPortal(
         <>
-          <Menu icon="graph-Plus" label={t("insert.button")} items={NODE_TYPES.flatMap((type, i) => [...(i === 4 || i === 7 || i === 10 ? [null] : []), { label: t(`type.${type}`), run: () => command(`insert:${type}`) }])} />
+          <Menu icon="graph-Plus" label={t("insert.button")} items={NODE_TYPES.flatMap((type, i) => [...(i > 0 && INSERT_GROUPS.some((g) => g.types[0] === type) ? [null] : []), { label: t(`type.${type}`), run: () => command(`insert:${type}`) }])} />
           <Tool icon="graph-Target" label={t("canvas.fit")} keys={keyLabel("⌘0")} onClick={() => command("fit")} />
           <Tool icon="graph-Layout" label={t("canvas.layout")} keys={keyLabel("⇧⌘L")} onClick={() => command("layout")} />
           <span className="separator" aria-hidden="true" />
@@ -317,11 +306,12 @@ function Toolbar() {
   );
 }
 
-/** The course on screen: stage and the problems panel below; each tab mounted fresh when it comes on screen. */
+/** The course on screen: the bar of its views, stage and the problems panel below; each tab mounted fresh when it comes on screen. */
 function Workspace() {
   const tab = useEditor((s) => s.tab);
   const bottom = useUi((s) => s.bottom);
   const [previewMounted, setPreviewMounted] = useState(isPreviewTab(tab));
+  const [tools, setTools] = useState<HTMLElement | null>(null);
   const stage = useRef<HTMLElement>(null);
   useEffect(() => {
     if (isPreviewTab(tab)) setPreviewMounted(true);
@@ -349,7 +339,9 @@ function Workspace() {
     };
   }, []);
   return (
+    <BarSlot value={tools}>
     <div className="graph-stage-area">
+      <ViewBar slot={setTools} />
       <main className="stage" ref={stage}>
         {tab === "canvas" && <Canvas />}
         {tab === "json" && (
@@ -365,6 +357,7 @@ function Workspace() {
       </main>
       {bottom === "problems" && <ProblemsPanel />}
     </div>
+    </BarSlot>
   );
 }
 
@@ -379,8 +372,16 @@ function GraphApp() {
   useEffect(() => {
     if (settingsSection) settingsSection.label.textContent = t("prefs.previewAi");
     if (thisGraphSection) thisGraphSection.label.textContent = t("graph.this");
+    // Common writes its own title over the panel's whenever it draws its panels again.
     const title = document.getElementById("sidebar-title");
-    if (title) title.textContent = t("insp.panel");
+    if (!title) return;
+    const name = () => {
+      if (title.textContent !== t("insp.panel")) title.textContent = t("insp.panel");
+    };
+    name();
+    const observer = new MutationObserver(name);
+    observer.observe(title, { childList: true, characterData: true, subtree: true });
+    return () => observer.disconnect();
   });
   useEffect(() => {
     workspaceSlot.hidden = !docId;
