@@ -1,14 +1,13 @@
 /**
- * The course's shared resources (schema: courseResources, composedHtml, composedMarkdown, messageMap), resolved into
+ * The course's shared resources (schema: courseResources, staticHtmlAdvancedContent, messageMap), resolved into
  * what the student sees. One implementation for everyone who needs it:
  *
  *   - the player: scripts/sync-player-resources.mjs writes this very module, as JavaScript, into
  *     assets/course_player.html (and assets/course_viewer.html). Run it after changing anything here;
  *     tests/resources.test.ts fails while a copy is behind;
- *   - the inspector's View, the preview's prompts (judge/pipeline.ts) and the validator (validate/resources.ts).
+ *   - the inspector's View and the validator (validate/resources.ts).
  *
- * The rules are the schema README's, "Shared resources": only the explicit forms are resolved (html, template,
- * markdown, and a prompt whose content has `messages`); the places a reference stands in are read from what the
+ * The rules are the schema README's, "Shared resources": only a static-html-advanced node uses them; the places a reference stands in are read from what the
  * author wrote, before any value goes in; and a value is never read again for references.
  *
  * It runs inside a <script> of a page: no opening of an HTML comment may be written here in full.
@@ -25,10 +24,10 @@ export interface ResourceSet {
   messages?: Messages;
 }
 
-export interface ComposedContent {
+/** The content of a static-html-advanced node: `html` or `template`, exactly one. */
+export interface AdvancedContent {
   html?: string;
   template?: string;
-  markdown?: string;
   styles?: string[];
   scripts?: string[];
   messages?: Messages;
@@ -43,7 +42,6 @@ export interface Scope {
   source: string;
   /**
    * What a {{STORAGE: key}} becomes, already escaped for where it goes (`inTag`: inside a tag, an attribute's value).
-   * In a prompt, the plain text.
    */
   storage: (key: string, token: string, inTag: boolean) => string;
 }
@@ -101,9 +99,6 @@ const tokensIn = (text: string, from: number, to: number, place: Place): Site[] 
     id: m[2] ?? m[3]?.trim() ?? "",
     place,
   }));
-
-/** Every reference in a plain text, a prompt: no place in it is code, or a tag. */
-export const textSites = (text: string): Site[] => tokensIn(text, 0, text.length, "plain");
 
 /**
  * Every reference in an HTML fragment, with where it stands. The HTML is read as text: nothing in it ever runs.
@@ -179,58 +174,6 @@ export function htmlSites(html: string, unclosed?: string[]): Site[] {
   }
   if (at < html.length) sites.push(...tokensIn(html, at, html.length, "text"));
   return sites;
-}
-
-/** What inside a stretch of markdown is not prose: comments, code, tags, and the address of a link or image. */
-const INLINE = () =>
-  /<!-{2}[\s\S]*?(?:-{2}>|$)|<(code|pre|script|style)\b[^>]*>(?:[\s\S]*?<\/\1\s*>|[\s\S]*$)|`(?:[^`\n]|\n(?![ \t]*\n))+`|<\/?[A-Za-z][^>]*>|\]\(([^)\n]*)\)/gi;
-
-/**
- * Every reference in a markdown body, with where it stands: an image's whole address reads as the src of an <img>;
- * inside a tag of raw HTML and in any other address, "tag", where it is left as written; code and comments, "raw".
- */
-export function markdownSites(text: string): Site[] {
-  const marks: { from: number; to: number; place: "raw" | "tag" | "image" }[] = [];
-  const scan = (from: number, to: number) => {
-    for (const m of text.slice(from, to).matchAll(INLINE())) {
-      const start = from + m.index;
-      if (m[2] === undefined) {
-        const isTag = /^<\/?[a-z]/i.test(m[0]) && !m[1];
-        marks.push({ from: start, to: start + m[0].length, place: isTag ? "tag" : "raw" });
-        continue;
-      }
-      const label = text.lastIndexOf("[", start);
-      marks.push({ from: start + 2, to: start + 2 + m[2].length, place: label > 0 && text[label - 1] === "!" ? "image" : "tag" });
-    }
-  };
-  let at = 0;
-  let prose = 0;
-  let fence = -1;
-  for (const line of text.match(/[^\n]*\n|[^\n]+$/g) ?? []) {
-    const end = at + line.length;
-    if (/^\s*```/.test(line)) {
-      if (fence === -1) {
-        scan(prose, at);
-        fence = at;
-      } else {
-        marks.push({ from: fence, to: end, place: "raw" });
-        fence = -1;
-        prose = end;
-      }
-    }
-    at = end;
-  }
-  if (fence === -1) scan(prose, text.length);
-  else marks.push({ from: fence, to: text.length, place: "raw" });
-
-  return tokensIn(text, 0, text.length, "text").map((site) => {
-    const over = marks.filter((m) => site.start >= m.from && site.end <= m.to);
-    if (over.some((m) => m.place === "raw")) return { ...site, place: "raw" as const };
-    if (over.some((m) => m.place === "tag")) return { ...site, place: "tag" as const };
-    if (!over.length) return site;
-    const whole = over.some((m) => m.from === site.start && m.to === site.end);
-    return { ...site, place: "attribute" as const, tag: "img", attribute: "src", whole };
-  });
 }
 
 /** Why a reference cannot stand where it does, or null when it can (or is left as written there). */
@@ -403,8 +346,8 @@ export function includeTemplates(html: string, templates: Record<string, string>
   });
 }
 
-/** The document of a composed static-html: the listed styles, the fragment, the listed scripts. */
-export function composeHtml(content: ComposedContent, scope: Scope): string {
+/** The document of a static-html-advanced node: the listed styles, the fragment, the listed scripts. */
+export function composeHtml(content: AdvancedContent, scope: Scope): string {
   const { resources = {} } = scope;
   const included = new Set<string>();
   const element = (kind: "STYLE" | "SCRIPT", id: string, token = `{{${kind}: ${id}}}`): string => {
@@ -445,57 +388,3 @@ export function composeHtml(content: ComposedContent, scope: Scope): string {
   });
   return before + fragment + (content.scripts ?? []).map((id) => element("SCRIPT", id)).join("");
 }
-
-/**
- * The body of a composed static-md, in two steps around the renderer: `text` is the markdown with a mark in place of
- * each value, so that nothing in a value reads as markup; `finish` puts the values, and the saved ones, in the HTML.
- */
-export function composeMarkdown(content: ComposedContent, scope: Scope): { text: string; finish: (html: string) => string } {
-  const held: { value: string; token: string }[] = [];
-  const hold = (value: string, token: string) => `\uE002${held.push({ value, token }) - 1}\uE003`;
-  const ADDRESS = "https://edukors-asset.invalid/";
-  const body = content.markdown ?? "";
-  // The two characters the marks are made of, if the author wrote them, are held as well.
-  const plain = (text: string) => text.replace(/[\uE002\uE003]/g, (c) => hold(c, c));
-  let text = "";
-  let at = 0;
-  for (const site of markdownSites(body)) {
-    if (site.kind === "STORAGE" || site.place === "raw" || site.place === "tag") continue;
-    const wrong = site.kind !== "MSG" && site.kind !== "ASSET" ? "place-kind" : misplaced(site);
-    if (wrong) throw new ResourceError(wrong, site.token);
-    text += plain(body.slice(at, site.start));
-    at = site.end;
-    if (site.kind === "MSG") {
-      text += hold(messageText(site.id, scope, site.token), site.token);
-      continue;
-    }
-    const uri = defined(scope.resources?.assets, site.id, site.token);
-    const problem = assetProblem(uri, "img");
-    if (problem) throw new ResourceError(problem, site.token);
-    text += ADDRESS + (held.push({ value: uri, token: site.token }) - 1);
-  }
-  text += plain(body.slice(at));
-
-  const HELD = /\uE002(\d+)\uE003|https:\/\/edukors-asset\.invalid\/(\d+)/g;
-  const PARTS =
-    /<(code|pre|script|style)\b[^>]*>(?:[\s\S]*?<\/\1\s*>|[\s\S]*$)|<span class="edukors-player-math[^>]*>[\s\S]*?<\/span>|<\/?[a-z][^>]*>|\uE002(\d+)\uE003|\{\{\s*STORAGE:\s*([^}]+?)\s*\}\}/gi;
-  const back = (part: string, which: "value" | "token") => part.replace(HELD, (mark, a, b) => (held[a ?? b] ? escapeHtml(held[a ?? b][which]) : mark));
-  const finish = (html: string) =>
-    html.replace(PARTS, (part: string, raw: string | undefined, mark: string | undefined, key: string | undefined) => {
-      if (mark !== undefined) return held[Number(mark)] ? escapeHtml(held[Number(mark)].value) : part;
-      if (key !== undefined) return /^\{\{\s*STORAGE/.test(part) ? scope.storage(key, part, false) : part;
-      if (raw || part.startsWith('<span class="edukors-player-math')) return back(part, "token");
-      // One pass over the tag: what a reference puts in is not read for saved values, nor the other way round.
-      return part
-        .split(/(\{\{\s*STORAGE:\s*[^}]+?\s*\}\})/)
-        .map((piece, i) => (i % 2 ? scope.storage(piece.replace(/^\{\{\s*STORAGE:\s*|\s*\}\}$/g, ""), piece, true) : back(piece, "value")))
-        .join("");
-    });
-  return { text, finish };
-}
-
-/** A prompt whose content has `messages`: {{MSG: id}} and {{STORAGE: key}} filled in as plain text, in one pass. */
-export const expandPrompt = (prompt: string, scope: Scope): string =>
-  String(prompt ?? "").replace(TOKEN(), (token, kind: string | undefined, id: string, key: string | undefined) =>
-    key !== undefined ? scope.storage(key.trim(), token, false) : kind === "MSG" ? messageText(id, scope, token) : token,
-  );

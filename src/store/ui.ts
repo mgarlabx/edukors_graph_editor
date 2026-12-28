@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useEditor } from "./editor";
 
 export type ModalId = "prefs" | "languages" | "probe" | "help" | "about" | "content" | "update" | "state" | null;
 export type HelpTab = "quick" | "full" | "terms";
@@ -15,6 +16,8 @@ export interface ContentTarget {
   label: string;
   /** the node the text belongs to */
   node?: string;
+  /** one text for every language (the html of an advanced node): the language only changes how it is viewed */
+  shared?: boolean;
 }
 
 interface UiState {
@@ -39,6 +42,9 @@ interface UiState {
   previewSide: boolean;
   /** the preview alone on screen, in full screen: no toolbar, tabs, bar or panels (app/present.ts) */
   presenting: boolean;
+  /** what the bar asked the inspector to show with nothing selected; null: nobody asked, and it shows the info */
+  part: "info" | "resources" | null;
+  setPart(part: "info" | "resources" | null): void;
   /** the inspector's tab, kept as the selection changes */
   inspectorTab: InspectorTab;
   setInspectorTab(tab: InspectorTab): void;
@@ -72,6 +78,8 @@ export const useUi = create<UiState>()((set) => ({
   // The preview's panel (calls, state, path, console) starts closed; its button in the preview bar opens it.
   previewSide: false,
   presenting: false,
+  part: null,
+  setPart: (part) => set({ part }),
   inspectorTab: "data",
   setInspectorTab: (inspectorTab) => set({ inspectorTab }),
   open: (modal, probeNode) => set({ modal, probeNode: probeNode ?? null, helpTab: "quick" }),
@@ -84,3 +92,9 @@ export const useUi = create<UiState>()((set) => ({
   toggleSidebar: (preview = false) => set((s) => (preview ? { previewSide: !s.previewSide } : { inspector: !s.inspector })),
   setPresenting: (presenting) => set({ presenting }),
 }));
+
+// Something picked, or another course on screen, takes the place of what the bar had asked for.
+useEditor.subscribe((s, before) => {
+  const picked = s.selection !== before.selection && (s.selection.nodes.length > 0 || s.selection.edge !== null);
+  if ((picked || s.docId !== before.docId) && useUi.getState().part !== null) useUi.setState({ part: null });
+});

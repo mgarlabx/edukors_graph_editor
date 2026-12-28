@@ -2,9 +2,16 @@
 
 Each version has its own section, written before the tag, **always in English**: its text goes to the release page on GitHub (`scripts/release-notes.mjs`). A section changed after the release does not reach that page.
 
-## Unreleased
+## 26.12.28
 
+- **Advanced HTML:** a new type of step (`static-html-advanced`, ids `sha`), with one HTML structure for every language, its own messages to translate and the course's shared styles, scripts, templates, messages and media. Write the HTML in the step or use a template of the course; switching between the two keeps the other side while the course is open. The map, the inspector, the validator, the preview, the exported HTML and the assistant all know it.
+- **Changed: shared resources are now only for Advanced HTML.** Text and HTML steps have one content per language again, and prompts no longer take messages of their own. This follows the published schema: a course that used one body for every language in a Text or HTML step, or messages in a prompt, now shows errors and has to be adapted.
+- **One second bar in every view,** with icons and tooltips. **Info** and **Resources** open the inspector on the course's information or on its shared resources, and **Node**, in the previews, on the step on screen. The commands of each view are at the right end. Small arrows at the left end open and close the inspector, in place of the button at the far right of the toolbar.
+- **Inspector:** the shared resources and the parts of an Advanced HTML step have the names used in the course file and start closed. A step's messages are listed in the order its text uses them.
+- **EGF view:** arrows to close and open each part, always visible; buttons to search, expand all, collapse all, suggest and format; a line between the sections and a dotted one between the steps.
+- **Preview:** the inspector shows the course's information on the start screen and then follows the student. In **Preview with map**, clicking a step on the map does nothing. The **Start over** button is gone from the bar: use the player's own.
 - **Upload a state:** the preview's **State** window can now load a JSON file, next to the button that downloads it. The file goes to the text first; the preview changes when you click **Apply**.
+- **Fixed: the preview could go blank** after **Apply changes**.
 - **Player:** a form now leaves a blank line between its instructions and the first field, also in the exported HTML.
 
 ## 26.12.26

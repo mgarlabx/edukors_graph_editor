@@ -47,6 +47,7 @@ export const readers = (id: string): any[] => {
   return [
     { id: "sm90", type: "static-md", title: [], content: { item: loc() } },
     { id: "sh90", type: "static-html", title: [], content: { item: loc() } },
+    { id: "sha90", type: "static-html-advanced", title: [], content: { html: `<p>${text}</p>` } },
     { id: "q90", type: "quiz", title: [], content: { items: [{ question: loc(), feedback: loc(), options: options() }] } },
     { id: "f90", type: "form", title: [], content: { instructions: loc(), items: [{ key: "k", type: "radio", label: loc(), options: options(), initial: text }] } },
     { id: "b90", type: "bool", title: [], content: { question: loc() } },

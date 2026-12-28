@@ -149,6 +149,27 @@ export function LocalizedField({ path, label, help, kind, optional, open, minRow
   );
 }
 
+/** The html of an advanced node, one text for every language: shown here, written in the full-screen editor. */
+export function SharedHtml({ node, value }: { node: string; value: string }) {
+  const lang = useEditor((s) => s.canvasLang);
+  const open = () => useUi.getState().openContent({ path: `node:${node}/content/html`, kind: "html", lang, label: "html", node, shared: true });
+  return (
+    <Field
+      label=""
+      actions={
+        <>
+          <span className="peek-meta">HTML{value.trim() && ` · ${t("insp.words", { n: words(value) })}`}</span>
+          <IconButton title={t("content.edit")} onClick={open}>
+            <EditIcon size={15} />
+          </IconButton>
+        </>
+      }
+    >
+      <ContentPeek kind="html" value={value} onOpen={open} />
+    </Field>
+  );
+}
+
 /** The words of a text, markup aside: a count for the eye, not the student's. */
 const words = (text: string) => text.replace(/<[^>]*>|[#*_>`[\]()!|-]/g, " ").split(/\s+/).filter(Boolean).length;
 
@@ -228,7 +249,7 @@ export function RichPreview({ kind, text, className = "" }: { kind: TextKind; te
     return pills === text ? text : `<style>${STORAGE_PILL_CSS}</style>${pills}`;
   }, [kind, text]);
   const doc = useFrameDoc(kind === "html" ? html : "");
-  if (kind === "html") return <iframe className={`html-preview ${className}`} sandbox="allow-scripts" {...doc} title="preview" />;
+  if (kind === "html") return <iframe className={`html-preview ${className}`} sandbox="allow-scripts" src={doc.src} srcDoc={doc.srcDoc} title="preview" />;
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
     const a = (e.target as HTMLElement).closest("a");
     if (!a) return;

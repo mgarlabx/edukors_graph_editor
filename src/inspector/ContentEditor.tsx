@@ -20,6 +20,7 @@ import { commandKey } from "../app/os";
 import { isDialogOpen } from "../ui/dialogs";
 import { IconButton, Tabs } from "../ui/controls";
 import { BoldIcon, HeadingIcon, ImageIcon, ItalicIcon, LinkIcon, ListIcon, ListOrderedIcon, ParagraphIcon, PeekFrameIcon, WrapIcon } from "../ui/icons";
+import { ComposedView } from "./resources";
 import { RichPreview, StorageKeySelect, useStorageCompletion, writeText } from "./fields";
 import { applyMarkup, applyPeekFrame, COMMANDS, PEEK_SIZES, storageRef, type MarkupCommand, type PeekSize, type TextEdit } from "./markup";
 import { t } from "../i18n";
@@ -102,11 +103,24 @@ export function ContentEditor() {
   // where the list of keys opens, under the "{{" being typed
   const [anchor, setAnchor] = useState<{ left: number; top: number } | null>(null);
   const box = useRef<HTMLTextAreaElement | null>(null);
-  const list = course && target ? getText(course, target.path) : undefined;
+  const node = target?.node ? course?.nodes.find((n) => n.id === target.node) : undefined;
+  // One text for every language is held as a localized one of its own, so all below reads the same.
+  const shared = !!target?.shared;
+  const one = shared && typeof node?.content?.html === "string" ? (node.content.html as string) : undefined;
+  const list = shared ? (one === undefined ? undefined : [{ lang: "", text: one }]) : course && target ? getText(course, target.path) : undefined;
   const path = target?.path ?? "";
   const langs = course ? courseLangs(course) : [];
   const source = langs[0];
   const active = langs.includes(lang) ? lang : source;
+
+  /** What is typed, into the course: one language of a localized text, or the one text of all. */
+  const write = (text: string) =>
+    shared
+      ? useEditor.getState().update((c) => {
+          const n = c.nodes.find((x) => x.id === target!.node);
+          if (n?.content) n.content.html = text;
+        }, `text:${path}`)
+      : writeText(path, active, text);
 
   /** Puts `text` in place of a part of the text, through the box's own history (⌘Z undoes it like typing), and selects `select`. */
   const apply = ({ from, to, text, select }: TextEdit) => {
@@ -116,7 +130,7 @@ export function ContentEditor() {
     if (el.value.slice(from, to) !== text) {
       el.setSelectionRange(from, to);
       const done = text ? document.execCommand("insertText", false, text) : document.execCommand("delete");
-      if (!done) writeText(path, active, el.value.slice(0, from) + text + el.value.slice(to));
+      if (!done) write(el.value.slice(0, from) + text + el.value.slice(to));
     }
     requestAnimationFrame(() => box.current?.setSelectionRange(select[0], select[1]));
   };
@@ -152,9 +166,8 @@ export function ContentEditor() {
   const prompt = kind === "prompt";
   // A prompt is written in Markdown.
   const markup = kind === "html" ? "html" : "markdown";
-  const textOf = (l: string) => list.find((e) => e?.lang === l)?.text ?? "";
+  const textOf = (l: string) => list.find((e) => shared || e?.lang === l)?.text ?? "";
   const value = textOf(active);
-  const node = target.node ? course.nodes.find((n) => n.id === target.node) : undefined;
   // Saved values can be embedded with {{STORAGE: key}} in a prompt and in whatever a node shows.
   const storage = prompt || kind === "markdown" || kind === "html";
 
@@ -201,7 +214,7 @@ export function ContentEditor() {
               {langs.map((l) => (
                 <option key={l} value={l}>
                   {l === source ? `${l} ★` : l}
-                  {prompt || textOf(l).trim() ? "" : ` (${t("content.emptyLang")})`}
+                  {prompt || shared || textOf(l).trim() ? "" : ` (${t("content.emptyLang")})`}
                 </option>
               ))}
             </select>
@@ -261,8 +274,8 @@ export function ContentEditor() {
         <div className="ce-body">
           {raw ? (
             <textarea
-              // One per language: each keeps its own history of ⌘Z.
-              key={active}
+              // One per text: each language keeps its own history of ⌘Z.
+              key={shared ? "" : active}
               ref={box}
               className={`ce-text ${wrap ? "" : "is-nowrap"}`}
               value={value}
@@ -271,7 +284,7 @@ export function ContentEditor() {
               autoFocus
               placeholder={placeholder}
               onChange={(e) => {
-                writeText(path, active, e.target.value);
+                write(e.target.value);
                 if (storage) complete(e.target);
               }}
               onKeyDown={(e) => {
@@ -285,7 +298,11 @@ export function ContentEditor() {
               onScroll={storage ? completion.close : undefined}
             />
           ) : (
-            <RichPreview kind={markup} text={value} className="ce-view" />
+            shared && node ? (
+              <ComposedView node={node} lang={active} className="ce-view" />
+            ) : (
+              <RichPreview kind={markup} text={value} className="ce-view" />
+            )
           )}
           {raw && anchor && completion.menu({ left: anchor.left, top: anchor.top, width: MENU.width }, "ce-complete")}
         </div>

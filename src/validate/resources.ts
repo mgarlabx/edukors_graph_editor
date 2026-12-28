@@ -1,7 +1,6 @@
 /**
  * The rules of the shared resources and of what uses them: the checks the schema README asks for beside the JSON
- * Schema ("Shared resources", Semantic checks). The player's validate.php does not know resources yet, so these have no
- * twin there; they hold a course to what the resolver (course/resources.ts) accepts, and tests/resources.test.ts
+ * Schema ("Shared resources", Semantic checks). They hold a course to what the resolver (course/resources.ts) accepts, and tests/resources.test.ts
  * checks that a course without errors here is one the player can show.
  *
  * A definition is checked where it is written (resources.templates.event); a reference that depends on who uses it --
@@ -11,19 +10,18 @@ import {
   assetProblem,
   htmlSites,
   includeTemplates,
-  markdownSites,
   markersOf,
   MARKER,
   MAX_TEMPLATES,
   misplaced,
   own,
-  textSites,
   ResourceError,
   wrapperSlot,
   type ResourceSet,
   type Site,
 } from "../course/resources";
 import { isDict, repr, typeName } from "./py";
+import { isAdvanced } from "../course/nodeTypes";
 import type { Code } from "./rules";
 import type { Params } from "../i18n";
 
@@ -39,22 +37,15 @@ export const RESOURCE_KINDS = ["styles", "scripts", "assets", "templates", "mess
 export const RESOURCE_ID = /^[A-Za-z][A-Za-z0-9_.-]*$/;
 const LANG_RE = /^[a-z]{2}(-[A-Z]{2})?$/;
 
-/** Whether a static node's content is one of the composed forms; `item`, when it is there, makes it the older one. */
-export const isComposed = (content: unknown): boolean =>
-  isDict(content) && !("item" in content) && ["html", "template", "markdown", "styles", "scripts", "messages"].some((k) => k in content);
-
 /** Any attempt at a reference, to tell a malformed one: {{ MSG: a }}, {{MSG a}}, {{msg: a}}, {{ASSET: 1x}}. */
 const ATTEMPT = /\{\{\s*(?:STYLE|SCRIPT|TEMPLATE|ASSET|MSG|RICH|SLOT)\b[^}]{0,60}\}{0,2}/gi;
 
-function malformed(text: string, scan: (text: string) => Site[], where: string, rep: Reporter) {
-  const sites = scan(text);
-  for (const { 0: token, index } of text.matchAll(ATTEMPT)) {
+function malformed(html: string, sites: Site[], where: string, rep: Reporter) {
+  for (const { 0: token, index } of html.matchAll(ATTEMPT)) {
     if (sites.some((s) => s.start === index)) continue;
     // In code or a comment nothing is resolved: a well-formed reference put there would be left alone too.
-    const place = scan(`${text.slice(0, index)}{{SLOT}}${text.slice(index)}`).find((s) => s.start === index)?.place;
-    if (place === "raw") continue;
-    if (scan === markdownSites && place !== "text") rep.warn(where, "place-literal", { token });
-    else rep.error(where, "resource-token", { token });
+    const place = htmlSites(`${html.slice(0, index)}{{SLOT}}${html.slice(index)}`).find((s) => s.start === index)?.place;
+    if (place !== "raw") rep.error(where, "resource-token", { token });
   }
 }
 
@@ -63,7 +54,7 @@ function readHtml(html: string, where: string, rep: Reporter): Site[] {
   const unclosed: string[] = [];
   const sites = htmlSites(html, unclosed);
   for (const tag of unclosed) rep.error(where, "resource-unclosed", { tag });
-  malformed(html, htmlSites, where, rep);
+  malformed(html, sites, where, rep);
   return sites;
 }
 
@@ -219,12 +210,12 @@ function checkMessageUse(site: Site, messages: unknown, where: string, rep: Repo
   }
 }
 
-/** The references of one node: a composed static node's body, or the prompt of a dynamic one that has `messages`. What it uses goes into `used`. */
+/** The references of one advanced HTML node, the only type that has any. What it uses goes into `used`. */
 export function checkReferences(node: { id: string; type: string; content: unknown }, rep: Reporter, set: ResourceSet, source: string, used: Used) {
-  const { content, type } = node;
-  if (!isDict(content)) return;
+  const { content } = node;
+  if (!isAdvanced(node.type) || !isDict(content)) return;
   const at = `node ${node.id}.content`;
-  // The same reference written twice, or in several languages of a prompt, is one mistake.
+  // The same reference written twice is one mistake.
   const said = new Set<string>();
   const once: Reporter = {
     error(where, code, params) {
@@ -241,44 +232,6 @@ export function checkReferences(node: { id: string; type: string; content: unkno
     usedHere.add(site.id);
     checkMessageUse(site, content.messages, where, once, set, source, used);
   };
-  const warnUnusedMessages = () => {
-    for (const id of Object.keys(isDict(content.messages) ? content.messages : {})) if (!usedHere.has(id)) rep.warn(`${at}.messages.${id}`, "message-unused");
-  };
-
-  if (type === "dynamic-md" || type === "dynamic-html") {
-    if (!isDict(content.messages) || !Array.isArray(content.prompt)) return;
-    for (const entry of content.prompt) {
-      if (!isDict(entry) || typeof entry.text !== "string") continue;
-      for (const site of textSites(entry.text))
-        if (site.kind === "MSG") use(site, `${at}.prompt`);
-        else if (site.kind !== "STORAGE") once.error(`${at}.prompt`, "place-kind", { token: site.token });
-      malformed(entry.text, textSites, `${at}.prompt`, once);
-    }
-    warnUnusedMessages();
-    return;
-  }
-  if (!isComposed(content)) return;
-
-  if (type === "static-md") {
-    if (typeof content.markdown !== "string") return;
-    const where = `${at}.markdown`;
-    const sites = markdownSites(content.markdown);
-    malformed(content.markdown, markdownSites, where, once);
-    for (const site of sites) {
-      if (site.kind === "STORAGE" || site.place === "raw") continue;
-      // In a tag or the address of a link nothing is resolved: the student would read the reference itself.
-      if (site.place === "tag" && site.kind !== "ASSET") once.warn(where, "place-literal", { token: site.token });
-      else if (site.kind !== "MSG" && site.kind !== "ASSET") once.error(where, "place-kind", { token: site.token });
-      else if (site.kind === "MSG" && !misplaced(site)) use(site, where);
-      else {
-        if (site.kind === "ASSET") used.add(`assets.${site.id}`);
-        checkSites([site], where, once, set);
-      }
-    }
-    warnUnusedMessages();
-    return;
-  }
-  if (type !== "static-html") return;
 
   // Each style and script goes in once, whether listed or written in place, here or in a template.
   const included = new Set<string>();
@@ -324,33 +277,29 @@ export function checkReferences(node: { id: string; type: string; content: unkno
     if (own<unknown>(set.templates, content.template) === undefined) once.error(where, "resource-missing", { token: `{{TEMPLATE: ${content.template}}}` });
     template(content.template, where, []);
   }
-  warnUnusedMessages();
+  for (const id of Object.keys(isDict(content.messages) ? content.messages : {})) if (!usedHere.has(id)) rep.warn(`${at}.messages.${id}`, "message-unused");
 }
 
-/** The shape of a composed node's content; the references in it are checked later, against the whole course. */
-export function checkComposed(content: Dict, type: string, where: string, rep: Reporter, langs: string[]) {
-  const allowed = type === "static-md" ? ["markdown", "messages"] : ["html", "template", "styles", "scripts", "messages"];
-  for (const key of Object.keys(content)) if (!allowed.includes(key)) rep.error(where, "unknown-field", { key });
-  if (type === "static-md") {
-    if (!("markdown" in content)) rep.error(where, "missing-field", { key: "markdown" });
-    else if (typeof content.markdown !== "string" || content.markdown === "") rep.error(`${where}.markdown`, "non-empty-text");
-  } else {
-    if ("html" in content === "template" in content) rep.error(where, "content-body");
-    if ("html" in content && (typeof content.html !== "string" || content.html === "")) rep.error(`${where}.html`, "non-empty-text");
-    if ("template" in content && (typeof content.template !== "string" || !RESOURCE_ID.test(content.template))) rep.error(`${where}.template`, "resource-id", { value: repr(content.template) });
-    for (const field of ["styles", "scripts"]) {
-      if (!(field in content)) continue;
-      const list = content[field];
-      if (!Array.isArray(list) || !list.length || new Set(list).size !== list.length) rep.error(`${where}.${field}`, "resource-list");
-      else for (const id of list) if (typeof id !== "string" || !RESOURCE_ID.test(id)) rep.error(`${where}.${field}`, "resource-id", { value: repr(id) });
-    }
+const ADVANCED_FIELDS = ["html", "template", "styles", "scripts", "messages"];
+
+/** The shape of an advanced HTML node's content; the references in it are checked later, against the whole course. */
+export function checkAdvanced(content: unknown, where: string, rep: Reporter, langs: string[]) {
+  if (!isDict(content)) return rep.error(where, "not-object", { type: typeName(content) });
+  for (const key of Object.keys(content)) if (!ADVANCED_FIELDS.includes(key)) rep.error(where, "unknown-field", { key });
+  if ("html" in content === "template" in content) rep.error(where, "content-body");
+  if ("html" in content && (typeof content.html !== "string" || content.html === "")) rep.error(`${where}.html`, "non-empty-text");
+  if ("template" in content && (typeof content.template !== "string" || !RESOURCE_ID.test(content.template))) rep.error(`${where}.template`, "resource-id", { value: repr(content.template) });
+  for (const field of ["styles", "scripts"]) {
+    if (!(field in content)) continue;
+    const list = content[field];
+    if (!Array.isArray(list) || !list.length || new Set(list).size !== list.length) rep.error(`${where}.${field}`, "resource-list");
+    else for (const id of list) if (typeof id !== "string" || !RESOURCE_ID.test(id)) rep.error(`${where}.${field}`, "resource-id", { value: repr(id) });
   }
   if ("messages" in content) checkMessages(content.messages, `${where}.messages`, rep, langs);
 }
 
-/** A composed body with its templates in place, as the author wrote them: where its {{STORAGE: key}} are read from. */
+/** An advanced body with its templates in place, as the author wrote them: where its {{STORAGE: key}} are read from. */
 export function authoredBody(content: Dict, set: ResourceSet): string {
-  if (typeof content.markdown === "string") return content.markdown;
   const body = typeof content.html === "string" ? content.html : typeof content.template === "string" ? own<unknown>(set.templates, content.template) : "";
   if (typeof body !== "string") return "";
   try {
@@ -360,3 +309,15 @@ export function authoredBody(content: Dict, set: ResourceSet): string {
   }
 }
 
+
+/**
+ * The messages of an advanced HTML node in the order its body reads them, templates included; those it does not name
+ * come last, as written. Only for showing: the course keeps its own order.
+ */
+export function messagesInOrder(content: Dict, set: ResourceSet): [string, unknown][] {
+  const messages = isDict(content.messages) ? content.messages : {};
+  const read = htmlSites(authoredBody(content, set))
+    .filter((s) => (s.kind === "MSG" || s.kind === "RICH") && s.place !== "raw" && own(messages, s.id) !== undefined)
+    .map((s) => s.id);
+  return [...new Set([...read, ...Object.keys(messages)])].map((id) => [id, messages[id]]);
+}

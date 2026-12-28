@@ -167,8 +167,8 @@ try {
   await page.waitForFunction(() => !document.querySelector("dialog[open]"), null, { timeout: 3000 }).catch(() => undefined);
   const go = (tab) => page.evaluate((detail) => document.dispatchEvent(new CustomEvent("graph:command", { detail })), tab);
   for (const f of page.frames()) if (f.url().startsWith("graph-frame:")) await f.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.dataset.action === "start" || b.closest(".edukors-player-welcome"))?.click()).catch(() => undefined);
-  await page.waitForSelector(".preview-bar .chip", { timeout: 5000 }).catch(() => undefined);
-  const onScreen = await page.$eval(".preview-bar .chip", (e) => e.textContent).catch(() => null);
+  await page.waitForSelector('.view-bar [data-tool="node"]:not([aria-disabled])', { timeout: 5000 }).catch(() => undefined);
+  const onScreen = await page.$eval('.view-bar [data-tool="node"]', (e) => e.getAttribute("aria-label").split(" · ")[1]).catch(() => null);
   const inspected = () => page.evaluate(() => document.querySelector(".graph-sidebar .inspector")?.textContent ?? "");
   const other = ids.find((id) => id !== onScreen);
   for (const view of ["tab-preview", "tab-map-player"]) {

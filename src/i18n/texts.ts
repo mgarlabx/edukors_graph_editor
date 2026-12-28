@@ -6,6 +6,7 @@
  * The translator, the language panel and the "outdated translation" marks
  * all walk the course through this list.
  */
+import { isAdvanced } from "../course/nodeTypes";
 import type { Course, Loc } from "../schema/types";
 
 export type TextKind = "plain" | "markdown" | "inline" | "html" | "prompt";
@@ -57,7 +58,7 @@ export function textFields(course: Course): TextField[] {
     const base = `node:${n.id}`;
     const c = n.content ?? {};
     push(`${base}/title`, "title", "plain", n.title, n.id);
-    if (/^(?:static|dynamic)-(?:md|html)$/.test(n.type)) messages(`${base}/content/messages`, c.messages, n.id);
+    if (isAdvanced(n.type)) messages(`${base}/content/messages`, c.messages, n.id);
     switch (n.type) {
       case "static-md":
         push(`${base}/content/item`, "content", "markdown", c.item, n.id);

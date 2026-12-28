@@ -410,3 +410,64 @@ export const StateIcon = (p: P) => (
     <path d="M4.5 12c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75" />
   </Svg>
 );
+
+export const InfoIcon = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5.5M12 7.5h.01" />
+  </Svg>
+);
+
+/** The course's shared resources: a box. */
+export const ResourcesIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="m12 3 8.5 4.5L12 12 3.5 7.5z" />
+    <path d="M3.5 7.5v9L12 21l8.5-4.5v-9M12 12v9" />
+  </Svg>
+);
+
+/** One node: a card of the map. */
+export const NodeIcon = (p: P) => (
+  <Svg {...p}>
+    <rect x="3" y="6" width="18" height="12" rx="2.5" />
+    <path d="M7 10.2h10M7 14h6" />
+  </Svg>
+);
+
+/** » and «: the inspector comes in from the left edge, and goes back. */
+export const OpenPanelIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="m6 7 5 5-5 5M13 7l5 5-5 5" />
+  </Svg>
+);
+
+export const ClosePanelIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="m11 7-5 5 5 5M18 7l-5 5 5 5" />
+  </Svg>
+);
+
+export const UnfoldAllIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="m7 9 5-5 5 5M7 15l5 5 5-5" />
+  </Svg>
+);
+
+export const FoldAllIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="m7 4 5 5 5-5M7 20l5-5 5 5" />
+  </Svg>
+);
+
+export const SuggestIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M9 17.5h6M10 21h4" />
+    <path d="M8.5 14.5a6 6 0 1 1 7 0c-.6.5-.9 1.2-.9 2v1H9.4v-1c0-.8-.3-1.5-.9-2z" />
+  </Svg>
+);
+
+export const FormatIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 5h16M9 10h11M9 14.5h11M4 19h16M4 9.5l2.5 2.7L4 15" />
+  </Svg>
+);

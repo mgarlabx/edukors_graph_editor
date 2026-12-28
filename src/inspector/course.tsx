@@ -1,12 +1,12 @@
-/** What the inspector shows with nothing selected: the course's `info`. */
+/** What the inspector shows with nothing selected: the course's `info`, or its `resources` when the bar asks for them. */
 import { courseLangs, useEditor } from "../store/editor";
 import { useUi } from "../store/ui";
 import { describe, tip } from "../schema/describe";
-import { emptyLoc, isJudge, SCHEMA_URL } from "../course/nodeTypes";
+import { emptyLoc, isJudge } from "../course/nodeTypes";
 import { localize } from "../course/localize";
 import { AutoTextarea, Field, TextInput } from "../ui/controls";
-import { emptyLangs, Group, PanelHeader, Tab } from "./common";
-import { MapIcon } from "../ui/icons";
+import { emptyLangs, Folds, Group, PanelHeader, Tab } from "./common";
+import { MapIcon, ResourcesIcon } from "../ui/icons";
 import { LocalizedField, RowTools, move } from "./fields";
 import { ExtrasField } from "./ExtrasField";
 import { ResourcesForm } from "./resources";
@@ -144,7 +144,6 @@ export function CourseInfoForm() {
             + {t("course.addSection")}
           </button>
         </Group>
-        <ResourcesForm />
       </Tab>
       <Tab id="extras">
         <Group>
@@ -159,17 +158,24 @@ export function CourseInfoForm() {
               }, "extras")
             }
           />
-          <Field label="$schema" help={tip("course", "$schema")}>
-            {course.$schema ? (
-              <code className="small">{course.$schema}</code>
-            ) : (
-              <button className="btn btn-small" onClick={() => update((c) => Object.assign(c, { $schema: SCHEMA_URL }), "schema")}>
-                + {SCHEMA_URL}
-              </button>
-            )}
-          </Field>
         </Group>
       </Tab>
     </div>
+  );
+}
+
+/** The course's `resources`, by the names they have in the EGF. */
+export function CourseResources() {
+  const course = useEditor((s) => s.course)!;
+  const lang = useEditor((s) => s.canvasLang);
+  return (
+    <Folds>
+      <div className="inspector-body">
+        <PanelHeader kind={localize(course.info?.title, lang).trim()} icon={<ResourcesIcon size={17} />} title="Resources" langs={emptyLangs(course, null, true)} tabs={false} />
+        <div className="insp-groups">
+          <ResourcesForm />
+        </div>
+      </div>
+    </Folds>
   );
 }

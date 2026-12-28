@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useEditor } from "../src/store/editor";
 import { dropDoc, openDoc, useDocs } from "../src/store/docs";
 import { usePreview } from "../src/preview/session";
-import { followPreview, shownNode } from "../src/preview/follow";
+import { useUi } from "../src/store/ui";
+import { followPreview, onCover, shownNode } from "../src/preview/follow";
 import type { Course } from "../src/schema/types";
 import { clone, loadSample, SAMPLES } from "./helpers";
 
@@ -22,6 +23,31 @@ beforeEach(() => {
 });
 
 describe("the inspector follows the preview", () => {
+  it("shows the info on the cover, whatever it showed before, and what is asked for there stays", () => {
+    editor().select({ nodes: [a], edge: null });
+    useUi.getState().setPart("resources");
+    usePreview.getState().setScreen({ cover: true, reviewing: null });
+    onCover();
+    followPreview();
+    expect(editor().selection).toEqual({ nodes: [], edge: null });
+    expect(useUi.getState().part).toBeNull();
+    useUi.getState().setPart("resources");
+    followPreview();
+    expect(useUi.getState().part).toBe("resources");
+  });
+
+  it("leaves the info or the resources asked for in the bar until a node is picked", () => {
+    editor().select({ nodes: [], edge: null });
+    useUi.getState().setPart("info");
+    followPreview();
+    expect(editor().selection.nodes).toEqual([]);
+    editor().select({ nodes: [b], edge: null });
+    expect(useUi.getState().part).toBeNull();
+    stand(a, []);
+    followPreview();
+    expect(editor().selection.nodes).toEqual([a]);
+  });
+
   it("in both views, from another node, several, an edge or the course", () => {
     for (const tab of ["preview", "map-player"] as const)
       for (const selection of [{ nodes: [a], edge: null }, { nodes: [a, b], edge: null }, { nodes: [], edge: 0 }, { nodes: [], edge: null }]) {

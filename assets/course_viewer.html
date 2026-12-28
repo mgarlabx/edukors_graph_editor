@@ -21,6 +21,7 @@
 
     --t-static-md:#4A6E8A;
     --t-static-html:#3F7F76;
+    --t-static-html-advanced:#0B7285;
     --t-dynamic-md:#7A4FB0;
     --t-dynamic-html:#A24897;
     --t-essay:#B4641E;
@@ -74,6 +75,8 @@
   #stage.dragging{cursor:grabbing}
   svg{width:100%;height:100%;display:block;user-select:none}
   .node-hit{cursor:pointer}
+  .still .node-hit{cursor:inherit}
+  .still .node-hit:hover .node-box{stroke:inherit}
   .node-box{fill:var(--surface);stroke:#C3CEd8;stroke-width:1.25}
   .node-hit:hover .node-box{stroke:#93A5B3}
   .node-hit.sel .node-box{stroke:var(--select);stroke-width:2.25}
@@ -257,7 +260,7 @@
 
 <script>
 /* resources: from src/course/resources.ts, by scripts/sync-player-resources.mjs */
-var Resources=(()=>{var y=Object.defineProperty;var Y=Object.getOwnPropertyDescriptor;var _=Object.getOwnPropertyNames;var j=Object.prototype.hasOwnProperty;var F=(e,t)=>{for(var s in t)y(e,s,{get:t[s],enumerable:!0})},K=(e,t,s,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let n of _(t))!j.call(e,n)&&n!==s&&y(e,n,{get:()=>t[n],enumerable:!(r=Y(t,n))||r.enumerable});return e};var q=e=>K(y({},"__esModule",{value:!0}),e);var se={};F(se,{MARKER:()=>v,MAX_TEMPLATES:()=>N,ResourceError:()=>S,assetProblem:()=>O,composeHtml:()=>ee,composeMarkdown:()=>te,escapeHtml:()=>T,expandPrompt:()=>ne,htmlSites:()=>k,includeTemplates:()=>I,isDataUri:()=>P,markdownSites:()=>G,markersOf:()=>z,mediaType:()=>C,messageText:()=>b,misplaced:()=>R,own:()=>A,textSites:()=>U,wrapperSlot:()=>Z});class S extends Error{code;token;constructor(t,s){super(`${s}: ${t}`),this.code=t,this.token=s}}const A=(e,t)=>e&&typeof e=="object"&&Object.prototype.hasOwnProperty.call(e,t)?e[t]:void 0,T=e=>String(e??"").replace(/[&<>"']/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[t]),L=()=>/\{\{(STYLE|SCRIPT|TEMPLATE|ASSET|MSG|RICH):[ \t]*([A-Za-z][A-Za-z0-9_.-]*)[ \t]*\}\}|\{\{SLOT\}\}|\{\{\s*STORAGE:\s*([^}]+?)\s*\}\}/g,m=(e,t,s,r)=>[...e.slice(t,s).matchAll(L())].map(n=>({start:t+n.index,end:t+n.index+n[0].length,token:n[0],kind:n[1]??(n[3]===void 0?"SLOT":"STORAGE"),id:n[2]??n[3]?.trim()??"",place:r})),U=e=>m(e,0,e.length,"plain");function k(e,t){const s=[],r=/<(?:!-{2}|\/?[A-Za-z])/g;let n=0;for(;n<e.length;){r.lastIndex=n;const i=r.exec(e);if(!i)break;s.push(...m(e,n,i.index,"text"));const o=i.index;if(i[0].length===4){const u=e.indexOf("-->",o+4);n=u===-1?e.length:u+3,u===-1&&t?.push(i[0]),s.push(...m(e,o,n,"raw").map(p=>p.kind==="STORAGE"?{...p,place:"tag"}:p));continue}if(i[0][1]==="/"){const u=e.indexOf(">",o);u===-1&&t?.push(i[0]),n=u===-1?e.length:u+1,s.push(...m(e,o,n,"tag"));continue}const g=/^[^\s/>]+/.exec(e.slice(o+1))[0].toLowerCase(),d=[];let c=o+1+g.length;for(;c<e.length&&e[c]!==">";){const u=/[^\s=>/]+/y;u.lastIndex=c;const p=u.exec(e);if(!p){c+=1;continue}c+=p[0].length;const l=/\s*=\s*(["']?)/y;l.lastIndex=c;const f=l.exec(e);if(f)if(c+=f[0].length,f[1]){const w=e.indexOf(f[1],c),h=w===-1?e.length:w;d.push({attribute:p[0].toLowerCase(),from:c,to:h}),c=h+1}else for(;c<e.length&&!/[\s>]/.test(e[c]);)c+=1}c>=e.length&&t?.push(`<${g}`),n=Math.min(e.length,c+1);const a=/^(?:code|pre|script|style)$/.test(g);for(const u of m(e,o,n,"tag")){const p=d.find(l=>u.start>=l.from&&u.end<=l.to);a&&u.kind==="STORAGE"?s.push({...u,place:"raw"}):p?s.push({...u,place:"attribute",tag:g,attribute:p.attribute,whole:u.start===p.from&&u.end===p.to}):s.push(u)}if(a||g==="textarea"||g==="title"){const u=new RegExp(`</${g}(?=[\\s/>])`,"i").exec(e.slice(n));a&&!u&&c<e.length&&t?.push(`<${g}>`);const p=u?n+u.index:e.length;s.push(...m(e,n,p,a?"raw":"plain")),n=p}}return n<e.length&&s.push(...m(e,n,e.length,"text")),s}const W=()=>/<!-{2}[\s\S]*?(?:-{2}>|$)|<(code|pre|script|style)\b[^>]*>(?:[\s\S]*?<\/\1\s*>|[\s\S]*$)|`(?:[^`\n]|\n(?![ \t]*\n))+`|<\/?[A-Za-z][^>]*>|\]\(([^)\n]*)\)/gi;function G(e){const t=[],s=(o,g)=>{for(const d of e.slice(o,g).matchAll(W())){const c=o+d.index;if(d[2]===void 0){const u=/^<\/?[a-z]/i.test(d[0])&&!d[1];t.push({from:c,to:c+d[0].length,place:u?"tag":"raw"});continue}const a=e.lastIndexOf("[",c);t.push({from:c+2,to:c+2+d[2].length,place:a>0&&e[a-1]==="!"?"image":"tag"})}};let r=0,n=0,i=-1;for(const o of e.match(/[^\n]*\n|[^\n]+$/g)??[]){const g=r+o.length;/^\s*```/.test(o)&&(i===-1?(s(n,r),i=r):(t.push({from:i,to:g,place:"raw"}),i=-1,n=g)),r=g}return i===-1?s(n,e.length):t.push({from:i,to:e.length,place:"raw"}),m(e,0,e.length,"text").map(o=>{const g=t.filter(c=>o.start>=c.from&&o.end<=c.to);if(g.some(c=>c.place==="raw"))return{...o,place:"raw"};if(g.some(c=>c.place==="tag"))return{...o,place:"tag"};if(!g.length)return o;const d=g.some(c=>c.from===o.start&&c.to===o.end);return{...o,place:"attribute",tag:"img",attribute:"src",whole:d}})}function R({kind:e,place:t,tag:s="",attribute:r="",whole:n}){if(e==="STORAGE"||t==="raw")return null;switch(e){case"STYLE":case"SCRIPT":case"TEMPLATE":return t==="text"?null:"place-element";case"RICH":case"SLOT":return t==="text"?null:"place-text";case"ASSET":return t==="attribute"&&n&&r==="src"&&/^(?:img|audio|video|source)$/.test(s)?null:"place-asset";case"MSG":return t==="text"||t==="plain"||t==="attribute"&&/^(?:alt|title|aria-label|data-.+)$/.test(r)?null:"place-message"}}const M=/^data:([A-Za-z0-9.+-]+\/[A-Za-z0-9.+-]+);base64,/,P=e=>{if(typeof e!="string")return!1;const t=M.exec(e);if(!t)return!1;const s=e.slice(t[0].length);return s.length>0&&s.length%4===0&&!/[^A-Za-z0-9+/]/.test(s.replace(/={1,2}$/,""))},C=e=>M.exec(e)?.[1].toLowerCase()??"",V=[[/^image\/png$/,/^\x89PNG/],[/^image\/jpe?g$/,/^\xff\xd8\xff/],[/^image\/gif$/,/^GIF8/],[/^image\/webp$/,/^RIFF[\s\S]{4}WEBP/],[/^image\/avif$/,/^[\s\S]{4}ftyp/],[/^image\/svg\+xml$/,/<svg[\s>]/i],[/^audio\/(?:mpeg|mp3)$/,/^(?:ID3|\xff[\xe0-\xff])/],[/^audio\/(?:x-)?wav$/,/^RIFF[\s\S]{4}WAVE/],[/^(?:audio|video)\/ogg$/,/^OggS/],[/^(?:audio|video)\/(?:mp4|x-m4a)$/,/^[\s\S]{4}ftyp/],[/^(?:audio|video)\/webm$/,/^\x1a\x45\xdf\xa3/]];function O(e,t){if(!P(e))return"asset-uri";const s=C(e),r=V.find(([o])=>o.test(s))?.[1],n=e.slice(e.indexOf(",")+1);return r&&!r.test(atob(n.slice(0,65536)))?"asset-bytes":(t==="img"?/^image\//:t==="audio"?/^audio\//:t==="video"?/^video\//:t==="source"?/^(?:audio|video)\//:/^/).test(s)?null:"asset-type"}function b(e,t,s=`{{MSG: ${e}}}`){const r=A(t.messages,e)??A(t.resources?.messages,e);if(!Array.isArray(r))throw new S("resource-missing",s);const n=r.find(i=>i?.lang===t.lang)??r.find(i=>i?.lang===t.source);if(typeof n?.text!="string")throw new S("source-missing",s);return n.text}const x=(e,t,s)=>{const r=A(e,t);if(r==null)throw new S("resource-missing",s);return r},v=()=>/\[\[(\/?)([A-Za-z][A-Za-z0-9_.-]*)\]\]/g;function z(e){const t=[],s=[];for(const r of e.matchAll(v()))if(!r[1])s.push(r[2]),t.push(r[2]);else if(s.pop()!==r[2])return null;return s.length?null:t}const B=/^(?:a|abbr|b|bdi|bdo|br|cite|data|del|dfn|em|i|img|ins|kbd|mark|q|rp|rt|ruby|s|samp|small|span|strong|sub|sup|time|u|var|wbr|svg|g|path|circle|ellipse|line|polyline|polygon|rect|text|tspan)$/,X=/^(?:br|img|wbr)$/,J=/^(?:(?:https?|mailto|tel):|[^:&]*(?:[/?#]|$))/i;function Z(e){if(typeof e!="string")return null;const t=[],s=k(e,t).filter(n=>n.place!=="raw");if(t.length||s.length!==1||s[0].kind!=="SLOT"||s[0].place!=="text")return null;const r=[];for(const[n,i,o]of e.replace(/<!-{2}[\s\S]*?-{2}>/g,"").matchAll(/<(\/?)([A-Za-z][^\s/>]*)(?:"[^"]*"|'[^']*'|[^"'>])*>/g)){const g=o.toLowerCase();if(!B.test(g)||/[\s"'/]on[a-z]+\s*=/i.test(n))return null;for(const[,d,c]of n.matchAll(/[\s"'/]((?:xlink:)?href|src)\s*=\s*["']?\s*([^"'\s>]*)/gi))if(!J.test(c)&&!(/^src$/i.test(d)&&/^data:image\//i.test(c)))return null;if(i){if(r.pop()!==g)return null}else!X.test(g)&&!/\/>$/.test(n)&&r.push(g)}return r.length?null:{before:e.slice(0,s[0].start),after:e.slice(s[0].end)}}function Q(e,t,s){if(!z(e))throw new S("rich-markers",s);const r=[""],n=o=>r[r.length-1]+=o;let i=0;for(const o of e.matchAll(v())){if(n(T(e.slice(i,o.index))),i=o.index+o[0].length,!o[1]){r.push("");continue}const g=Z(x(t,o[2],`[[${o[2]}]]`));if(!g)throw new S("rich-wrapper",`[[${o[2]}]]`);const d=r.pop();n(g.before+d+g.after)}return n(T(e.slice(i))),r[0]}const D=(e,t,s)=>{let r="",n=0;for(const i of t){const o=s(i);o!==null&&(r+=e.slice(n,i.start)+o,n=i.end)}return r+e.slice(n)},N=1e3;function I(e,t,s=[],r={left:N}){return D(e,k(e),n=>{if(n.kind!=="TEMPLATE"||n.place==="raw")return null;const i=R(n);if(i)throw new S(i,n.token);if(s.includes(n.id))throw new S("resource-cycle",n.token);if(--r.left<0)throw new S("resource-many",n.token);return I(x(t,n.id,n.token),t,[...s,n.id],r)})}function ee(e,t){const{resources:s={}}=t,r=new Set,n=(a,u,p=`{{${a}: ${u}}}`)=>{if(r.has(`${a} ${u}`))throw new S("resource-twice",p);r.add(`${a} ${u}`);const l=a==="STYLE"?"style":"script",f=x(a==="STYLE"?s.styles:s.scripts,u,p);if(new RegExp(`</${l}`,"i").test(f))throw new S("resource-closing",p);return`<${l}>${f}</${l}>`},i=(e.styles??[]).map(a=>n("STYLE",a)).join(""),o=e.template===void 0,g=o?e.html??"":x(s.templates,e.template,`{{TEMPLATE: ${e.template}}}`),d=I(g,s.templates,o?[]:[e.template]),c=D(d,k(d),a=>{if(a.place==="raw")return null;const u=R(a);if(u)throw new S(u,a.token);switch(a.kind){case"STORAGE":return t.storage(a.id,a.token,a.place!=="text");case"STYLE":case"SCRIPT":return n(a.kind,a.id,a.token);case"ASSET":{const p=x(s.assets,a.id,a.token),l=O(p,a.tag);if(l)throw new S(l,a.token);return p}case"MSG":return T(b(a.id,t,a.token));case"RICH":return Q(b(a.id,t,a.token),s.templates,a.token);default:throw new S("place-slot",a.token)}});return i+c+(e.scripts??[]).map(a=>n("SCRIPT",a)).join("")}function te(e,t){const s=[],r=(l,f)=>`\uE002${s.push({value:l,token:f})-1}\uE003`,n="https://edukors-asset.invalid/",i=e.markdown??"",o=l=>l.replace(/[\uE002\uE003]/g,f=>r(f,f));let g="",d=0;for(const l of G(i)){if(l.kind==="STORAGE"||l.place==="raw"||l.place==="tag")continue;const f=l.kind!=="MSG"&&l.kind!=="ASSET"?"place-kind":R(l);if(f)throw new S(f,l.token);if(g+=o(i.slice(d,l.start)),d=l.end,l.kind==="MSG"){g+=r(b(l.id,t,l.token),l.token);continue}const w=x(t.resources?.assets,l.id,l.token),h=O(w,"img");if(h)throw new S(h,l.token);g+=n+(s.push({value:w,token:l.token})-1)}g+=o(i.slice(d));const c=/\uE002(\d+)\uE003|https:\/\/edukors-asset\.invalid\/(\d+)/g,a=/<(code|pre|script|style)\b[^>]*>(?:[\s\S]*?<\/\1\s*>|[\s\S]*$)|<span class="edukors-player-math[^>]*>[\s\S]*?<\/span>|<\/?[a-z][^>]*>|\uE002(\d+)\uE003|\{\{\s*STORAGE:\s*([^}]+?)\s*\}\}/gi,u=(l,f)=>l.replace(c,(w,h,E)=>s[h??E]?T(s[h??E][f]):w);return{text:g,finish:l=>l.replace(a,(f,w,h,E)=>h!==void 0?s[Number(h)]?T(s[Number(h)].value):f:E!==void 0?/^\{\{\s*STORAGE/.test(f)?t.storage(E,f,!1):f:w||f.startsWith('<span class="edukors-player-math')?u(f,"token"):f.split(/(\{\{\s*STORAGE:\s*[^}]+?\s*\}\})/).map(($,H)=>H%2?t.storage($.replace(/^\{\{\s*STORAGE:\s*|\s*\}\}$/g,""),$,!0):u($,"value")).join(""))}}const ne=(e,t)=>String(e??"").replace(L(),(s,r,n,i)=>i!==void 0?t.storage(i.trim(),s,!1):r==="MSG"?b(n,t,s):s);return q(se);})();
+var Resources=(()=>{var m=Object.defineProperty;var z=Object.getOwnPropertyDescriptor;var Z=Object.getOwnPropertyNames;var Y=Object.prototype.hasOwnProperty;var H=(e,t)=>{for(var s in t)m(e,s,{get:t[s],enumerable:!0})},_=(e,t,s,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let n of Z(t))!Y.call(e,n)&&n!==s&&m(e,n,{get:()=>t[n],enumerable:!(r=z(t,n))||r.enumerable});return e};var D=e=>_(m({},"__esModule",{value:!0}),e);var W={};H(W,{MARKER:()=>R,MAX_TEMPLATES:()=>C,ResourceError:()=>f,assetProblem:()=>v,composeHtml:()=>V,escapeHtml:()=>h,htmlSites:()=>b,includeTemplates:()=>$,isDataUri:()=>I,markersOf:()=>P,mediaType:()=>O,messageText:()=>A,misplaced:()=>E,own:()=>T,wrapperSlot:()=>M});class f extends Error{code;token;constructor(t,s){super(`${s}: ${t}`),this.code=t,this.token=s}}const T=(e,t)=>e&&typeof e=="object"&&Object.prototype.hasOwnProperty.call(e,t)?e[t]:void 0,h=e=>String(e??"").replace(/[&<>"']/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[t]),F=()=>/\{\{(STYLE|SCRIPT|TEMPLATE|ASSET|MSG|RICH):[ \t]*([A-Za-z][A-Za-z0-9_.-]*)[ \t]*\}\}|\{\{SLOT\}\}|\{\{\s*STORAGE:\s*([^}]+?)\s*\}\}/g,S=(e,t,s,r)=>[...e.slice(t,s).matchAll(F())].map(n=>({start:t+n.index,end:t+n.index+n[0].length,token:n[0],kind:n[1]??(n[3]===void 0?"SLOT":"STORAGE"),id:n[2]??n[3]?.trim()??"",place:r}));function b(e,t){const s=[],r=/<(?:!-{2}|\/?[A-Za-z])/g;let n=0;for(;n<e.length;){r.lastIndex=n;const a=r.exec(e);if(!a)break;s.push(...S(e,n,a.index,"text"));const c=a.index;if(a[0].length===4){const o=e.indexOf("-->",c+4);n=o===-1?e.length:o+3,o===-1&&t?.push(a[0]),s.push(...S(e,c,n,"raw").map(l=>l.kind==="STORAGE"?{...l,place:"tag"}:l));continue}if(a[0][1]==="/"){const o=e.indexOf(">",c);o===-1&&t?.push(a[0]),n=o===-1?e.length:o+1,s.push(...S(e,c,n,"tag"));continue}const u=/^[^\s/>]+/.exec(e.slice(c+1))[0].toLowerCase(),d=[];let g=c+1+u.length;for(;g<e.length&&e[g]!==">";){const o=/[^\s=>/]+/y;o.lastIndex=g;const l=o.exec(e);if(!l){g+=1;continue}g+=l[0].length;const p=/\s*=\s*(["']?)/y;p.lastIndex=g;const x=p.exec(e);if(x)if(g+=x[0].length,x[1]){const y=e.indexOf(x[1],g),k=y===-1?e.length:y;d.push({attribute:l[0].toLowerCase(),from:g,to:k}),g=k+1}else for(;g<e.length&&!/[\s>]/.test(e[g]);)g+=1}g>=e.length&&t?.push(`<${u}`),n=Math.min(e.length,g+1);const i=/^(?:code|pre|script|style)$/.test(u);for(const o of S(e,c,n,"tag")){const l=d.find(p=>o.start>=p.from&&o.end<=p.to);i&&o.kind==="STORAGE"?s.push({...o,place:"raw"}):l?s.push({...o,place:"attribute",tag:u,attribute:l.attribute,whole:o.start===l.from&&o.end===l.to}):s.push(o)}if(i||u==="textarea"||u==="title"){const o=new RegExp(`</${u}(?=[\\s/>])`,"i").exec(e.slice(n));i&&!o&&g<e.length&&t?.push(`<${u}>`);const l=o?n+o.index:e.length;s.push(...S(e,n,l,i?"raw":"plain")),n=l}}return n<e.length&&s.push(...S(e,n,e.length,"text")),s}function E({kind:e,place:t,tag:s="",attribute:r="",whole:n}){if(e==="STORAGE"||t==="raw")return null;switch(e){case"STYLE":case"SCRIPT":case"TEMPLATE":return t==="text"?null:"place-element";case"RICH":case"SLOT":return t==="text"?null:"place-text";case"ASSET":return t==="attribute"&&n&&r==="src"&&/^(?:img|audio|video|source)$/.test(s)?null:"place-asset";case"MSG":return t==="text"||t==="plain"||t==="attribute"&&/^(?:alt|title|aria-label|data-.+)$/.test(r)?null:"place-message"}}const L=/^data:([A-Za-z0-9.+-]+\/[A-Za-z0-9.+-]+);base64,/,I=e=>{if(typeof e!="string")return!1;const t=L.exec(e);if(!t)return!1;const s=e.slice(t[0].length);return s.length>0&&s.length%4===0&&!/[^A-Za-z0-9+/]/.test(s.replace(/={1,2}$/,""))},O=e=>L.exec(e)?.[1].toLowerCase()??"",j=[[/^image\/png$/,/^\x89PNG/],[/^image\/jpe?g$/,/^\xff\xd8\xff/],[/^image\/gif$/,/^GIF8/],[/^image\/webp$/,/^RIFF[\s\S]{4}WEBP/],[/^image\/avif$/,/^[\s\S]{4}ftyp/],[/^image\/svg\+xml$/,/<svg[\s>]/i],[/^audio\/(?:mpeg|mp3)$/,/^(?:ID3|\xff[\xe0-\xff])/],[/^audio\/(?:x-)?wav$/,/^RIFF[\s\S]{4}WAVE/],[/^(?:audio|video)\/ogg$/,/^OggS/],[/^(?:audio|video)\/(?:mp4|x-m4a)$/,/^[\s\S]{4}ftyp/],[/^(?:audio|video)\/webm$/,/^\x1a\x45\xdf\xa3/]];function v(e,t){if(!I(e))return"asset-uri";const s=O(e),r=j.find(([c])=>c.test(s))?.[1],n=e.slice(e.indexOf(",")+1);return r&&!r.test(atob(n.slice(0,65536)))?"asset-bytes":(t==="img"?/^image\//:t==="audio"?/^audio\//:t==="video"?/^video\//:t==="source"?/^(?:audio|video)\//:/^/).test(s)?null:"asset-type"}function A(e,t,s=`{{MSG: ${e}}}`){const r=T(t.messages,e)??T(t.resources?.messages,e);if(!Array.isArray(r))throw new f("resource-missing",s);const n=r.find(a=>a?.lang===t.lang)??r.find(a=>a?.lang===t.source);if(typeof n?.text!="string")throw new f("source-missing",s);return n.text}const w=(e,t,s)=>{const r=T(e,t);if(r==null)throw new f("resource-missing",s);return r},R=()=>/\[\[(\/?)([A-Za-z][A-Za-z0-9_.-]*)\]\]/g;function P(e){const t=[],s=[];for(const r of e.matchAll(R()))if(!r[1])s.push(r[2]),t.push(r[2]);else if(s.pop()!==r[2])return null;return s.length?null:t}const K=/^(?:a|abbr|b|bdi|bdo|br|cite|data|del|dfn|em|i|img|ins|kbd|mark|q|rp|rt|ruby|s|samp|small|span|strong|sub|sup|time|u|var|wbr|svg|g|path|circle|ellipse|line|polyline|polygon|rect|text|tspan)$/,N=/^(?:br|img|wbr)$/,q=/^(?:(?:https?|mailto|tel):|[^:&]*(?:[/?#]|$))/i;function M(e){if(typeof e!="string")return null;const t=[],s=b(e,t).filter(n=>n.place!=="raw");if(t.length||s.length!==1||s[0].kind!=="SLOT"||s[0].place!=="text")return null;const r=[];for(const[n,a,c]of e.replace(/<!-{2}[\s\S]*?-{2}>/g,"").matchAll(/<(\/?)([A-Za-z][^\s/>]*)(?:"[^"]*"|'[^']*'|[^"'>])*>/g)){const u=c.toLowerCase();if(!K.test(u)||/[\s"'/]on[a-z]+\s*=/i.test(n))return null;for(const[,d,g]of n.matchAll(/[\s"'/]((?:xlink:)?href|src)\s*=\s*["']?\s*([^"'\s>]*)/gi))if(!q.test(g)&&!(/^src$/i.test(d)&&/^data:image\//i.test(g)))return null;if(a){if(r.pop()!==u)return null}else!N.test(u)&&!/\/>$/.test(n)&&r.push(u)}return r.length?null:{before:e.slice(0,s[0].start),after:e.slice(s[0].end)}}function U(e,t,s){if(!P(e))throw new f("rich-markers",s);const r=[""],n=c=>r[r.length-1]+=c;let a=0;for(const c of e.matchAll(R())){if(n(h(e.slice(a,c.index))),a=c.index+c[0].length,!c[1]){r.push("");continue}const u=M(w(t,c[2],`[[${c[2]}]]`));if(!u)throw new f("rich-wrapper",`[[${c[2]}]]`);const d=r.pop();n(u.before+d+u.after)}return n(h(e.slice(a))),r[0]}const G=(e,t,s)=>{let r="",n=0;for(const a of t){const c=s(a);c!==null&&(r+=e.slice(n,a.start)+c,n=a.end)}return r+e.slice(n)},C=1e3;function $(e,t,s=[],r={left:C}){return G(e,b(e),n=>{if(n.kind!=="TEMPLATE"||n.place==="raw")return null;const a=E(n);if(a)throw new f(a,n.token);if(s.includes(n.id))throw new f("resource-cycle",n.token);if(--r.left<0)throw new f("resource-many",n.token);return $(w(t,n.id,n.token),t,[...s,n.id],r)})}function V(e,t){const{resources:s={}}=t,r=new Set,n=(i,o,l=`{{${i}: ${o}}}`)=>{if(r.has(`${i} ${o}`))throw new f("resource-twice",l);r.add(`${i} ${o}`);const p=i==="STYLE"?"style":"script",x=w(i==="STYLE"?s.styles:s.scripts,o,l);if(new RegExp(`</${p}`,"i").test(x))throw new f("resource-closing",l);return`<${p}>${x}</${p}>`},a=(e.styles??[]).map(i=>n("STYLE",i)).join(""),c=e.template===void 0,u=c?e.html??"":w(s.templates,e.template,`{{TEMPLATE: ${e.template}}}`),d=$(u,s.templates,c?[]:[e.template]),g=G(d,b(d),i=>{if(i.place==="raw")return null;const o=E(i);if(o)throw new f(o,i.token);switch(i.kind){case"STORAGE":return t.storage(i.id,i.token,i.place!=="text");case"STYLE":case"SCRIPT":return n(i.kind,i.id,i.token);case"ASSET":{const l=w(s.assets,i.id,i.token),p=v(l,i.tag);if(p)throw new f(p,i.token);return l}case"MSG":return h(A(i.id,t,i.token));case"RICH":return U(A(i.id,t,i.token),s.templates,i.token);default:throw new f("place-slot",i.token)}});return a+g+(e.scripts??[]).map(i=>n("SCRIPT",i)).join("")}return D(W);})();
 /* end of resources */
 "use strict";
 
@@ -268,6 +271,7 @@ var Resources=(()=>{var y=Object.defineProperty;var Y=Object.getOwnPropertyDescr
 const TYPES = {
   "static-md":   {label:"Static markdown", color:"var(--t-static-md)",   short:"md"},
   "static-html": {label:"Static HTML",     color:"var(--t-static-html)", short:"html"},
+  "static-html-advanced":{label:"Advanced HTML", color:"var(--t-static-html-advanced)", short:"adv html"},
   "dynamic-md":  {label:"AI markdown",     color:"var(--t-dynamic-md)",  short:"AI md"},
   "dynamic-html":{label:"AI HTML",         color:"var(--t-dynamic-html)",short:"AI html"},
   "essay":       {label:"Essay",           color:"var(--t-essay)",       short:"essay"},
@@ -279,7 +283,7 @@ const TYPES = {
   "noul":        {label:"AI check",        color:"var(--t-noul)",        short:"noul"},
   "action":      {label:"Action",          color:"var(--t-action)",      short:"action"}
 };
-const PREFIX = {"static-md":"sm","static-html":"sh","dynamic-md":"dm","dynamic-html":"dh",
+const PREFIX = {"static-md":"sm","static-html":"sh","static-html-advanced":"sha","dynamic-md":"dm","dynamic-html":"dh",
                 "essay":"e","quiz":"q","form":"f","bool":"b",
                 "choice":"c","score":"s","noul":"n","action":"a"};
 const OPS = {eq:"=", ne:"≠", gt:">", gte:"≥", lt:"<", lte:"≤",
@@ -290,6 +294,7 @@ let lang = null;       // idioma escolhido
 let model = null;      // { nodes, edges, byId, layout, issues }
 let selected = null;
 let showLinks = true;  // the "Goes to" and "Comes from" of the panel (render's options)
+let still = false;     // the steps take no clicks: only the view moves (render's options)
 
 /* ---- localized text ---- */
 function t(list){
@@ -609,7 +614,7 @@ function draw(){
   model.nodes.forEach(n => {
     if(n._x === undefined) return;
     const meta = TYPES[n.type] || {label:n.type, color:"#7A8B98", short:n.type};
-    const g = el("g",{class:"node-hit", transform:`translate(${n._x},${n._y})`, tabindex:"0", role:"button"});
+    const g = el("g",{class:"node-hit", transform:`translate(${n._x},${n._y})`, ...(still ? {} : {tabindex:"0", role:"button"})});
     g.dataset.id = n.id;
 
     g.appendChild(el("rect",{x:0,y:0,width:NW,height:NH,rx:11,class:"node-box"}));
@@ -641,8 +646,10 @@ function draw(){
     ti.textContent = n.id + " — " + meta.label + "\n" + t(n.title);
     g.appendChild(ti);
 
-    g.addEventListener("click", ev => { ev.stopPropagation(); select(n.id); });
-    g.addEventListener("keydown", ev => { if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); select(n.id); } });
+    if(!still){
+      g.addEventListener("click", ev => { ev.stopPropagation(); select(n.id); });
+      g.addEventListener("keydown", ev => { if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); select(n.id); } });
+    }
     gN.appendChild(g);
   });
 
@@ -731,7 +738,7 @@ function fit(animate){
 
 let drag = null;
 stage.addEventListener("pointerdown", e => {
-  if(e.target.closest(".node-hit")) return;
+  if(!still && e.target.closest(".node-hit")) return;
   drag = {x:e.clientX, y:e.clientY, vx:view.x, vy:view.y};
   stage.classList.add("dragging");
   stage.setPointerCapture(e.pointerId);
@@ -1008,7 +1015,7 @@ async function copy(button){
   setTimeout(() => { button.classList.remove("done"); button.innerHTML = ICON_COPY; }, 1500);
 }
 
-// A body shared by every language (html, template or markdown) with its resources in place, saved values as written.
+// The body of an advanced HTML node, shared by every language, with its resources in place, saved values as written.
 // One that cannot be resolved shows why, and its content as in the file.
 function composed(n, write){
   const src = course && course.info && course.info["source-language"];
@@ -1023,18 +1030,16 @@ function contentHtml(n){
   const c = n.content || {};
   switch(n.type){
     case "static-md": {
-      if(!c.item) return section("Markdown content",
-        composed(n, scope => { const r = Resources.composeMarkdown(c, scope); return '<div class="prose">' + r.finish(md(r.text)) + '</div>'; }) +
-        srcToggle("src-"+n.id, JSON.stringify(c, null, 2)));
       const raw = t(c.item);
       return section("Markdown content",
         '<div class="prose">' + md(raw) + '</div>' +
         srcToggle("src-"+n.id, raw));
     }
-    case "static-html": {
-      if(!c.item) return section("Prebuilt HTML (sandboxed)",
+    case "static-html-advanced":
+      return section("Prebuilt HTML (sandboxed)",
         composed(n, scope => '<iframe sandbox data-src="' + esc(Resources.composeHtml(c, scope)) + '" title="HTML preview"></iframe>') +
         srcToggle("src-"+n.id, JSON.stringify(c, null, 2)));
+    case "static-html": {
       const raw = t(c.item);
       return section("Prebuilt HTML (sandboxed)",
         '<iframe sandbox data-src="' + esc(raw) + '" title="HTML preview"></iframe>' +
@@ -1174,6 +1179,8 @@ document.addEventListener("keydown", e => {
 function render(data, options = {}){
   course = data;
   showLinks = options.links !== false;
+  still = options.still === true;
+  document.body.classList.toggle("still", still);
   const info = data.info || {};
   const langs = [info["source-language"]].concat(info["other-languages"] || []).filter(Boolean);
   if(!langs.length) langs.push("--");

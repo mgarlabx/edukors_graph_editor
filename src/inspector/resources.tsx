@@ -1,20 +1,20 @@
 /**
- * The inspector's forms for the shared resources: a static node whose body is one for every language (html, a template,
- * or markdown), a node's own messages, and the course's dictionaries of styles, scripts, media, templates and messages.
+ * The inspector's forms for the shared resources: an advanced HTML node, whose body is one for every language, with its
+ * own messages, and the course's dictionaries of messages, templates, styles, scripts and assets. Every group goes by
+ * the name of its field in the EGF, in every language, and starts closed.
  */
 import { useMemo, useState, type ReactNode } from "react";
-import DOMPurify from "dompurify";
 import { courseLangs, useEditor } from "../store/editor";
-import { composeHtml, composeMarkdown, escapeHtml, mediaType, own, type Messages, type ResourceSet, type Scope } from "../course/resources";
-import { RESOURCE_ID } from "../validate/resources";
+import { composeHtml, escapeHtml, mediaType, own, type Messages, type ResourceSet, type Scope } from "../course/resources";
+import { messagesInOrder, RESOURCE_ID, resourcesOf } from "../validate/resources";
 import { withText } from "../course/localize";
-import type { Course, CourseNode } from "../schema/types";
+import type { Course, CourseNode, Loc } from "../schema/types";
 import { tip } from "../schema/describe";
 import { AutoTextarea, Field } from "../ui/controls";
 import { useFrameDoc } from "../app/frames";
-import { Group, useNodeEdit } from "./common";
-import { move, RowTools, StorageTextarea } from "./fields";
-import { renderMarkdown } from "./markdown";
+import { FoldGroup, Group, useFolds, useNodeEdit } from "./common";
+import { move, RowTools, SharedHtml } from "./fields";
+import { bodyOf, keepBody, withBody } from "./bodies";
 import { STORAGE_PILL_CSS, storagePills } from "./markup";
 import { t } from "../i18n";
 
@@ -60,14 +60,14 @@ const RemoveLink = ({ onClick }: { onClick: () => void }) => (
 
 /**
  * A dictionary of messages, each written in the language on screen. Clearing a translation takes its entry away, so the
- * student sees the source's text again; an entry kept empty would show nothing.
+ * student sees the source's text again; an entry kept empty would show nothing. `order`: another order to show them in.
  */
-function MessagesEditor({ messages, edit }: { messages: Messages; edit: (change: (messages: Messages) => void, label: string) => void }) {
+function MessagesEditor({ messages, order, edit }: { messages: Messages; order?: [string, unknown][]; edit: (change: (messages: Messages) => void, label: string) => void }) {
   const { langs, source, active } = useLangs();
   return (
     <>
-      {Object.entries(messages).map(([id, list]) => {
-        const entries = Array.isArray(list) ? list : [];
+      {(order ?? Object.entries(messages)).map(([id, list]) => {
+        const entries: Loc = Array.isArray(list) ? list : [];
         const textOf = (lang: string) => entries.find((e) => e?.lang === lang)?.text;
         const value = textOf(active);
         return (
@@ -102,35 +102,32 @@ function MessagesEditor({ messages, edit }: { messages: Messages; edit: (change:
   );
 }
 
-/** A node's own messages: the field itself goes when `optional` and removed; in a prompt, having it is what turns {{MSG}} on. */
-export function NodeMessages({ node, optional }: { node: CourseNode; optional?: boolean }) {
+/** A node's own messages, in the order its body reads them; the course keeps the order they were written in. */
+function NodeMessages({ node }: { node: CourseNode }) {
+  const course = useEditor((s) => s.course)!;
   const editNode = useNodeEdit(node.id);
-  const messages = node.content?.messages as Messages | undefined;
-  const def = node.type === "static-html" ? "composedHtml" : node.type === "static-md" ? "composedMarkdown" : node.type === "dynamic-html" ? "dynamicHtmlContent" : "dynamicMdContent";
-  if (!messages && optional)
-    return (
-      <Field label={t("res.messages")} help={tip(def, "messages")}>
-        <button className="btn btn-small" onClick={() => editNode((n) => (n.content.messages = {}), "messages-on")}>
-          + {t("res.promptMessages")}
-        </button>
-      </Field>
-    );
+  const messages = (node.content?.messages ?? {}) as Messages;
   return (
-    <Field label={t("res.messages")} help={tip(def, "messages")} hint={optional && <RemoveLink onClick={() => editNode((n) => delete n.content.messages, "messages-off")} />}>
+    <FoldGroup id="messages" help={tip(DEF, "messages")} count={Object.keys(messages).length}>
       <MessagesEditor
-        messages={messages ?? {}}
+        messages={messages}
+        order={messagesInOrder(node.content ?? {}, resourcesOf(course))}
         edit={(change, label) =>
           editNode((n) => {
             const next = (n.content.messages ??= {});
             change(next);
-            // Left out of a static node when there is none; in a prompt, an empty one still means something.
-            if (!optional && !Object.keys(next).length) delete n.content.messages;
+            if (!Object.keys(next).length) delete n.content.messages;
           }, label)
         }
       />
-    </Field>
+    </FoldGroup>
   );
 }
+
+const DEF = "staticHtmlAdvancedContent";
+
+/** Where the names to pick from come from, while the course has none. */
+const NoneYet = ({ kind }: { kind: string }) => <p className="field-hint">{t("res.noneYet", { kind })}</p>;
 
 /** The styles or scripts a body lists, in order, and the ones it can still take. */
 function NameList({ node, kind }: { node: CourseNode; kind: "styles" | "scripts" }) {
@@ -143,17 +140,16 @@ function NameList({ node, kind }: { node: CourseNode; kind: "styles" | "scripts"
       if (next.length) n.content[kind] = next;
       else delete n.content[kind];
     }, `${kind}-${label}`);
-  if (!list.length && !free.length) return null;
   return (
-    <Field label={t(`res.${kind}`)} help={tip("composedHtml", kind)}>
+    <FoldGroup id={kind} help={tip(DEF, kind)} count={list.length}>
       {list.map((id, i) => (
-        <div key={id} className="row">
-          <code className="grow">{id}</code>
-          <RowTools index={i} count={list.length} onMove={(to) => set(move(list, i, to), "move")} onRemove={() => set(list.filter((x) => x !== id), "remove")} />
+        <div key={`${id} ${i}`} className="row">
+          <code className="grow">{String(id)}</code>
+          <RowTools index={i} count={list.length} onMove={(to) => set(move(list, i, to), "move")} onRemove={() => set(list.filter((_, k) => k !== i), "remove")} />
         </div>
       ))}
       {free.length > 0 && (
-        <select className="input" value="" aria-label={t(`res.${kind}`)} onChange={(e) => e.target.value && set([...list, e.target.value], "add")}>
+        <select className="input" value="" aria-label={kind} onChange={(e) => e.target.value && set([...list, e.target.value], "add")}>
           <option value="">{t("res.include")}</option>
           {free.map((id) => (
             <option key={id} value={id}>
@@ -162,105 +158,133 @@ function NameList({ node, kind }: { node: CourseNode; kind: "styles" | "scripts"
           ))}
         </select>
       )}
-    </Field>
+      {!list.length && !free.length && <NoneYet kind={kind} />}
+    </FoldGroup>
   );
 }
 
-/** The body as the student reads it in the language on screen, or why it cannot be put together. */
-function ComposedView({ node }: { node: CourseNode }) {
+/** The body as the student reads it in one language, or why it cannot be put together. */
+export function ComposedView({ node, lang, className = "" }: { node: CourseNode; lang: string; className?: string }) {
   const course = useEditor((s) => s.course)!;
-  const { source, active } = useLangs();
-  const html = node.type === "static-html";
+  const source = courseLangs(course)[0];
   const made = useMemo((): { html: string } | { error: string } => {
     const scope: Scope = {
       resources: course.resources,
       messages: node.content?.messages,
-      lang: active,
+      lang,
       source,
       storage: (_key, token, inTag) => (inTag ? escapeHtml(token) : storagePills(token)),
     };
     try {
-      if (html) return { html: `<style>${STORAGE_PILL_CSS}</style>${composeHtml(node.content, scope)}` };
-      const { text, finish } = composeMarkdown(node.content, scope);
-      return { html: finish(DOMPurify.sanitize(renderMarkdown(text))) };
+      return { html: `<style>${STORAGE_PILL_CSS}</style>${composeHtml(node.content, scope)}` };
     } catch (e) {
       return { error: (e as { token?: string }).token ?? String(e) };
     }
-  }, [course.resources, node.content, active, source, html]);
-  const doc = useFrameDoc(html && "html" in made ? made.html : "");
+  }, [course.resources, node.content, lang, source]);
+  const doc = useFrameDoc("html" in made ? made.html : "");
   if ("error" in made) return <p className="field-error">{t("res.cannotShow", { token: made.error })}</p>;
-  if (html) return <iframe className="html-preview" sandbox="allow-scripts" {...doc} title="preview" />;
-  return <div className="md-preview" onClick={(e) => (e.target as HTMLElement).closest("a") && e.preventDefault()} dangerouslySetInnerHTML={{ __html: made.html }} />;
+  return <iframe className={`html-preview ${className}`} sandbox="allow-scripts" src={doc.src} srcDoc={doc.srcDoc} title="preview" />;
 }
 
-/** A static node with one body for every language. */
-export function ComposedForm({ node }: { node: CourseNode }) {
+type Side = "html" | "template";
+
+/**
+ * The body: `html` or `template`, one at a time. What the other had is kept while the course is open. Without a
+ * template to go back to, the html stays in use until one is chosen.
+ */
+function BodyFields({ node }: { node: CourseNode }) {
   const course = useEditor((s) => s.course)!;
+  const docId = useEditor((s) => s.docId);
   const edit = useNodeEdit(node.id);
-  const { langs } = useLangs();
-  const [view, setView] = useState(false);
-  const html = node.type === "static-html";
-  const field = html ? "html" : "markdown";
+  const folds = useFolds();
+  const [picking, setPicking] = useState(false);
   const content = node.content ?? {};
+  const kept = bodyOf(docId, node.id);
   const templates = Object.keys(course.resources?.templates ?? {});
-  const byTemplate = html && content.template !== undefined;
-  const body = typeof content[field] === "string" ? (content[field] as string) : "";
+  const used: Side = content.template === undefined ? "html" : "template";
+  const shown: Side = picking && used === "html" ? "template" : used;
+  const other: Side = shown === "html" ? "template" : "html";
+  const write = (name: Side, value: string) => edit((n) => (n.content = withBody(n.content ?? {}, name, value)), "body");
+  const show = (side: Side) => {
+    if (side === shown) return;
+    // The side just asked for opens by itself.
+    folds.toggle(side, true);
+    if (side === used) return setPicking(false);
+    if (side === "html") {
+      keepBody(docId, node.id, { template: content.template });
+      setPicking(false);
+      return write("html", typeof content.html === "string" ? content.html : (kept.html ?? ""));
+    }
+    if (kept.template === undefined || !templates.includes(kept.template)) return setPicking(true);
+    keepBody(docId, node.id, { html: content.html });
+    write("template", kept.template);
+  };
+  const isKept = used === shown && !!String(kept[other] ?? "").trim() && (other === "html" || templates.includes(kept.template!));
+  const note = isKept && <p className="field-hint">{t("res.kept", { field: other })}</p>;
   return (
     <>
-      {html && (templates.length > 0 || byTemplate) && (
-        <Field label={t("res.template")} help={tip("composedHtml", "template")}>
-          <select
-            className="input"
-            value={content.template ?? ""}
-            onChange={(e) =>
-              edit((n) => {
-                const { html: _html, template: _template, ...rest } = n.content;
-                n.content = e.target.value ? { template: e.target.value, ...rest } : { html: "", ...rest };
-              }, "template")
-            }
-          >
-            <option value="">{t("res.ownBody")}</option>
-            {templates.map((id) => (
-              <option key={id} value={id}>
-                {id}
-              </option>
-            ))}
-            {byTemplate && !templates.includes(content.template) && <option value={content.template}>{content.template} (?)</option>}
-          </select>
-        </Field>
-      )}
-      {!byTemplate && (
-        <Field label={t("res.body")} help={tip(html ? "composedHtml" : "composedMarkdown", field)}>
-          <StorageTextarea value={body} minRows={6} owner={node.id} className={body.trim() ? "" : "is-empty"} onChange={(v) => edit((n) => (n.content[field] = v), field)} />
-        </Field>
-      )}
-      {html && <NameList node={node} kind="styles" />}
-      {html && <NameList node={node} kind="scripts" />}
-      <NodeMessages node={node} />
-      <div className="row">
-        <button className="btn btn-small" aria-pressed={view} onClick={() => setView(!view)}>
-          {t(view ? "res.hideView" : "res.showView")}
-        </button>
-        {!byTemplate && !body.trim() && !content.messages && (
-          <button className="btn btn-small" onClick={() => edit((n) => (n.content = { item: langs.map((lang) => ({ lang, text: "" })) }), "per-language")}>
-            {t("res.perLanguage")}
+      <div className="segmented res-sides" role="group" aria-label="html / template">
+        {(["html", "template"] as const).map((side) => (
+          <button key={side} type="button" className={side === shown ? "is-on" : ""} aria-pressed={side === shown} onClick={() => show(side)}>
+            {side}
           </button>
-        )}
+        ))}
       </div>
-      {view && <ComposedView node={node} />}
+      {shown === "html" ? (
+        <FoldGroup id="html" help={tip(DEF, "html")}>
+          <SharedHtml node={node.id} value={typeof content.html === "string" ? content.html : ""} />
+          {note}
+        </FoldGroup>
+      ) : (
+        <FoldGroup id="template" help={tip(DEF, "template")}>
+          {!templates.length && used === "html" ? (
+            <NoneYet kind="templates" />
+          ) : (
+            <select
+              className="input"
+              value={content.template ?? ""}
+              aria-label="template"
+              onChange={(e) => {
+                if (used === "html") keepBody(docId, node.id, { html: content.html });
+                setPicking(false);
+                write("template", e.target.value);
+              }}
+            >
+              {used === "html" && <option value="">—</option>}
+              {templates.map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                </option>
+              ))}
+              {used === "template" && !templates.includes(content.template) && <option value={content.template}>{String(content.template)} (?)</option>}
+            </select>
+          )}
+          {note}
+        </FoldGroup>
+      )}
     </>
   );
 }
 
-/** Offered while a static node has no text yet: one body for every language in place of one per language. */
-export function UseSharedBody({ node }: { node: CourseNode }) {
-  const edit = useNodeEdit(node.id);
-  const item: unknown = node.content?.item;
-  if (!Array.isArray(item) || item.some((e) => String(e?.text ?? "").trim())) return null;
+/** An advanced HTML node: one body for every language, what goes with it, and its messages. */
+export function AdvancedForm({ node }: { node: CourseNode }) {
+  const { active } = useLangs();
+  const [view, setView] = useState(false);
   return (
-    <button className="btn btn-small" title={t("res.sharedHint")} onClick={() => edit((n) => (n.content = n.type === "static-html" ? { html: "" } : { markdown: "" }), "shared-body")}>
-      {t("res.sharedBody")}
-    </button>
+    <>
+      <BodyFields node={node} />
+      <NameList node={node} kind="styles" />
+      <NameList node={node} kind="scripts" />
+      <NodeMessages node={node} />
+      <Group>
+        <div className="row res-view">
+          <button className="btn btn-small" aria-pressed={view} onClick={() => setView(!view)}>
+            {t(view ? "res.hideView" : "res.showView")}
+          </button>
+        </div>
+        {view && <ComposedView node={node} lang={active} />}
+      </Group>
+    </>
   );
 }
 
@@ -302,23 +326,23 @@ export function ResourcesForm() {
 
   return (
     <>
-      <Group title={t("res.sharedMessages")} help={tip("courseResources", "messages")} count={Object.keys(resources.messages ?? {}).length}>
+      <FoldGroup id="messages" help={tip("courseResources", "messages")} count={Object.keys(resources.messages ?? {}).length}>
         <MessagesEditor messages={resources.messages ?? {}} edit={(change, label) => edit("messages", change as never, label)} />
-      </Group>
+      </FoldGroup>
       {(["templates", "styles", "scripts"] as const).map((kind) => {
         const dictionary = resources[kind] ?? {};
         return (
-          <Group key={kind} title={t(`res.${kind}`)} help={tip("courseResources", kind)} count={Object.keys(dictionary).length}>
+          <FoldGroup key={kind} id={kind} help={tip("courseResources", kind)} count={Object.keys(dictionary).length}>
             {Object.entries(dictionary).map(([id, value]) => (
               <Definition key={id} id={id} onRemove={() => edit(kind, (d) => delete d[id], `remove:${id}`)}>
                 <AutoTextarea className={`mono ${value ? "" : "is-empty"}`} minRows={4} spellCheck={false} aria-label={id} value={String(value ?? "")} onChange={(e) => edit(kind, (d) => (d[id] = e.target.value as never), id)} />
               </Definition>
             ))}
             <AddName taken={Object.keys(dictionary)} label={t(`res.one.${kind}`)} onAdd={(id) => edit(kind, (d) => (d[id] = "" as never), "add")} />
-          </Group>
+          </FoldGroup>
         );
       })}
-      <Group title={t("res.assets")} help={tip("courseResources", "assets")} count={Object.keys(resources.assets ?? {}).length}>
+      <FoldGroup id="assets" help={tip("courseResources", "assets")} count={Object.keys(resources.assets ?? {}).length}>
         {Object.entries(resources.assets ?? {}).map(([id, uri]) => (
           <Definition key={id} id={id} note={typeof uri === "string" && `${mediaType(uri) || "?"} · ${kilobytes(uri)}`} onRemove={() => edit("assets", (d) => delete d[id], `remove:${id}`)}>
             {typeof uri === "string" && mediaType(uri).startsWith("image/") && <img className="res-image" src={uri} alt="" />}
@@ -345,7 +369,7 @@ export function ResourcesForm() {
             }}
           />
         </label>
-      </Group>
+      </FoldGroup>
     </>
   );
 }

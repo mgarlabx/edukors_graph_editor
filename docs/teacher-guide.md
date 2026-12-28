@@ -54,10 +54,11 @@ A versão 2.20 não abre arquivos `.egrx`. Para levar um curso de volta para ela
 
 | Parte                                   | O que faz                                                                                                                                                                                                                                                                                       |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Barra de cima**                 | Da esquerda para a direita: o logotipo (abre edukors.org); **Arquivo** (Novo, Abrir, Recentes, Salvar, Exportar, Mostrar na pasta); as vistas **Mapa / EGF / Preview / Preview com mapa**; Desfazer e Refazer; Recortar, Copiar, Colar, Duplicar e Excluir; **Inserir nó**, **Enquadrar o grafo** e **Problemas**; **Configurações** e **Ajuda**. Na ponta direita, os botões da **Barra lateral** (o inspetor) e do **Assistente de IA**. |
+| **Barra de cima**                 | Da esquerda para a direita: o logotipo (abre edukors.org); **Arquivo** (Novo, Abrir, Recentes, Salvar, Exportar, Mostrar na pasta); as vistas **Mapa / EGF / Preview / Preview com mapa**; Desfazer e Refazer; Recortar, Copiar, Colar, Duplicar e Excluir; **Inserir nó**, **Enquadrar o grafo** e **Problemas**; **Configurações** e **Ajuda**. Na ponta direita, o botão do **Assistente de IA**. |
 | **Abas de curso** (logo abaixo)   | Um curso aberto por aba; o ＋ cria um curso novo.                                                                                                                                                                                                                                              |
+| **Segunda barra** (acima da área de trabalho) | A mesma em todas as vistas, só com ícones; pare o mouse sobre um deles para ler o nome. As setas **»** e **«**, na ponta esquerda, abrem e fecham o inspetor. **Info** mostra nele as informações do curso, e **Resources**, os recursos comuns. No Preview, **Node** mostra o passo na tela. O ícone do que está no inspetor fica com o fundo pintado. À direita ficam os comandos da vista. |
 | **Mapa** (centro)                 | Os passos e as setas. Arraste os passos para organizá-los, ou arraste o título de uma seção para mover a seção inteira; ⇧⌘L organiza tudo automaticamente.                                                                                                                              |
-| **Inspetor** (barra lateral, à esquerda) | O conteúdo do que estiver selecionado. O título, o tipo e o id ficam fixos no alto; abaixo, o passo se divide em duas partes: *Dados gerais* (identificação, saídas e extras) e a parte do tipo (o conteúdo, as perguntas, o julgamento…). Começa fechado; o botão **Barra lateral**, na ponta direita da barra de cima, abre e fecha. A borda dele se arrasta para mudar a largura. Sem nada selecionado, mostra as informações do curso. |
+| **Inspetor** (barra lateral, à esquerda) | O conteúdo do que estiver selecionado. O título, o tipo e o id ficam fixos no alto; abaixo, três abas: **Dados** (a identificação), **Especificações** (o que é próprio do tipo: o conteúdo, as perguntas, o julgamento…) e **Extras**. Começa fechado; as setas **»** e **«** da segunda barra abrem e fecham. A borda dele se arrasta para mudar a largura. Sem nada selecionado, mostra as informações do curso. |
 | **Assistente de IA** (à direita)  | O painel do assistente (seção 12). Abre e fecha pelo seu botão, independente do inspetor: os dois podem ficar abertos juntos.                                                                                                                                                                    |
 
 Sem nenhum curso aberto, a barra mostra só Novo, Abrir, Recentes, Configurações e Ajuda.
@@ -83,6 +84,15 @@ Para **levar passos de um curso para outro**: selecione os passos no mapa, tecle
 
 Também dá para colar no mapa um passo copiado da aba **EGF** (o objeto inteiro do passo, de `{` a `}`).
 
+### A vista EGF
+
+A vista **EGF** mostra o arquivo do curso como texto. As setinhas ao lado dos números das linhas fecham e abrem cada parte; uma linha separa as seções do arquivo, e uma linha pontilhada separa os passos. Na segunda barra:
+
+- **Buscar no arquivo**, com os botões de anterior e próximo na própria caixa de busca.
+- **Abrir tudo** e **Fechar tudo**. Fechar tudo deixa à vista só as seções.
+- **Sugerir o que escrever aqui** mostra o que cabe na posição do cursor.
+- **Formatar** arruma os espaços e as quebras de linha.
+
 ## 4. Os tipos de passo
 
 **O que o estudante vê**
@@ -91,6 +101,7 @@ Também dá para colar no mapa um passo copiado da aba **EGF** (o objeto inteiro
 | ------------ | ------------------------------------------------------------------------------------------------------------------ |
 | Texto        | Uma lição escrita em markdown (títulos, listas, negrito, imagens, fórmulas).                                   |
 | HTML         | Uma página interativa pronta (simulações, gráficos).                                                           |
+| HTML avançado | Uma página com uma só estrutura para todos os idiomas, mensagens traduzidas à parte e recursos comuns do curso (seção 5). |
 | Texto com IA | A IA escreve o texto na hora, para aquele estudante (por exemplo, um reforço sobre o que ele errou).              |
 | HTML com IA  | A IA monta uma página para aquele estudante.                                                                      |
 | Quiz         | Perguntas objetivas, cada uma com uma opção correta.                                                             |
@@ -149,16 +160,18 @@ No editor de conteúdo, selecione o texto do link, clique no ícone de janela ao
 
 Em telas estreitas, como a de um celular, a janela ocupa quase toda a largura nos três tamanhos. O endereço precisa começar com `https://`. Alguns sites não permitem ser abertos dentro de outra página e aparecem bloqueados: teste o link no preview e, se isso acontecer, use um link comum.
 
-### Um corpo só para todos os idiomas
+### HTML avançado: uma estrutura para todos os idiomas
 
-Num curso em vários idiomas, um passo *HTML* elaborado precisaria de uma cópia inteira por idioma. Em vez disso, num passo *Texto* ou *HTML* ainda vazio, clique em **Um corpo para todos os idiomas**: a estrutura é escrita uma vez, e só as **mensagens** são traduzidas.
+Num curso em vários idiomas, um passo *HTML* elaborado precisaria de uma cópia inteira por idioma. No passo *HTML avançado*, a estrutura é escrita uma vez, e só as **mensagens** são traduzidas. Só este tipo de passo usa os recursos comuns do curso.
 
-- No corpo, `{{MSG: nome}}` mostra a mensagem com esse nome, no idioma do estudante. Crie as mensagens logo abaixo, no próprio passo, e traduza trocando o idioma dos textos no alto do inspetor. Sem tradução, aparece o texto do idioma de origem.
-- O que vários passos usam fica no curso: clique numa área vazia do mapa e abra a aba **Especificações**. Ali estão as **mensagens comuns**, os **modelos** (trechos de HTML, `{{TEMPLATE: nome}}`), os **estilos**, os **scripts** e a **mídia embutida** (`<img src="{{ASSET: nome}}">` no HTML, `![]({{ASSET: nome}})` no texto).
-- Para destacar parte de uma mensagem no HTML, use `{{RICH: nome}}` e marque o trecho: `Conte até [[destaque]]três[[/destaque]].` O modelo `destaque` diz como ele aparece: `<strong>{{SLOT}}</strong>`.
-- **Ver** mostra o resultado no idioma escolhido. Um nome errado aparece no painel **Problemas**, com o passo e o campo.
+- No inspetor, os grupos têm os nomes do arquivo do curso (`html` ou `template`, `styles`, `scripts`, `messages`) e começam fechados.
+- Escolha **html** para escrever a página no próprio passo, ou **template** para usar um modelo do curso: é um ou outro. Ao trocar, o que estava no outro lado fica guardado enquanto o curso estiver aberto, e volta se você voltar.
+- `{{MSG: nome}}` mostra a mensagem com esse nome, no idioma do estudante. Crie as mensagens em `messages`, no próprio passo, e traduza trocando o idioma dos textos no alto do inspetor. Elas aparecem na ordem em que o texto as usa. Sem tradução, aparece o texto do idioma de origem.
+- O que vários passos usam fica no curso: clique em **Resources**, na segunda barra. Ali estão `messages` (mensagens comuns), `templates` (trechos de HTML, `{{TEMPLATE: nome}}`), `styles`, `scripts` e `assets` (mídia embutida, `<img src="{{ASSET: nome}}">`).
+- Para destacar parte de uma mensagem, use `{{RICH: nome}}` e marque o trecho: `Conte até [[destaque]]três[[/destaque]].` O modelo `destaque` diz como ele aparece: `<strong>{{SLOT}}</strong>`.
+- No editor de conteúdo, **View** mostra o resultado no idioma escolhido; o texto é um só. Um nome errado aparece no painel **Problemas**, com o passo e o campo.
 
-A mídia embutida aumenta o arquivo do curso: prefira imagens pequenas. Antes de publicar, confira se a plataforma já aceita cursos com recursos comuns; o Preview e o **Player (HTML)** exportado aceitam.
+A mídia embutida aumenta o arquivo do curso: prefira imagens pequenas. Antes de publicar, confira se a plataforma já aceita passos *HTML avançado*; o Preview e o **Player (HTML)** exportado aceitam.
 
 ## 6. Caminhos diferentes para estudantes diferentes
 
@@ -239,15 +252,15 @@ Na vista **Preview** você faz o curso como o estudante, com a IA de verdade.
 
 1. Em **Configurações → IA no preview**, cole a sua **Chave da OpenRouter** e clique em **Guardar chave**. Ela fica guardada cifrada pelo próprio sistema e nunca é mostrada à página do editor; **Apagar** a remove. Na mesma seção ficam os modelos de **Geração** e de **Julgamento**, com os mesmos valores do player.
 2. Os textos com IA são gerados na hora; as notas e escolhas da IA são feitas como no servidor, com o mesmo modelo e os mesmos limites.
-3. Ao lado de **Recomeçar**, **Exibindo** mostra o id do passo na tela, também quando o estudante revê um passo anterior. Clique nele para ir a esse passo no mapa; o preview continua de onde estava. O lápis ao lado abre esse passo no inspetor, na barra lateral esquerda, sem sair do preview. Com a barra lateral aberta, o inspetor mostra sempre o passo na tela; para editar os dados do curso ou uma seta, volte ao mapa.
+3. Na segunda barra, **Node** abre no inspetor o passo na tela, sem sair do preview; a dica do botão mostra o id do passo. Com o inspetor aberto, ele acompanha o estudante de passo em passo, também quando este revê um passo anterior. **Info** e **Resources** mostram o curso no lugar do passo, até você clicar em **Node**. Na tela inicial, antes de começar, o inspetor mostra as informações do curso. Para recomeçar, use o botão do próprio player.
 4. O botão na ponta direita da barra do preview abre e fecha o painel **Chamadas, estado, trajeto e console** (ele começa fechado):
    - **Chamadas**: cada chamada à IA, com modelo, tokens, custo e tempo. Clique para ver o que foi enviado e a resposta.
    - **Estado**: tudo o que o estudante já produziu. Na janela **Estado**, você pode baixar o estado em JSON e subir um arquivo: confira o texto e clique em **Aplicar** para o preview continuar dali.
    - **Caminho**: cada passo, a seta tomada e a condição que a decidiu; o caminho também aparece em verde no mapa. Use **Voltar ao nó** para testar outro ramo sem refazer tudo.
    - **Console**: o que o curso escreve no console do navegador e os erros que ele não trata, também os de uma página HTML, cada linha com a hora e o passo de onde veio. Use para entender por que uma simulação não funciona.
-5. Se você editar o curso com o preview aberto, clique em **Aplicar alterações** para recarregar mantendo o estudante onde está. Salvar o arquivo faz o mesmo.
+5. Se você editar o curso com o preview aberto, clique em **Aplicar alterações**, na segunda barra, para recarregar mantendo o estudante onde está. Salvar o arquivo faz o mesmo.
 6. Os links de um passo abrem no navegador do seu computador, e o preview continua onde estava. Um link com `peekframe` abre na janela sobre o curso; ali, um site que depende de cookies ou de login pode não funcionar como no player.
-7. A vista **Preview com mapa** (⇧⌘P) é o mesmo preview com o mapa do curso ao lado, como o estudante o vê na plataforma: o mapa marca os passos já feitos e o caminho percorrido, e acompanha o passo atual. As setas na divisa entre as duas metades ampliam uma delas. Trocar entre as duas vistas não reinicia o estudante.
+7. A vista **Preview com mapa** (⇧⌘P) é o mesmo preview com o mapa do curso ao lado, como o estudante o vê na plataforma: o mapa marca os passos já feitos e o caminho percorrido, e acompanha o passo atual. As setas na divisa entre as duas metades ampliam uma delas. Ali o mapa só acompanha: clicar num passo não faz nada, mas dá para arrastar e aproximar. Trocar entre as duas vistas não reinicia o estudante.
 
 **O contexto de teste.** Em **Configurações → Este grafo → Contexto de teste**, escreva o que uma plataforma saberia sobre o estudante, como um objeto JSON: `{"name": "Ana", "prev": {"level": 2}}`. O preview entrega isso ao curso como o player faria, e as chaves aparecem como `ctx.name` e `ctx.prev.level` (as letras viram minúsculas; `_` e espaços viram `-`). O que não puder virar chave (um valor vazio, uma lista com números) aparece listado abaixo do campo, com o motivo. As chaves do contexto de teste também aparecem nas listas do editor de condições e do `{{`. Deixe o campo vazio para testar como um estudante anônimo; depois de mudá-lo, salve o arquivo (ou clique em **Aplicar alterações**) e o preview passa a usá-lo.
 

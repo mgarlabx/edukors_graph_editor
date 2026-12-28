@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { courseLangs, useEditor } from "../store/editor";
 import { useUi, type InspectorTab } from "../store/ui";
 import type { Course, CourseNode } from "../schema/types";
@@ -10,6 +10,8 @@ import { Field, Help, NumberInput, TextInput } from "../ui/controls";
 import { isMissing, textFields } from "../i18n/texts";
 import { LocalizedField } from "./fields";
 import { ExtrasField } from "./ExtrasField";
+import { carryBody } from "./bodies";
+import { ChevronRightIcon } from "../ui/icons";
 import { t } from "../i18n";
 
 /** Edits one node of the course: `edit((node, course) => …, label)`. */
@@ -22,12 +24,13 @@ export const useNodeEdit = (id: string) => {
     }, `${id}:${label}`);
 };
 
-/** One language of a text is empty where the course has it: the languages marked in the inspector's head. */
-export function emptyLangs(course: Course, node: string | null): Set<string> {
+/** One language of a text is empty where the course has it: the languages marked in the inspector's head, for a node, the course's info or its resources. */
+export function emptyLangs(course: Course, node: string | null, resources = false): Set<string> {
   const langs = courseLangs(course);
   const out = new Set<string>();
   for (const f of textFields(course)) {
     if (!f.translatable || (node === null ? f.node !== undefined : f.node !== node)) continue;
+    if (node === null && f.path.startsWith("resources/") !== resources) continue;
     for (const l of langs) if (isMissing(f, l)) out.add(l);
   }
   return out;
@@ -104,8 +107,9 @@ export function PanelHeader({
   title,
   actions,
   langs,
+  tabs = true,
 }: {
-  kind: string;
+  kind?: string;
   color?: string;
   icon: React.ReactNode;
   id?: string;
@@ -113,6 +117,8 @@ export function PanelHeader({
   actions?: React.ReactNode;
   /** the languages whose texts are empty here; none: no language bar (a part without texts) */
   langs?: Set<string>;
+  /** false: a part all in one piece */
+  tabs?: boolean;
 }) {
   return (
     <header className="insp-head" style={{ "--type-color": color } as React.CSSProperties}>
@@ -121,14 +127,14 @@ export function PanelHeader({
         <div className="insp-head-text">
           <h2 className="insp-title">{title}</h2>
           <div className="insp-head-sub">
-            <span>{kind}</span>
+            {kind && <span>{kind}</span>}
             {id && <code className="insp-tag">{id}</code>}
           </div>
         </div>
         {actions && <span className="insp-head-actions">{actions}</span>}
       </div>
       {langs && <LangBar empty={langs} />}
-      <InspectorTabs />
+      {tabs && <InspectorTabs />}
     </header>
   );
 }
@@ -187,6 +193,42 @@ export const Group = ({ title, help, actions, children, count }: { title?: React
   </section>
 );
 
+const FoldContext = createContext<{ open: Set<string>; toggle: (id: string, on?: boolean) => void }>({ open: new Set(), toggle: () => undefined });
+
+/** The part of the inspector whose folding groups start closed: what is opened stays open until another part comes in. */
+export function Folds({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const toggle = (id: string, on?: boolean) =>
+    setOpen((now) => {
+      const next = new Set(now);
+      if (on ?? !now.has(id)) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  return <FoldContext.Provider value={{ open, toggle }}>{children}</FoldContext.Provider>;
+}
+
+export const useFolds = () => useContext(FoldContext);
+
+/** A card of fields that folds under its name: a field of the EGF, by the name it has there, whatever the language. */
+export function FoldGroup({ id, help, count, children }: { id: string; help?: string; count?: number; children: React.ReactNode }) {
+  const { open, toggle } = useFolds();
+  const isOpen = open.has(id);
+  return (
+    <section className={`insp-group insp-fold ${isOpen ? "is-open" : ""}`} data-field={id}>
+      <header className="insp-group-head">
+        <button type="button" className="insp-fold-button" aria-expanded={isOpen} onClick={() => toggle(id)}>
+          <ChevronRightIcon size={14} />
+          <code>{id}</code>
+          {count !== undefined && <span className="insp-count">{count}</span>}
+        </button>
+        <Help text={help} />
+      </header>
+      {isOpen && children}
+    </section>
+  );
+}
+
 export function NodeHeader({ node }: { node: CourseNode }) {
   const course = useEditor((s) => s.course)!;
   const lang = useEditor((s) => s.canvasLang);
@@ -209,6 +251,7 @@ export function NodeGeneral({ node }: { node: CourseNode }) {
   const course = useEditor((s) => s.course)!;
   const update = useEditor((s) => s.update);
   const select = useEditor((s) => s.select);
+  const docId = useEditor((s) => s.docId);
   const edit = useNodeEdit(node.id);
   const [newId, setNewId] = useState(node.id);
   const sections = course.info.sections ?? [];
@@ -227,6 +270,7 @@ export function NodeGeneral({ node }: { node: CourseNode }) {
                 className="btn btn-small"
                 disabled={!idOk}
                 onClick={() => {
+                  carryBody(docId, node.id, newId);
                   update((c) => renameNode(c, node.id, newId), "rename");
                   select({ nodes: [newId], edge: null });
                 }}

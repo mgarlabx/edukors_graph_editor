@@ -51,6 +51,7 @@ export const typeDescription = (type: string) => enumDescription("nodeType", nul
 export const CONTENT_DEF: Record<string, string> = {
   "static-md": "staticMdContent",
   "static-html": "staticHtmlContent",
+  "static-html-advanced": "staticHtmlAdvancedContent",
   "dynamic-md": "dynamicMdContent",
   "dynamic-html": "dynamicHtmlContent",
   quiz: "quizContent",

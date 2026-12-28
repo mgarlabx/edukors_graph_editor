@@ -11,7 +11,6 @@
 import type { Course, CourseNode, Loc } from "../schema/types";
 import { isJudge } from "../course/nodeTypes";
 import { localize } from "../course/localize";
-import { expandPrompt, ResourceError } from "../course/resources";
 import { fill, type Params } from "../i18n";
 import { errorText, Said } from "../i18n/errors";
 
@@ -187,16 +186,7 @@ export const buildGeneration = (
   const written = ((node.content?.prompt ?? []) as Loc).filter((e) => String(e?.text ?? "").trim() !== "");
   let prompt = localize(written, lang);
   if (prompt.trim() === "") throw said("no-prompt", { node: nodeId });
-  // With `messages`, even empty, the prompt takes {{MSG: id}} too, in the student's language whatever its own.
-  const messages = node.content?.messages;
-  if (messages && typeof messages === "object")
-    try {
-      prompt = expandPrompt(prompt, { resources: course.resources, messages, lang, source: course.info?.["source-language"], storage: (_key, token) => resolveStorage(token, vars) });
-    } catch (e) {
-      if (e instanceof ResourceError) throw said("bad-reference", { node: nodeId, token: e.token });
-      throw e;
-    }
-  else prompt = resolveStorage(prompt, vars);
+  prompt = resolveStorage(prompt, vars);
   const judge = course.nodes.find((n) => n.id === String(node.content?.from ?? ""));
   if (judge) prompt += "\n\n" + judgementBlock(judge, vars);
 

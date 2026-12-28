@@ -1270,6 +1270,8 @@ kbd {
 
 .insp-group-head {
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
   align-items: center;
   min-height: 24px;
   margin-top: 8px;
@@ -1579,6 +1581,55 @@ kbd {
 
 /* A part's extras: the JSON shown in its box, and the editor the ✎ opens. */
 /* alone in its tab: the whole of it */
+.insp-fold .insp-group-head {
+  margin: 2px 0;
+}
+
+.insp-fold-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-height: 28px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.insp-fold-button code {
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.insp-fold-button .icon {
+  flex: none;
+  transition: transform 0.12s;
+}
+
+.insp-fold.is-open .insp-fold-button .icon {
+  transform: rotate(90deg);
+}
+
+.insp-fold.is-open {
+  padding-bottom: 8px;
+}
+
+.res-sides {
+  margin-bottom: 10px;
+}
+
+.res-sides button {
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+.res-view {
+  padding: 8px 0;
+}
+
 .res-item > summary {
   cursor: pointer;
   padding: 4px 0;
@@ -1842,7 +1893,73 @@ kbd {
   flex: 1;
 }
 
+/* -------------------------------------------------------- second bar -- */
+
+/* The arrows of the second bar do this, on the edge the inspector comes from. */
+.toolbar [data-command="sidebar"] {
+  display: none;
+}
+
+.view-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 3px 8px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.view-bar.hidden {
+  display: none;
+}
+
+.view-bar-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.view-bar .tool[aria-pressed="true"],
+.view-bar .tool.is-main {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Over what is under the bar, and never past the ends of the window. */
+/* once clicked, the name gives way to what the click opened, which may be right under it */
+.view-bar .tool.is-used .tooltip {
+  visibility: hidden;
+}
+
+.view-bar .tooltip {
+  left: 0;
+  transform: none;
+  z-index: 70;
+}
+
+.view-bar-tools .tooltip {
+  left: auto;
+  right: 0;
+}
+
 /* -------------------------------------------------------------- json -- */
+
+/* Marks of the first level and of each node: weight and lines, no colors. */
+.egf-top {
+  -webkit-text-stroke: 0.5px currentColor;
+}
+
+.egf-next {
+  border-top: 2px solid var(--muted);
+}
+
+.egf-node {
+  border-top: 1px dotted var(--muted);
+}
 
 .json-tab {
   position: absolute;
@@ -1874,16 +1991,6 @@ kbd {
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-
-.preview-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
 }
 
 .preview-stage {
@@ -2007,7 +2114,6 @@ kbd {
 /* Presenting (app/present.ts): the player alone, in full screen. */
 .app.is-presenting .toolbar,
 .app.is-presenting .bottom-panel,
-.preview.is-presenting .preview-bar,
 .preview.is-presenting .preview-side {
   display: none;
 }

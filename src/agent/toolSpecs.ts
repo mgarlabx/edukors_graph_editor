@@ -25,7 +25,7 @@ export interface CourseTool {
   annotations: Record<string, boolean>;
 }
 
-const NODE_TYPES = ["static-md", "static-html", "dynamic-md", "dynamic-html", "quiz", "form", "bool", "choice", "score", "noul", "action"] as const;
+const NODE_TYPES = ["static-md", "static-html", "static-html-advanced", "dynamic-md", "dynamic-html", "quiz", "form", "bool", "choice", "score", "noul", "action"] as const;
 
 const loc = z
   .array(z.object({ lang: z.string(), text: z.string() }))
@@ -124,7 +124,7 @@ export const TOOLS: CourseTool[] = [
     name: "get_schema",
     kind: "read",
     description:
-      'The Edukors Graph JSON schema, which documents every field with its rules and advice. Without arguments: the list of its definitions. With `definition` (courseInfo, node, quizContent, quizQuestion, formField, boolContent, dynamicMdContent, courseResources, composedHtml, composedMarkdown, judgeState, choiceQuestion, scoreQuestion, noulQuestion, edge, comparison…): that definition. With `definition: "all"`: the whole schema, which is long.',
+      'The Edukors Graph JSON schema, which documents every field with its rules and advice. Without arguments: the list of its definitions. With `definition` (courseInfo, node, quizContent, quizQuestion, formField, boolContent, dynamicMdContent, courseResources, staticHtmlAdvancedContent, judgeState, choiceQuestion, scoreQuestion, noulQuestion, edge, comparison…): that definition. With `definition: "all"`: the whole schema, which is long.',
     schema: { definition: z.string().optional() },
     annotations: READ_ONLY,
   },

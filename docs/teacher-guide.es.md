@@ -54,10 +54,11 @@ La versión 2.20 no abre archivos `.egrx`. Para llevar un curso de vuelta a ella
 
 | Parte | Qué hace |
 | --- | --- |
-| **Barra superior** | De izquierda a derecha: el logotipo (abre edukors.org); **Archivo** (Nuevo, Abrir, Recientes, Guardar, Exportar, Mostrar en la carpeta); las vistas **Mapa / EGF / Vista previa / Vista previa con mapa**; Deshacer y Rehacer; Cortar, Copiar, Pegar, Duplicar y Eliminar; **Insertar nodo**, **Encuadrar el grafo** y **Problemas**; **Configuración** y **Ayuda**. En el extremo derecho, los botones de la **Barra lateral** (el inspector) y del **Asistente de IA**. |
+| **Barra superior** | De izquierda a derecha: el logotipo (abre edukors.org); **Archivo** (Nuevo, Abrir, Recientes, Guardar, Exportar, Mostrar en la carpeta); las vistas **Mapa / EGF / Vista previa / Vista previa con mapa**; Deshacer y Rehacer; Cortar, Copiar, Pegar, Duplicar y Eliminar; **Insertar nodo**, **Encuadrar el grafo** y **Problemas**; **Configuración** y **Ayuda**. En el extremo derecho, el botón del **Asistente de IA**. |
 | **Pestañas de curso** (justo debajo) | Un curso abierto por pestaña; el ＋ crea un curso nuevo. |
+| **Segunda barra** (encima del área de trabajo) | La misma en todas las vistas, solo con iconos; deje el ratón sobre uno para leer su nombre. Las flechas **»** y **«**, en el extremo izquierdo, abren y cierran el inspector. **Info** muestra en él la información del curso, y **Resources**, los recursos comunes. En la vista previa, **Node** muestra el paso en pantalla. El icono de lo que está en el inspector tiene el fondo pintado. A la derecha están los comandos de la vista. |
 | **Mapa** (centro) | Los pasos y las flechas. Arrastre los pasos para organizarlos, o arrastre el título de una sección para mover la sección entera; ⇧⌘L lo organiza todo automáticamente. |
-| **Inspector** (barra lateral, a la izquierda) | El contenido de lo que esté seleccionado. El título, el tipo y el id quedan fijos arriba; debajo, el paso se divide en dos partes: *Datos generales* (identificación, salidas y extras) y la parte de su tipo (el contenido, las preguntas, el juicio…). Empieza cerrado; el botón **Barra lateral**, en el extremo derecho de la barra superior, lo abre y lo cierra. Su borde se arrastra para cambiar el ancho. Sin nada seleccionado, muestra la información del curso. |
+| **Inspector** (barra lateral, a la izquierda) | El contenido de lo que esté seleccionado. El título, el tipo y el id quedan fijos arriba; debajo, tres pestañas: **Datos** (la identificación), **Especificaciones** (lo propio de su tipo: el contenido, las preguntas, el juicio…) y **Extras**. Empieza cerrado; las flechas **»** y **«** de la segunda barra lo abren y lo cierran. Su borde se arrastra para cambiar el ancho. Sin nada seleccionado, muestra la información del curso. |
 | **Asistente de IA** (a la derecha) | El panel del asistente (sección 12). Se abre y se cierra con su propio botón, independiente del inspector: los dos pueden estar abiertos a la vez. |
 
 Sin ningún curso abierto, la barra muestra solo Nuevo, Abrir, Recientes, Configuración y Ayuda.
@@ -83,6 +84,15 @@ Para **llevar pasos de un curso a otro**: seleccione los pasos en el mapa, pulse
 
 También puede pegar en el mapa un paso copiado de la pestaña **EGF** (el objeto entero del paso, de `{` a `}`).
 
+### La vista EGF
+
+La vista **EGF** muestra el archivo del curso como texto. Las flechitas junto a los números de línea cierran y abren cada parte; una línea separa las secciones del archivo, y una línea punteada separa los pasos. En la segunda barra:
+
+- **Buscar en el archivo**, con los botones de anterior y siguiente en el propio cuadro de búsqueda.
+- **Expandir todo** y **Contraer todo**. Contraer todo deja a la vista solo las secciones.
+- **Sugerir qué escribir aquí** muestra lo que cabe en la posición del cursor.
+- **Dar formato** ordena los espacios y los saltos de línea.
+
 ## 4. Los tipos de paso
 
 **Lo que ve el estudiante**
@@ -91,6 +101,7 @@ También puede pegar en el mapa un paso copiado de la pestaña **EGF** (el objet
 | --- | --- |
 | Texto | Una lección escrita en markdown (títulos, listas, negrita, imágenes, fórmulas). |
 | HTML | Una página interactiva lista (simulaciones, gráficos). |
+| HTML avanzado | Una página con una sola estructura para todos los idiomas, mensajes traducidos aparte y los recursos comunes del curso (sección 5). |
 | Texto con IA | La IA escribe el texto en el momento, para ese estudiante (por ejemplo, un refuerzo sobre lo que falló). |
 | HTML con IA | La IA arma una página para ese estudiante. |
 | Cuestionario | Preguntas de opción múltiple, cada una con una opción correcta. |
@@ -149,16 +160,18 @@ En el editor de contenido, seleccione el texto del enlace, haga clic en el icono
 
 En pantallas estrechas, como la de un teléfono, la ventana ocupa casi todo el ancho en los tres tamaños. La dirección debe empezar por `https://`. Algunos sitios no permiten abrirse dentro de otra página y aparecen bloqueados: pruebe el enlace en la vista previa y, si eso ocurre, use un enlace común.
 
-### Un solo cuerpo para todos los idiomas
+### HTML avanzado: una estructura para todos los idiomas
 
-En un curso con varios idiomas, un paso *HTML* elaborado necesitaría una copia entera por idioma. En su lugar, en un paso *Texto* o *HTML* todavía vacío, haga clic en **Un cuerpo para todos los idiomas**: la estructura se escribe una vez, y solo se traducen los **mensajes**.
+En un curso con varios idiomas, un paso *HTML* elaborado necesitaría una copia entera por idioma. En el paso *HTML avanzado*, la estructura se escribe una vez, y solo se traducen los **mensajes**. Solo este tipo de paso usa los recursos comunes del curso.
 
-- En el cuerpo, `{{MSG: nombre}}` muestra el mensaje de ese nombre en el idioma del estudiante. Cree los mensajes justo debajo, en el propio paso, y tradúzcalos cambiando el idioma de los textos en la parte superior del inspector. Sin traducción, aparece el texto del idioma de origen.
-- Lo que usan varios pasos es del curso: haga clic en una zona vacía del mapa y abra la pestaña **Especificaciones**. Allí están los **mensajes comunes**, las **plantillas** (fragmentos de HTML, `{{TEMPLATE: nombre}}`), los **estilos**, los **scripts** y los **medios incluidos** (`<img src="{{ASSET: nombre}}">` en HTML, `![]({{ASSET: nombre}})` en texto).
-- Para destacar parte de un mensaje en HTML, use `{{RICH: nombre}}` y marque la parte: `Cuente hasta [[destacado]]tres[[/destacado]].` La plantilla `destacado` dice cómo se ve: `<strong>{{SLOT}}</strong>`.
-- **Ver** muestra el resultado en el idioma elegido. Un nombre equivocado aparece en el panel **Problemas**, con el paso y el campo.
+- En el inspector, los grupos tienen los nombres del archivo del curso (`html` o `template`, `styles`, `scripts`, `messages`) y empiezan cerrados.
+- Elija **html** para escribir la página en el propio paso, o **template** para usar una plantilla del curso: es uno u otro. Al cambiar, lo que estaba en el otro lado se guarda mientras el curso esté abierto, y vuelve si usted vuelve.
+- `{{MSG: nombre}}` muestra el mensaje de ese nombre en el idioma del estudiante. Cree los mensajes en `messages`, en el propio paso, y tradúzcalos cambiando el idioma de los textos en la parte superior del inspector. Aparecen en el orden en que el texto los usa. Sin traducción, aparece el texto del idioma de origen.
+- Lo que usan varios pasos es del curso: haga clic en **Resources**, en la segunda barra. Allí están `messages` (mensajes comunes), `templates` (fragmentos de HTML, `{{TEMPLATE: nombre}}`), `styles`, `scripts` y `assets` (medios incluidos, `<img src="{{ASSET: nombre}}">`).
+- Para destacar parte de un mensaje, use `{{RICH: nombre}}` y marque la parte: `Cuente hasta [[destacado]]tres[[/destacado]].` La plantilla `destacado` dice cómo se ve: `<strong>{{SLOT}}</strong>`.
+- En el editor de contenido, **View** muestra el resultado en el idioma elegido; el texto es uno solo. Un nombre equivocado aparece en el panel **Problemas**, con el paso y el campo.
 
-Los medios incluidos aumentan el archivo del curso: prefiera imágenes pequeñas. Antes de publicar, compruebe que su plataforma ya acepta cursos con recursos comunes; la vista previa y el **Player (HTML)** exportado los aceptan.
+Los medios incluidos aumentan el archivo del curso: prefiera imágenes pequeñas. Antes de publicar, compruebe que su plataforma ya acepta pasos *HTML avanzado*; la vista previa y el **Player (HTML)** exportado los aceptan.
 
 ## 6. Caminos distintos para estudiantes distintos
 
@@ -239,7 +252,7 @@ En la vista **Vista previa** usted hace el curso como el estudiante, con la IA r
 
 1. En **Configuración → IA en la vista previa**, pegue su **Clave de OpenRouter** y haga clic en **Guardar clave**. Queda guardada cifrada por el propio sistema y nunca se muestra a la página del editor; **Borrar** la elimina. En la misma sección están los modelos de **Generación** y de **Juicio**, con los mismos valores que el player.
 2. Los textos con IA se generan en el momento; las notas y elecciones de la IA se hacen como en el servidor, con el mismo modelo y los mismos límites.
-3. Junto a **Reiniciar**, **Mostrando** indica el id del paso en pantalla, también cuando el estudiante revisa un paso anterior. Haga clic en él para ir a ese paso en el mapa; la vista previa sigue donde estaba. El lápiz a su lado abre ese paso en el inspector, en la barra lateral izquierda, sin salir de la vista previa. Con la barra lateral abierta, el inspector muestra siempre el paso en pantalla; para editar los datos del curso o una flecha, vuelva al mapa.
+3. En la segunda barra, **Node** abre en el inspector el paso en pantalla, sin salir de la vista previa; la ayuda del botón muestra el id del paso. Con el inspector abierto, este sigue al estudiante de paso en paso, también cuando revisa uno anterior. **Info** y **Resources** muestran el curso en lugar del paso, hasta que usted haga clic en **Node**. En la pantalla inicial, el inspector muestra la información del curso. Para reiniciar, use el botón del propio player.
 4. El botón del extremo derecho de la barra de la vista previa abre y cierra el panel **Llamadas, estado, recorrido y consola** (empieza cerrado):
    - **Llamadas**: cada llamada a la IA, con modelo, tokens, costo y tiempo. Haga clic para ver lo que se envió y la respuesta.
    - **Estado**: todo lo que el estudiante ya produjo. En la ventana **Estado** puede descargar el estado en JSON y subir un archivo: revise el texto y haga clic en **Aplicar** para que la vista previa continúe desde ahí.
@@ -247,7 +260,7 @@ En la vista **Vista previa** usted hace el curso como el estudiante, con la IA r
    - **Consola**: lo que el curso escribe en la consola del navegador y los errores que no maneja, también los de una página HTML, cada línea con la hora y el paso del que vino. Úsela para entender por qué una simulación no funciona.
 5. Si edita el curso con la vista previa abierta, haga clic en **Aplicar cambios** para recargar manteniendo al estudiante donde está. Guardar el archivo hace lo mismo.
 6. Los enlaces de un paso se abren en el navegador de su computadora, y la vista previa sigue donde estaba. Un enlace con `peekframe` se abre en la ventana sobre el curso; allí, un sitio que depende de cookies o de inicio de sesión puede no funcionar como en el player.
-7. La vista **Vista previa con mapa** (⇧⌘P) es la misma vista previa con el mapa del curso al lado, como lo ve el estudiante en la plataforma: el mapa marca los pasos ya hechos y el camino recorrido, y sigue el paso actual. Las flechas en la línea entre las dos mitades amplían una de ellas. Cambiar entre las dos vistas no reinicia al estudiante.
+7. La vista **Vista previa con mapa** (⇧⌘P) es la misma vista previa con el mapa del curso al lado, como lo ve el estudiante en la plataforma: el mapa marca los pasos ya hechos y el camino recorrido, y sigue el paso actual. Las flechas en la línea entre las dos mitades amplían una de ellas. Allí el mapa solo acompaña: hacer clic en un paso no hace nada, pero se puede arrastrar y acercar. Cambiar entre las dos vistas no reinicia al estudiante.
 
 **El contexto de prueba.** En **Configuración → Este grafo → Contexto de prueba**, escriba lo que una plataforma sabría del estudiante, como un objeto JSON: `{"name": "Ana", "prev": {"level": 2}}`. La vista previa se lo entrega al curso como lo haría el reproductor, y las claves aparecen como `ctx.name` y `ctx.prev.level` (las letras pasan a minúsculas; `_` y los espacios pasan a `-`). Lo que no pueda convertirse en clave (un valor vacío, una lista con números) aparece listado debajo del campo, con el motivo. Las claves del contexto de prueba también aparecen en las listas del editor de condiciones y del `{{`. Deje el campo vacío para probar como un estudiante anónimo; después de cambiarlo, guarde el archivo (o haga clic en **Aplicar cambios**) y la vista previa lo usa.
 
