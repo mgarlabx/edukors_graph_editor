@@ -1,80 +1,63 @@
 /**
- * choice, score and noul (plan 5.2): the state as named fields, the questions
- * with their keys and instructions, and what an answer may be -- the options of
- * a choice, the ordered levels (and points) of a score, the optional yes/no of
- * a noul. For a writing task, the form's assignment sits beside the state.
+ * choice, score and noul: `state`, what the AI judges, and one group for each question with what an item has in the
+ * EGF: `key`, `instructions` and `criteria`, what an answer may be. The names are the file's, in every language, and
+ * the groups start closed.
  */
-import { useMemo } from "react";
-import type { CourseNode } from "../schema/types";
+import { useEffect, useRef, useState } from "react";
+import type { Course, CourseNode } from "../schema/types";
 import { describe, tip } from "../schema/describe";
-import { storageKeys, localize } from "../course/localize";
+import { newQuestion } from "../course/nodeTypes";
+import { judgeKeyUses, optionUses, renameJudgeKey, renameOption } from "../course/ops";
+import { onLeave } from "../store/docs";
 import { useEditor } from "../store/editor";
-import { hashText } from "../store/layout";
-import { useUi } from "../store/ui";
-import { Field, Help, IconButton, NumberInput, Section, TextInput } from "../ui/controls";
-import { RichPreview, RowTools, StorageTextarea, move } from "./fields";
-import { useNodeEdit } from "./common";
+import { AutoTextarea, Field, NumberInput } from "../ui/controls";
+import { RowTools, StorageTextarea, move } from "./fields";
+import { FoldGroup, useFolds, useNodeEdit } from "./common";
+import { AddName, askName, askRemove, ItemTools } from "./namedItems";
 import { t } from "../i18n";
 
 const NAME = /^[a-z][a-z0-9-]*$/;
-const DEF = { choice: "choiceContent", score: "scoreContent", noul: "noulContent" } as Record<string, string>;
-const QDEF = { choice: "choiceQuestion", score: "scoreQuestion", noul: "noulQuestion" } as Record<string, string>;
+const MOST_LEVELS = 10;
+const MOST_OPTIONS = 255;
+/** The only field of a new state: the format asks for a name. */
+const STATE_FIELD = "answer";
+const FOLDS = "question";
+
+type Item = Record<string, unknown>;
+type State = Record<string, string | string[]>;
+const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const itemsOf = (node: CourseNode | undefined): Item[] => (Array.isArray(node?.content?.items) ? node.content.items : []);
+const nodeNow = (id: string) => useEditor.getState().course?.nodes.find((n) => n.id === id);
+
+const nameProblem = (name: string, taken: string[]) => (NAME.test(name) && !taken.includes(name) ? null : t("insp.badKey"));
+/** The keys a judge makes on its own cannot be the name of a question. */
+const keyProblem = (name: string, taken: string[]) => {
+  const suffix = ["-confidence", "-points"].find((ending) => name.endsWith(ending));
+  if (suffix) return t("rule.judge-key-suffix", { suffix });
+  return ["total", "percent"].includes(name) ? t("rule.judge-key-reserved", { key: name }) : nameProblem(name, taken);
+};
 
 export function JudgeForm({ node }: { node: CourseNode }) {
   const edit = useNodeEdit(node.id);
-  const items: Record<string, unknown>[] = Array.isArray(node.content?.items) ? node.content.items : [];
-  const open = useUi((s) => s.open);
+  const folds = useFolds();
+  const items = itemsOf(node);
   return (
     <>
-      <div className="row insp-probe">
-        <button className="btn btn-primary" onClick={() => open("probe", node.id)}>
-          ⚗ {t("probe.open")}
-        </button>
-      </div>
-      <WritingTaskPair node={node} />
-      <StateEditor node={node} />
+      <StateGroup node={node} />
       {items.map((item, i) => (
-        <Section
-          key={i}
-          title={`${t("insp.questionN", { n: i + 1 })} · ${String(item.key ?? "")}`}
-          actions={
-            <RowTools
-              index={i}
-              count={items.length}
-              onMove={(to) => edit((n) => (n.content.items = move(n.content.items, i, to)), "move-j")}
-              onRemove={items.length > 1 ? () => edit((n) => n.content.items.splice(i, 1), "remove-j") : undefined}
-            />
-          }
-        >
-          <Field label={t("insp.key")} help={tip("judgeKey")}>
-            <TextInput value={String(item.key ?? "")} pattern={NAME} onChange={(v) => edit((n) => (n.content.items[i].key = v), `j${i}-key`)} />
-          </Field>
-          <Field label={t("insp.judgeInstructions")} help={tip("judgeInstructions")}>
-            <StorageTextarea
-              value={String(item.instructions ?? "")}
-              minRows={3}
-              owner={node.id}
-              onChange={(v) => edit((n) => (n.content.items[i].instructions = v), `j${i}-instr`)}
-            />
-          </Field>
-          {node.type === "choice" && <ChoiceCriteria node={node} index={i} />}
-          {node.type === "score" && <ScoreCriteria node={node} index={i} />}
-          {node.type === "noul" && <NoulCriteria node={node} index={i} />}
-        </Section>
+        <QuestionGroup key={i} node={node} item={item ?? {}} index={i} count={items.length} />
       ))}
       <button
         className="btn"
-        onClick={() =>
+        onClick={() => {
+          folds.toggle(`${FOLDS} ${items.length}`, true);
           edit((n) => {
-            const taken = n.content.items.map((x: { key?: string }) => x.key);
+            const list = itemsOf(n);
             let k = 1;
-            while (taken.includes(`question-${k}`)) k++;
-            const fresh: Record<string, unknown> = { key: `question-${k}`, instructions: "" };
-            if (n.type === "choice") fresh.criteria = { yes: null, no: null, unclear: null };
-            if (n.type === "score") fresh.criteria = ["", "", ""];
-            n.content.items.push(fresh);
-          }, "add-j")
-        }
+            while (list.some((x) => x?.key === `question-${k}`)) k++;
+            n.content.items = [...list, newQuestion(n.type, `question-${k}`)];
+          }, "add-j");
+        }}
       >
         + {t("insp.addQuestion")}
       </button>
@@ -82,286 +65,254 @@ export function JudgeForm({ node }: { node: CourseNode }) {
   );
 }
 
-function StateEditor({ node }: { node: CourseNode }) {
+/**
+ * One text. A course written elsewhere may have several fields, or lists of texts: all of them are shown and can be
+ * edited or removed, and none is added here.
+ */
+function StateGroup({ node }: { node: CourseNode }) {
   const edit = useNodeEdit(node.id);
-  const state: Record<string, string | string[]> = node.content?.state && typeof node.content.state === "object" ? node.content.state : {};
-  const entries = Object.entries(state);
-  /** Rewrites the state with the entries in a new order or shape, keeping the object's key order. */
-  const rewrite = (fn: (list: [string, string | string[]][]) => [string, string | string[]][], label: string) =>
-    edit((n) => (n.content.state = Object.fromEntries(fn(Object.entries(n.content.state ?? {})))), label);
-
+  const entries = Object.entries(isMap(node.content?.state) ? (node.content.state as State) : {});
+  if (!entries.length) entries.push([STATE_FIELD, ""]);
+  const alone = entries.length === 1;
+  const write = (name: string, text: string) =>
+    edit((n) => {
+      const state: State = isMap(n.content.state) ? (n.content.state as State) : {};
+      n.content.state = { ...state, [name]: Array.isArray(state[name]) ? text.split("\n") : text };
+    }, `state-${name}`);
   return (
-    <Section title={<>{t("insp.state")} <Help text={tip("judgeState")} /></>}>
-      {entries.map(([name, value], i) => (
-        <div key={i} className="state-row">
-          <div className="row">
-            <TextInput
-              className="input-value"
-              value={name}
-              pattern={NAME}
-              onChange={(v) => rewrite((list) => (list.some((e, k) => k !== i && e[0] === v) ? list : list.map((e, k) => (k === i ? [v, e[1]] : e))), `state-name-${i}`)}
-            />
-            <label className="check small" title={t("insp.stateListHint")}>
-              <input
-                type="checkbox"
-                checked={Array.isArray(value)}
-                onChange={(e) =>
-                  rewrite(
-                    (list) => list.map((x, k) => (k === i ? [x[0], e.target.checked ? [String(x[1])] : (x[1] as string[]).join("\n")] : x)),
-                    `state-kind-${i}`,
-                  )
-                }
-              />
-              {t("insp.stateList")}
-            </label>
-            <span className="spacer" />
-            <RowTools
-              index={i}
-              count={entries.length}
-              onMove={(to) => rewrite((list) => move(list, i, to), "state-move")}
-              onRemove={entries.length > 1 ? () => rewrite((list) => list.filter((_, k) => k !== i), "state-remove") : undefined}
-            />
-          </div>
-          {Array.isArray(value) ? (
-            <div className="state-list">
-              {value.map((part, j) => (
-                <div key={j} className="row">
-                  <StorageTextarea
-                    value={part}
-                    minRows={1}
-                    owner={node.id}
-                    onChange={(v) => rewrite((list) => list.map((x, k) => (k === i ? [x[0], (x[1] as string[]).map((p, q) => (q === j ? v : p))] : x)), `state-${i}-${j}`)}
-                  />
-                  <IconButton title={t("insp.remove")} onClick={() => rewrite((list) => list.map((x, k) => (k === i ? [x[0], (x[1] as string[]).filter((_, q) => q !== j)] : x)), "state-part-remove")}>
-                    ×
-                  </IconButton>
-                </div>
-              ))}
-              <button className="btn btn-small" onClick={() => rewrite((list) => list.map((x, k) => (k === i ? [x[0], [...(x[1] as string[]), ""]] : x)), "state-part-add")}>
-                + {t("insp.addText")}
-              </button>
-            </div>
-          ) : (
-            <StorageTextarea value={String(value)} minRows={2} owner={node.id} onChange={(v) => rewrite((list) => list.map((x, k) => (k === i ? [x[0], v] : x)), `state-${i}`)} />
-          )}
-        </div>
-      ))}
-      <button
-        className="btn btn-small"
-        onClick={() =>
-          rewrite((list) => {
-            let k = 1;
-            while (list.some(([n]) => n === `field-${k}`)) k++;
-            return [...list, [`field-${k}`, ""]];
-          }, "state-add")
-        }
-      >
-        + {t("insp.addStateField")}
-      </button>
-    </Section>
-  );
-}
-
-function ChoiceCriteria({ node, index }: { node: CourseNode; index: number }) {
-  const edit = useNodeEdit(node.id);
-  const criteria: Record<string, string | null> = node.content.items[index]?.criteria ?? {};
-  const entries = Object.entries(criteria);
-  const rewrite = (fn: (list: [string, string | null][]) => [string, string | null][], label: string) =>
-    edit((n) => (n.content.items[index].criteria = Object.fromEntries(fn(Object.entries(n.content.items[index].criteria ?? {})))), label);
-  return (
-    <Field label={t("insp.choiceOptions")} help={tip("choiceQuestion", "criteria")}>
-      <div className="option-list">
-        {entries.map(([name, what], j) => (
-          <div key={j} className="option-row">
-            <TextInput className="input-value" value={name} pattern={NAME} onChange={(v) => rewrite((l) => (l.some((x, k) => k !== j && x[0] === v) ? l : l.map((x, k) => (k === j ? [v, x[1]] : x))), `c${index}-name-${j}`)} />
-            <input
-              className="input grow"
-              value={what ?? ""}
-              disabled={what === null}
-              placeholder={what === null ? t("insp.noDescription") : ""}
-              onChange={(e) => rewrite((l) => l.map((x, k) => (k === j ? [x[0], e.target.value] : x)), `c${index}-what-${j}`)}
-            />
-            <label className="check small" title={t("insp.nullHint")}>
-              <input type="checkbox" checked={what === null} onChange={(e) => rewrite((l) => l.map((x, k) => (k === j ? [x[0], e.target.checked ? null : ""] : x)), `c${index}-null-${j}`)} />
-              null
-            </label>
-            <RowTools
-              index={j}
-              count={entries.length}
-              onMove={(to) => rewrite((l) => move(l, j, to), "c-move")}
-              onRemove={entries.length > 2 ? () => rewrite((l) => l.filter((_, k) => k !== j), "c-remove") : undefined}
-            />
-          </div>
-        ))}
-        <button
-          className="btn btn-small"
-          disabled={entries.length >= 255}
-          onClick={() =>
-            rewrite((l) => {
-              let k = 1;
-              while (l.some(([n]) => n === `option-${k}`)) k++;
-              return [...l, [`option-${k}`, ""]];
-            }, "c-add")
-          }
+    <FoldGroup id="state" help={tip("judgeState")}>
+      {entries.map(([name, value]) => (
+        <Field
+          key={name}
+          label={alone ? "" : <code>{name}</code>}
+          actions={!alone && <ItemTools id={name} onRemove={() => edit((n) => delete n.content.state[name], `state-remove:${name}`)} />}
         >
-          + {t("insp.addOption")}
-        </button>
-        {!entries.some(([n]) => n === "unclear") && <p className="field-hint">{t("insp.unclearHint")}</p>}
-      </div>
-    </Field>
-  );
-}
-
-function ScoreCriteria({ node, index }: { node: CourseNode; index: number }) {
-  const edit = useNodeEdit(node.id);
-  const item = node.content.items[index] ?? {};
-  const levels: string[] = Array.isArray(item.criteria) ? item.criteria : [];
-  const points: number[] | undefined = Array.isArray(item.points) ? item.points : undefined;
-  const set = (fn: (it: { criteria: string[]; points?: number[] }) => void, label: string) => edit((n) => fn(n.content.items[index]), label);
-  return (
-    <Field label={t("insp.levels")} help={tip("scoreQuestion", "criteria")}>
-      <label className="check small" title={describe("scoreQuestion", "points")}>
-        <input
-          type="checkbox"
-          checked={Boolean(points)}
-          onChange={(e) =>
-            set((it) => {
-              if (e.target.checked) it.points = it.criteria.map((_, k) => Math.round((k * 100) / Math.max(1, it.criteria.length - 1)));
-              else delete it.points;
-            }, `s${index}-points-toggle`)
-          }
-        />
-        {t("insp.points")}
-      </label>
-      <ol className="level-list" start={0}>
-        {levels.map((level, j) => (
-          <li key={j} className="level-row">
-            <span className="level-number">{j}</span>
-            <input className="input grow" value={level} onChange={(e) => set((it) => (it.criteria[j] = e.target.value), `s${index}-l${j}`)} />
-            {points && (
-              <NumberInput
-                className="input-points"
-                value={points[j]}
-                min={0}
-                onChange={(v) => set((it) => ((it.points as number[])[j] = v ?? 0), `s${index}-p${j}`)}
-              />
-            )}
-            <RowTools
-              index={j}
-              count={levels.length}
-              onMove={(to) =>
-                set((it) => {
-                  it.criteria = move(it.criteria, j, to);
-                  if (it.points) it.points = move(it.points, j, to);
-                }, "s-move")
-              }
-              onRemove={
-                levels.length > 2
-                  ? () =>
-                      set((it) => {
-                        it.criteria.splice(j, 1);
-                        it.points?.splice(j, 1);
-                      }, "s-remove")
-                  : undefined
-              }
-            />
-          </li>
-        ))}
-      </ol>
-      <button
-        className="btn btn-small"
-        disabled={levels.length >= 10}
-        onClick={() =>
-          set((it) => {
-            it.criteria.push("");
-            if (it.points) it.points.push(Math.max(0, ...it.points));
-          }, "s-add")
-        }
-      >
-        + {t("insp.addLevel")}
-      </button>
-      <p className="field-hint">{t("insp.levelHint", { max: Math.max(0, levels.length - 1) })}</p>
-    </Field>
-  );
-}
-
-function NoulCriteria({ node, index }: { node: CourseNode; index: number }) {
-  const edit = useNodeEdit(node.id);
-  const criteria: { true?: string; false?: string } | undefined = node.content.items[index]?.criteria;
-  if (!criteria)
-    return (
-      <Field label={t("insp.noulCriteria")} help={tip("noulQuestion", "criteria")}>
-        <button className="btn btn-small" onClick={() => edit((n) => (n.content.items[index].criteria = { true: "", false: "" }), "n-add")}>
-          + {t("insp.add", { what: t("insp.noulCriteria") })}
-        </button>
-      </Field>
-    );
-  return (
-    <Field label={t("insp.noulCriteria")} help={tip("noulQuestion", "criteria")}>
-      {(["true", "false"] as const).map((side) => (
-        <div key={side} className="row">
-          <code className="level-number">{side}</code>
-          <input className="input grow" value={criteria[side] ?? ""} onChange={(e) => edit((n) => (n.content.items[index].criteria[side] = e.target.value), `n${index}-${side}`)} />
-        </div>
+          <StorageTextarea value={Array.isArray(value) ? value.join("\n") : String(value ?? "")} minRows={alone ? 4 : 2} owner={node.id} label={alone ? "state" : name} onChange={(v) => write(name, v)} />
+        </Field>
       ))}
-      <button className="link danger" onClick={() => edit((n) => delete n.content.items[index].criteria, "n-remove")}>
-        {t("insp.remove")}
-      </button>
-    </Field>
+    </FoldGroup>
+  );
+}
+
+function QuestionGroup({ node, item, index, count }: { node: CourseNode; item: Item; index: number; count: number }) {
+  const edit = useNodeEdit(node.id);
+  const folds = useFolds();
+  const places = Array.from({ length: count }, (_, i) => i);
+  const arrange = (order: number[], label: string) => {
+    folds.arrange(FOLDS, order);
+    edit((n) => (n.content.items = order.map((at) => n.content.items[at])), label);
+  };
+  const remove = async () => {
+    const course = useEditor.getState().course!;
+    const key = String(itemsOf(nodeNow(node.id))[index]?.key ?? "");
+    if (await askRemove(key, judgeKeyUses(course, node.id, key))) arrange(places.filter((at) => at !== index), "remove-j");
+  };
+  const Criteria = node.type === "choice" ? ChoiceCriteria : node.type === "score" ? ScoreCriteria : NoulCriteria;
+  return (
+    <FoldGroup
+      id={`${FOLDS} ${index}`}
+      title={`question ${index + 1} · ${String(item.key ?? "")}`}
+      actions={<RowTools index={index} count={count} onMove={(to) => arrange(move(places, index, to), "move-j")} onRemove={count > 1 ? () => void remove() : undefined} />}
+    >
+      <KeyField node={node} index={index} value={String(item.key ?? "")} />
+      <Field label={<code>instructions</code>} help={tip("judgeInstructions")}>
+        <StorageTextarea value={String(item.instructions ?? "")} minRows={3} owner={node.id} label="instructions" onChange={(v) => edit((n) => (n.content.items[index].instructions = v), `j${index}-instr`)} />
+      </Field>
+      <Field label={<code>criteria</code>} help={tip(`${node.type}Question`, "criteria")}>
+        <div className="judge-criteria">
+          <Criteria node={node} item={item} index={index} />
+        </div>
+      </Field>
+    </FoldGroup>
   );
 }
 
 /**
- * A writing task, side by side (plan 5.2): the form's assignment next to the
- * state that judges it, with a warning when one changed and the other did not
- * since the author last marked them as matching.
+ * Taken when the field is left, with Enter, or before the course is saved, exported or shown in another view: half a
+ * name could be that of another value. The conditions and the texts that read the answer follow it.
  */
-function WritingTaskPair({ node }: { node: CourseNode }) {
-  const course = useEditor((s) => s.course)!;
-  const pairs = useEditor((s) => s.layout.pairs);
-  const setLayout = useEditor((s) => s.setLayout);
-  const lang = course.info["source-language"];
-  const stateText = JSON.stringify(node.content?.state ?? {});
-  const forms = useMemo(() => {
-    const read = new Set(Object.values(node.content?.state ?? {}).flatMap((v) => (Array.isArray(v) ? v : [v])).flatMap((v) => storageKeys(String(v))).map((k) => k.split(".")[0]));
-    return course.nodes.filter((n) => n.type === "form" && read.has(n.id) && Array.isArray(n.content?.instructions));
-  }, [course, node]);
-  if (!forms.length) return null;
+function KeyField({ node, index, value }: { node: CourseNode; index: number; value: string }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const others = itemsOf(node).flatMap((item, i) => (i === index ? [] : [String(item?.key ?? "")]));
+  const problem = typed === null || typed === value ? null : keyProblem(typed, others);
+  const take = () => {
+    if (typed === null || problem) return;
+    if (typed !== value) useEditor.getState().update((c) => renameJudgeKey(c, node.id, index, typed), `${node.id}:j${index}-key`);
+    setTyped(null);
+  };
+  const latest = useRef(take);
+  latest.current = take;
+  useEffect(() => onLeave(() => latest.current()), []);
+  return (
+    <Field label={<code>key</code>} help={tip("judgeKey")} error={problem}>
+      <input
+        className={`input mono wide ${problem ? "is-invalid" : ""}`}
+        value={typed ?? value}
+        aria-label="key"
+        aria-invalid={problem !== null}
+        spellCheck={false}
+        onChange={(e) => setTyped(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && take()}
+        onBlur={() => {
+          take();
+          setTyped(null);
+        }}
+      />
+    </Field>
+  );
+}
+
+interface CriteriaProps {
+  node: CourseNode;
+  item: Item;
+  index: number;
+}
+
+function ChoiceCriteria({ node, item, index }: CriteriaProps) {
+  const edit = useNodeEdit(node.id);
+  const update = useEditor((s) => s.update);
+  const criteria = isMap(item.criteria) ? (item.criteria as Record<string, string | null>) : {};
+  const names = Object.keys(criteria);
+  const rename = async (name: string) => {
+    const next = await askName(name, (typed) => nameProblem(typed, names), t("insp.key"));
+    if (next) update((c: Course) => renameOption(c, node.id, index, name, next), `${node.id}:c${index}-rename:${name}`);
+  };
+  const remove = async (name: string) => {
+    if (await askRemove(name, optionUses(useEditor.getState().course!, node.id, index, name))) edit((n) => delete n.content.items[index].criteria[name], `c${index}-remove:${name}`);
+  };
   return (
     <>
-      {forms.map((form) => {
-        const instructions = localize(form.content.instructions, lang);
-        const id = `${node.id}|${form.id}`;
-        const now = { form: hashText(instructions), state: hashText(stateText) };
-        const was = pairs?.[id];
-        const formChanged = was && was.form !== now.form;
-        const stateChanged = was && was.state !== now.state;
-        const drift = Boolean(was) && formChanged !== stateChanged;
-        return (
-          <Section key={form.id} title={t("pair.title", { form: form.id })} open={drift}>
-            {drift && <div className="notice notice-warning">{formChanged ? t("pair.formChanged", { form: form.id }) : t("pair.stateChanged", { form: form.id })}</div>}
-            <div className="pair">
-              <div>
-                <div className="field-label">{t("pair.assignment", { form: form.id })}</div>
-                <RichPreview kind="markdown" text={instructions} />
-              </div>
-              <div>
-                <div className="field-label">{t("pair.state")}</div>
-                <pre className="state-pre">{Object.entries(node.content.state ?? {}).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(" | ") : v}`).join("\n\n")}</pre>
-              </div>
-            </div>
-            <button
-              className="btn btn-small"
-              disabled={was?.form === now.form && was?.state === now.state}
-              onClick={() => setLayout((l) => (l.pairs = { ...(l.pairs ?? {}), [id]: now }))}
-            >
-              ✓ {t("pair.mark")}
-            </button>
-          </Section>
-        );
-      })}
+      {/* An option may have no text (null): it stays so until something is written. */}
+      {names.map((name) => (
+        <Field key={name} label={<code>{name}</code>} actions={<ItemTools id={name} onRename={(id) => void rename(id)} onRemove={(id) => void remove(id)} />}>
+          <AutoTextarea minRows={1} value={String(criteria[name] ?? "")} aria-label={name} spellCheck onChange={(e) => edit((n) => (n.content.items[index].criteria[name] = e.target.value), `c${index}-${name}`)} />
+        </Field>
+      ))}
+      <AddName
+        label={t("insp.addKey")}
+        name={t("insp.key")}
+        disabled={names.length >= MOST_OPTIONS}
+        isFree={(name) => nameProblem(name, names) === null}
+        onAdd={(name) => edit((n) => (n.content.items[index].criteria = { ...(isMap(n.content.items[index].criteria) ? n.content.items[index].criteria : {}), [name]: "" }), `c${index}-add:${name}`)}
+      />
+      {names.length > 0 && !names.includes("unclear") && <p className="field-hint">{t("insp.unclearHint")}</p>}
     </>
   );
 }
 
-export { DEF as JUDGE_DEF, QDEF as JUDGE_QDEF };
+/** The key of a level is its place in the scale, so the levels have an order and no name. */
+function ScoreCriteria({ node, item, index }: CriteriaProps) {
+  const edit = useNodeEdit(node.id);
+  const levels: string[] = Array.isArray(item.criteria) ? item.criteria : [];
+  const points: number[] | undefined = Array.isArray(item.points) ? item.points : undefined;
+  const set = (fn: (it: { criteria: string[]; points?: number[] }) => void, label: string) =>
+    edit((n) => {
+      const it = n.content.items[index];
+      if (!Array.isArray(it.criteria)) it.criteria = [];
+      fn(it);
+    }, `s${index}-${label}`);
+  return (
+    <>
+      {(levels.length > 0 || points) && (
+        <label className="check small" title={describe("scoreQuestion", "points")}>
+          <input
+            type="checkbox"
+            checked={Boolean(points)}
+            onChange={(e) =>
+              set((it) => {
+                if (e.target.checked) it.points = it.criteria.map((_, k) => Math.round((k * 100) / Math.max(1, it.criteria.length - 1)));
+                else delete it.points;
+              }, "points-toggle")
+            }
+          />
+          {t("insp.points")}
+        </label>
+      )}
+      {levels.map((level, j) => (
+        <Field
+          key={j}
+          label={<code>{j}</code>}
+          actions={
+            <>
+              {points && <NumberInput className="input-points" value={points[j]} min={0} aria-label={`${t("scale.points")} ${j}`} onChange={(v) => set((it) => ((it.points as number[])[j] = v ?? 0), `p${j}`)} />}
+              <RowTools
+                index={j}
+                count={levels.length}
+                onMove={(to) =>
+                  set((it) => {
+                    it.criteria = move(it.criteria, j, to);
+                    if (it.points) it.points = move(it.points, j, to);
+                  }, "move")
+                }
+              />
+              <ItemTools
+                id={String(j)}
+                onRemove={() =>
+                  set((it) => {
+                    it.criteria.splice(j, 1);
+                    it.points?.splice(j, 1);
+                    if (!it.criteria.length) delete it.points;
+                  }, "remove")
+                }
+              />
+            </>
+          }
+        >
+          <AutoTextarea minRows={1} value={String(level ?? "")} aria-label={`${t("scale.level")} ${j}`} spellCheck onChange={(e) => set((it) => (it.criteria[j] = e.target.value), `l${j}`)} />
+        </Field>
+      ))}
+      <button
+        className="btn btn-small"
+        disabled={levels.length >= MOST_LEVELS}
+        onClick={() =>
+          set((it) => {
+            it.criteria.push("");
+            if (it.points) it.points.push(Math.max(0, ...it.points));
+          }, "add")
+        }
+      >
+        + {t("insp.addLevel")}
+      </button>
+      {levels.length > 1 && <p className="field-hint">{t("insp.levelHint", { max: levels.length - 1 })}</p>}
+    </>
+  );
+}
+
+const SIDES = ["true", "false"];
+
+/** The format has two keys for it, `true` and `false`, and asks for neither. */
+function NoulCriteria({ node, item, index }: CriteriaProps) {
+  const edit = useNodeEdit(node.id);
+  const criteria = isMap(item.criteria) ? (item.criteria as Record<string, string>) : {};
+  const missing = SIDES.filter((side) => !(side in criteria));
+  const add = (side: string) =>
+    edit((n) => {
+      const it = n.content.items[index];
+      const all: Record<string, unknown> = { ...(isMap(it.criteria) ? it.criteria : {}), [side]: "" };
+      it.criteria = Object.fromEntries(SIDES.filter((name) => name in all).map((name) => [name, all[name]]));
+    }, `n${index}-add:${side}`);
+  const remove = (side: string) =>
+    edit((n) => {
+      const it = n.content.items[index];
+      delete it.criteria[side];
+      if (!Object.keys(it.criteria).length) delete it.criteria;
+    }, `n${index}-remove:${side}`);
+  return (
+    <>
+      {Object.keys(criteria).map((side) => (
+        <Field key={side} label={<code>{side}</code>} actions={<ItemTools id={side} onRemove={remove} />}>
+          <AutoTextarea minRows={1} value={String(criteria[side] ?? "")} aria-label={side} spellCheck onChange={(e) => edit((n) => (n.content.items[index].criteria[side] = e.target.value), `n${index}-${side}`)} />
+        </Field>
+      ))}
+      {missing.length > 0 && (
+        <div className="row">
+          {missing.map((side) => (
+            <button key={side} className="btn btn-small" onClick={() => add(side)}>
+              + {t("insp.add", { what: side })}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

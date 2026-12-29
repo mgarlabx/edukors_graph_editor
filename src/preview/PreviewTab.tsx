@@ -265,7 +265,7 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
             value={side}
             onChange={setSide}
             tabs={[
-              { id: "calls", label: t("preview.calls") },
+              { id: "calls", label: t("preview.callsTab") },
               { id: "state", label: t("preview.state") },
               { id: "path", label: t("preview.path") },
               { id: "console", label: <ConsoleLabel /> },

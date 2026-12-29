@@ -6,6 +6,11 @@ Each version has its own section, written before the tag, **always in English**:
 
 - **The assistant remembers the course.** As you talk, it keeps a short summary of what matters for later (audience, goals, decisions, preferences) and reads it with every request, in new conversations too. Read, edit or clear it in **Settings → This course → Memory**. It is saved in the `.egrx`, so whoever receives the file can read it, and it never goes into the exported `.egf`.
 - **Settings:** "This graph" is now **This course**.
+- **Choice, Score and Probability steps:** the inspector shows `state` and one group for each question, with `key`, `instructions` and `criteria`, all closed at first. New questions come with no criteria. Changing a `key` or the name of an option follows it in the arrows and texts that use it; removing one in use shows where it is used and asks first.
+- **Changed: a judgement counts whatever its confidence** in the preview, and the "Confidence floor" setting is gone. To ask for a minimum, compare the confidence in an arrow, such as `s1.clarity-confidence ≥ 0.7`. A player with its own floor (`judge.min_confidence`) still applies it.
+- **"Test judgement" is gone,** and so is the box that compared a form's instructions with the state. Use the preview: **Calls** shows what was sent and the answer.
+- **Form steps:** the fields start closed.
+- **Preview:** the first tab of the side panel is now just **Calls**.
 
 ## 26.12.29
 

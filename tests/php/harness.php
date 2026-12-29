@@ -15,7 +15,8 @@ $in  = json_decode((string) stream_get_contents(STDIN), true);
 // keeps the real private/config.php (and its key) out of the run.
 $config = tempnam(sys_get_temp_dir(), 'edukors-cfg');
 file_put_contents($config, '<?php return ' . var_export([
-    'judge' => ['min_confidence' => (float) ($in['floor'] ?? 0), 'model' => (string) ($in['slug'] ?? 'typesafe/jev-1.13')],
+    // No confidence floor: the editor has none, a course compares the confidence in its edges.
+    'judge' => ['min_confidence' => 0.0, 'model' => (string) ($in['slug'] ?? 'typesafe/jev-1.13')],
 ], true) . ';');
 require_once $src . '/config.php';
 edukors_config($config);

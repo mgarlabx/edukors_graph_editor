@@ -187,6 +187,83 @@ try {
     check(`the inspector follows the step on screen (${view})`, !!onScreen && picked.includes(other) && now.includes(onScreen) && now !== picked, `${other} -> ${onScreen}`);
   }
 
+  // The inspector of the steps the AI judges, and of a form: everything starts closed; a question's key and an option's
+  // name are followed by the edge that reads them; what is opened goes along when questions change places.
+  const add = async (type) => {
+    await go(`insert:${type}`);
+    await page.waitForTimeout(400);
+    await page.click('.inspector .insp-tabs [role="tab"]:nth-child(2)');
+  };
+  const panel = (name) => page.locator(`.inspector .insp-fold[data-field="${name}"]`);
+  const fold = (name) => panel(name).locator(".insp-fold-button").click();
+  const folds = () => page.$$eval(".inspector .insp-fold", (all) => all.map((e) => `${e.querySelector(".insp-fold-button").textContent}${e.classList.contains("is-open") ? " (open)" : ""}`));
+  const course = () => page.evaluate(async () => (await EdukorsAppDocument.fromBytes((await EdukorsAppDocument.toBytes(EdukorsDocuments.active(), { name: "x" })).bytes)).course);
+  const contentOf = async (id) => (await course()).nodes.find((n) => n.id === id)?.content;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  page.setDefaultTimeout(5000);
+  await go("tab-canvas");
+  await page.waitForTimeout(300);
+  if (!(await page.isVisible(".graph-sidebar .inspector"))) await page.click('.view-bar [data-tool="sidebar"]');
+  await add("choice");
+  check("choice: state and the question start closed, and nothing else", same(await folds(), ["state", "question 1 · track"]) && !(await page.$(".inspector .insp-probe")), JSON.stringify(await folds()));
+  await fold("state");
+  await panel("state").locator("textarea").fill("The answer");
+  await fold("question 0");
+  for (const name of ["easy", "hard"]) {
+    await panel("question 0").locator(".judge-criteria > .row input").fill(name);
+    await panel("question 0").locator(".judge-criteria > .row button").click();
+  }
+  await panel("question 0").getByLabel("easy", { exact: true }).fill("Simple");
+  await page.locator(".inspector .insp-part > .btn").click();
+  check("choice: a new question comes open", same(await folds(), ["state (open)", "question 1 · track (open)", "question 2 · question-1 (open)"]), JSON.stringify(await folds()));
+  await fold("question 1");
+  // Not taken while it is typed, refused when it is another question's, and taken before the course is written.
+  const key = panel("question 0").getByLabel("key", { exact: true });
+  await key.fill("question-1");
+  const refused = await panel("question 0").locator(".field-error").count();
+  await key.fill("level");
+  const judged = await contentOf("c1");
+  check("choice: the course has what was written, a key still being typed included", refused === 1 && same(judged, { state: { answer: "The answer" }, items: [{ key: "level", instructions: "", criteria: { easy: "Simple", hard: "" } }, { key: "question-1", instructions: "", criteria: {} }] }), JSON.stringify(judged));
+  await panel("question 0").locator(".insp-group-head .row-tools button").nth(1).click();
+  check("choice: an open question stays open where it goes", same(await folds(), ["state (open)", "question 1 · question-1", "question 2 · level (open)"]), JSON.stringify(await folds()));
+  if (process.env.GRAPH_SHOT_DIR) await page.screenshot({ path: join(process.env.GRAPH_SHOT_DIR, "choice.png"), timeout: 5000 }).catch(() => undefined);
+  await panel("question 1").locator(".judge-criteria .field-actions button").first().click();
+  await page.locator('[role="alertdialog"] input').fill("light");
+  await page.locator('[role="alertdialog"] .btn-primary').click();
+  await page.waitForTimeout(200);
+  check("choice: an option renamed keeps its place", same((await contentOf("c1")).items[1].criteria, { light: "Simple", hard: "" }));
+  await add("score");
+  await fold("question 0");
+  for (let i = 0; i < 3; i++) await panel("question 0").locator(".judge-criteria > .btn").click();
+  await panel("question 0").getByLabel("2", { exact: false }).last().fill("Best");
+  await panel("question 0").locator('.judge-criteria input[type="checkbox"]').check();
+  const scored = await contentOf("s1");
+  check("score: levels and points", same(scored, { state: { answer: "" }, items: [{ key: "quality", instructions: "", criteria: ["", "", "Best"], points: [0, 50, 100] }] }), JSON.stringify(scored));
+  if (process.env.GRAPH_SHOT_DIR) await page.screenshot({ path: join(process.env.GRAPH_SHOT_DIR, "score.png"), timeout: 5000 }).catch(() => undefined);
+  await add("noul");
+  await fold("question 0");
+  await panel("question 0").locator(".judge-criteria > .row button").nth(1).click();
+  await panel("question 0").locator(".judge-criteria > .row button").click();
+  const both = Object.keys((await contentOf("n1")).items[0].criteria);
+  for (let i = 0; i < 2; i++) await panel("question 0").locator(".judge-criteria .field-actions button").first().click();
+  const none = (await contentOf("n1")).items[0];
+  check("noul: true and false, in this order, and neither", same(both, ["true", "false"]) && !("criteria" in none), JSON.stringify([both, none]));
+  await add("form");
+  const closed = await folds();
+  await page.locator(".inspector .insp-part > .btn").click();
+  const added = await folds();
+  await panel("field 1").locator(".insp-group-head .row-tools button").first().click();
+  const moved = await folds();
+  check("form: the fields start closed, a new one comes open and stays so when it moves", closed.length === 1 && !closed[0].includes("(open)") && added[1].endsWith("(open)") && moved[0].includes("field-1 (open)") && !moved[1].includes("(open)"), JSON.stringify([closed, added, moved]));
+  if (process.env.GRAPH_SHOT_DIR) await page.screenshot({ path: join(process.env.GRAPH_SHOT_DIR, "form.png"), timeout: 5000 }).catch(() => undefined);
+
+  // The preview's side panel: the first tab says only what it shows.
+  await go("tab-preview");
+  if (!(await page.$(".preview-side"))) await page.click('[data-tool="calls"]').catch(() => undefined);
+  const tabs = await page.$$eval(".preview-side [role=tab]", (all) => all.map((e) => e.textContent));
+  const tooltip = await page.$eval('[data-tool="calls"]', (e) => e.getAttribute("aria-label")).catch(() => "");
+  check("preview: the side panel's tabs", tabs.length === 4 && !tabs[0].includes(",") && tooltip.startsWith(`${tabs[0]}, `), JSON.stringify([tabs, tooltip]));
+
   // Common's AI assistant panel opens beside the course.
   await page.click('.toolbar [data-command="assistant"]').catch(() => undefined);
   await page.waitForTimeout(800);

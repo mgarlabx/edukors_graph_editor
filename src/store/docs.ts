@@ -36,7 +36,7 @@ const leaving = new Set<() => void>();
 
 /**
  * Runs `fn` before the course on screen leaves it or closes, while it is still
- * on screen: what is on its way into it (typing in the JSON tab) gets there
+ * on screen: what is on its way into it (typing in the JSON tab, the key of a question) gets there
  * first. Returns the way to stop.
  */
 export const onLeave = (fn: () => void) => {
@@ -77,7 +77,7 @@ function park() {
 /** What changes with the course on screen: its preview, and the dialogs that were about the one before. */
 function arrived(id: string | null) {
   switchSession(id);
-  useUi.setState((s) => ({ modal: s.modal === "languages" || s.modal === "probe" ? null : s.modal }));
+  useUi.setState((s) => ({ modal: s.modal === "languages" ? null : s.modal }));
 }
 
 function bring(id: string) {

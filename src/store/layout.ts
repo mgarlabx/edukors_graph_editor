@@ -4,8 +4,7 @@
  *
  * The positions are part of the course: each node carries its own `position`,
  * which the schema allows and players ignore, so a course is a single file.
- * The rest -- how the view was left, which writing tasks the author marked as
- * aligned -- belongs to the course's tab while it is open and is not saved.
+ * The rest -- how the view was left -- belongs to the course's tab while it is open and is not saved.
  */
 import type { Course, CourseNode } from "../schema/types";
 
@@ -16,8 +15,6 @@ export interface Position {
 
 export interface Layout {
   viewport?: { x: number; y: number; zoom: number };
-  /** "<judge>|<form>" -> hashes of the form's instructions and the judge's state when last marked as matching */
-  pairs?: Record<string, { form: string; state: string }>;
 }
 
 export const emptyLayout = (): Layout => ({});
@@ -66,13 +63,3 @@ export function placeNodes(course: Course, moves: Record<string, Position>): Cou
   });
   return changed ? { ...course, nodes } : course;
 }
-
-/** A short, stable fingerprint of a text (FNV-1a), to notice when a source changed. */
-export const hashText = (text: string): string => {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(16).padStart(8, "0");
-};

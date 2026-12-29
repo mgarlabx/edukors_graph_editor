@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { useEditor } from "./editor";
 
-export type ModalId = "prefs" | "languages" | "probe" | "help" | "about" | "content" | "update" | "state" | null;
+export type ModalId = "prefs" | "languages" | "help" | "about" | "content" | "update" | "state" | null;
 export type HelpTab = "quick" | "full" | "terms";
 export type BottomPanel = "problems" | null;
 /** The inspector's tabs, the same for the course, a node and an edge: its data, what its type specifies, its extras. */
@@ -24,7 +24,6 @@ interface UiState {
   modal: ModalId;
   prefsSection:"app"|"agent";
   openPrefs(section?:"app"|"agent"):void;
-  probeNode: string | null;
   /** what the content editor ("content") edits */
   content: ContentTarget | null;
   /** the tab Help opens on */
@@ -48,7 +47,7 @@ interface UiState {
   /** the inspector's tab, kept as the selection changes */
   inspectorTab: InspectorTab;
   setInspectorTab(tab: InspectorTab): void;
-  open(modal: ModalId, probeNode?: string): void;
+  open(modal: ModalId): void;
   /** Opens Help on one of its tabs. */
   openHelp(tab?: HelpTab): void;
   /** Opens a text in the full-screen editor. */
@@ -67,7 +66,6 @@ export const useUi = create<UiState>()((set) => ({
   modal: null,
   prefsSection:"app",
   openPrefs:(prefsSection="app")=>set({modal:"prefs",prefsSection}),
-  probeNode: null,
   content: null,
   helpTab: "quick",
   bottom: null,
@@ -82,7 +80,7 @@ export const useUi = create<UiState>()((set) => ({
   setPart: (part) => set({ part }),
   inspectorTab: "data",
   setInspectorTab: (inspectorTab) => set({ inspectorTab }),
-  open: (modal, probeNode) => set({ modal, probeNode: probeNode ?? null, helpTab: "quick" }),
+  open: (modal) => set({ modal, helpTab: "quick" }),
   openHelp: (tab = "quick") => set({ modal: "help", helpTab: tab }),
   openContent: (content) => set({ modal: "content", content }),
   setContentLang: (lang) => set((s) => (s.content && s.content.lang !== lang ? { content: { ...s.content, lang } } : {})),

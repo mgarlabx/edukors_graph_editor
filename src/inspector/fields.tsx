@@ -367,6 +367,7 @@ export function StorageTextarea({
   spellCheck,
   mono = true,
   single = false,
+  label,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -377,6 +378,8 @@ export function StorageTextarea({
   spellCheck?: boolean;
   mono?: boolean;
   single?: boolean;
+  /** the box's name, when no label beside it says it */
+  label?: string;
 }) {
   const ref = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
   const completion = useStorageCompletion(ref, owner, (from, to, text) => {
@@ -400,7 +403,7 @@ export function StorageTextarea({
   if (single)
     return (
       <div className="storage-box">
-        <input ref={(el) => void (ref.current = el)} className={`input wide ${className ?? ""}`} value={value} placeholder={placeholder} {...events} />
+        <input ref={(el) => void (ref.current = el)} className={`input wide ${className ?? ""}`} value={value} placeholder={placeholder} aria-label={label} {...events} />
         {completion.menu()}
       </div>
     );
@@ -413,6 +416,7 @@ export function StorageTextarea({
         minRows={minRows}
         placeholder={placeholder}
         spellCheck={spellCheck}
+        aria-label={label}
         {...events}
       />
       {completion.menu()}

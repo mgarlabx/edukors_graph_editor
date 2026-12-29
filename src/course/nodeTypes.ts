@@ -83,6 +83,17 @@ export const emptyLoc = (langs: string[]): Loc => langs.map((lang) => ({ lang, t
 const loc = (langs: string[], text: string): Loc =>
   langs.map((lang, i) => ({ lang, text: i === 0 ? text : "" }));
 
+/** A question of a judge. Its criteria start empty: the author writes all of them. */
+export const newQuestion = (type: string, key: string): Record<string, unknown> => ({
+  key,
+  instructions: "",
+  ...(type === "choice" ? { criteria: {} } : {}),
+  ...(type === "score" ? { criteria: [] } : {}),
+});
+
+/** The question a new judge comes with. */
+const FIRST_QUESTION: Record<JudgeType, string> = { choice: "track", score: "quality", noul: "ready" };
+
 /**
  * A new node of a type, with the least content that makes it a node of that
  * type. Texts are written in the source language and left empty in the others.
@@ -121,23 +132,9 @@ export const newNode = (type: NodeType, id: string, langs: string[]): CourseNode
     case "bool":
       return { ...base, content: { question: emptyLoc(langs) } };
     case "choice":
-      return {
-        ...base,
-        content: {
-          state: { answer: "" },
-          items: [{ key: "track", instructions: "", criteria: { first: "", second: "", unclear: "" } }],
-        },
-      };
     case "score":
-      return {
-        ...base,
-        content: {
-          state: { task: "", answer: "" },
-          items: [{ key: "quality", instructions: "", criteria: ["", "", ""] }],
-        },
-      };
     case "noul":
-      return { ...base, content: { state: { answer: "" }, items: [{ key: "ready", instructions: "" }] } };
+      return { ...base, content: { state: { answer: "" }, items: [newQuestion(type, FIRST_QUESTION[type])] } };
     case "action":
       return { ...base, content: { service: "", parameters: {} } };
   }

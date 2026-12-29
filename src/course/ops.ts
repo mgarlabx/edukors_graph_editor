@@ -115,53 +115,63 @@ export function pasteNodes(c: Course, nodes: CourseNode[], edges: CourseEdge[]):
   return map;
 }
 
-/** A node's new id, or undefined when it keeps its own. */
-type Rename = (id: string) => string | undefined;
+/** The new name of a node, or of a saved value such as `s1.clarity`; undefined when it keeps its own. */
+type Rename = (name: string) => string | undefined;
 
-const replaceKeyRefs = (text: string, rename: Rename) =>
-  text.replace(/(\{\{\s*STORAGE:\s*)([a-z]+[0-9]+)((?:\.[a-z0-9-]+)+\s*\}\})/g, (m, a, id, b) => {
-    const to = rename(id);
+/** The saved values of a node that changes ids. */
+const followNode =
+  (rename: Rename): Rename =>
+  (key) => {
+    const dot = key.indexOf(".");
+    const to = dot > 0 ? rename(key.slice(0, dot)) : undefined;
+    return to ? to + key.slice(dot) : undefined;
+  };
+
+const replaceKeyRefs = (text: string, follow: Rename) =>
+  text.replace(/(\{\{\s*STORAGE:\s*)([a-z]+[0-9]+(?:\.[a-z0-9-]+)+)(\s*\}\})/g, (m, a, key, b) => {
+    const to = follow(key);
     return to ? `${a}${to}${b}` : m;
   });
 
 /** The same in a text of one entry per language, or a plain one; anything else is left as it is. */
-const replaceInTexts = (value: unknown, rename: Rename): unknown => {
-  if (typeof value === "string") return replaceKeyRefs(value, rename);
-  if (Array.isArray(value)) for (const entry of value) if (typeof entry?.text === "string") entry.text = replaceKeyRefs(entry.text, rename);
+const replaceInTexts = (value: unknown, follow: Rename): unknown => {
+  if (typeof value === "string") return replaceKeyRefs(value, follow);
+  if (Array.isArray(value)) for (const entry of value) if (typeof entry?.text === "string") entry.text = replaceKeyRefs(entry.text, follow);
   return value;
 };
 
-const renameInCondition = (when: Condition | undefined, rename: Rename): void => {
+type Comparison = Extract<Condition, { key: string }>;
+const visitComparisons = (when: Condition | undefined, visit: (comparison: Comparison) => void): void => {
   if (!when) return;
-  if ("and" in when) return when.and.forEach((w) => renameInCondition(w, rename));
-  if ("or" in when) return when.or.forEach((w) => renameInCondition(w, rename));
-  if (typeof when.key !== "string") return;
-  const dot = when.key.indexOf(".");
-  const to = dot > 0 ? rename(when.key.slice(0, dot)) : undefined;
-  if (to) when.key = to + when.key.slice(dot);
+  if ("and" in when) return when.and.forEach((w) => visitComparisons(w, visit));
+  if ("or" in when) return when.or.forEach((w) => visitComparisons(w, visit));
+  if (typeof when.key === "string") visit(when);
 };
 
-/** Points the references in nodes and edges -- conditions, `from`, {{STORAGE}} -- at renamed nodes; all at once, so no rename feeds another. */
-function renameRefs(nodes: CourseNode[], edges: CourseEdge[], rename: Rename) {
-  for (const e of edges) renameInCondition(e.when, rename);
+/**
+ * Points the references in nodes and edges -- conditions, `from`, {{STORAGE}} -- at renamed nodes, or at renamed saved
+ * values (`follow`); all at once, so no rename feeds another.
+ */
+function renameRefs(nodes: CourseNode[], edges: CourseEdge[], rename: Rename, follow = followNode(rename)) {
+  for (const e of edges) visitComparisons(e.when, (comparison) => void (comparison.key = follow(comparison.key) ?? comparison.key));
   for (const n of nodes) {
     const content = n.content ?? {};
     if (typeof content.from === "string") content.from = rename(content.from) ?? content.from;
-    if (Array.isArray(content.prompt)) replaceInTexts(content.prompt, rename);
+    if (Array.isArray(content.prompt)) replaceInTexts(content.prompt, follow);
     if (content.state && typeof content.state === "object")
       for (const [k, v] of Object.entries(content.state))
-        content.state[k] = Array.isArray(v) ? v.map((x) => replaceKeyRefs(String(x), rename)) : replaceKeyRefs(String(v), rename);
+        content.state[k] = Array.isArray(v) ? v.map((x) => replaceKeyRefs(String(x), follow)) : replaceKeyRefs(String(v), follow);
     if (Array.isArray(content.items))
       for (const item of content.items)
-        if (typeof item?.instructions === "string") item.instructions = replaceKeyRefs(item.instructions, rename);
+        if (typeof item?.instructions === "string") item.instructions = replaceKeyRefs(item.instructions, follow);
     // What the student reads, and what a form field starts from.
-    for (const { holder, field } of savedValueFields(n)) holder[field] = replaceInTexts(holder[field], rename);
+    for (const { holder, field } of savedValueFields(n)) holder[field] = replaceInTexts(holder[field], follow);
     // The body of an advanced HTML node.
-    if (isAdvanced(n.type) && typeof content.html === "string") content.html = replaceKeyRefs(content.html, rename);
+    if (isAdvanced(n.type) && typeof content.html === "string") content.html = replaceKeyRefs(content.html, follow);
     // What an action sends.
     if (n.type === "action" && content.parameters && typeof content.parameters === "object")
       for (const [name, value] of Object.entries(content.parameters))
-        if (typeof value === "string") content.parameters[name] = replaceKeyRefs(value, rename);
+        if (typeof value === "string") content.parameters[name] = replaceKeyRefs(value, follow);
   }
 }
 
@@ -179,9 +189,65 @@ export function renameNode(c: Course, oldId: string, newId: string) {
   const rename: Rename = (id) => (id === oldId ? newId : undefined);
   renameRefs(c.nodes, c.edges, rename);
   // The course's templates read saved values too. (Pasted nodes keep theirs: a template serves the originals as well.)
-  const templates = c.resources?.templates;
-  if (templates) for (const [id, text] of Object.entries(templates)) if (typeof text === "string") templates[id] = replaceKeyRefs(text, rename);
+  renameInTemplates(c, followNode(rename));
   return true;
+}
+
+function renameInTemplates(c: Course, follow: Rename) {
+  const templates = c.resources?.templates;
+  if (templates) for (const [id, text] of Object.entries(templates)) if (typeof text === "string") templates[id] = replaceKeyRefs(text, follow);
+}
+
+// ------------------------------------- questions and options of a judge ----
+
+const keysOfQuestion = (id: string, key: string) => ["", "-confidence", "-points"].map((ending) => `${id}.${key}${ending}`);
+const edgeName = (e: CourseEdge) => `${e.from} → ${e.to}`;
+const itemOf = (c: Course, id: string, index: number) => c.nodes.find((n) => n.id === id)?.content?.items?.[index];
+
+/** Where the answers of a question are read: ids of nodes, edges as `s1 → sm2`, `templates.card`. */
+export function judgeKeyUses(c: Course, id: string, key: string): string[] {
+  const names = keysOfQuestion(id, key);
+  const places = new Set<string>();
+  const look = (place: string): Rename => (name) => {
+    if (names.includes(name)) places.add(place);
+    return undefined;
+  };
+  for (const e of c.edges) visitComparisons(e.when, (comparison) => void look(edgeName(e))(comparison.key));
+  for (const n of c.nodes) renameRefs([structuredClone(n)], [], () => undefined, look(n.id));
+  for (const [name, text] of Object.entries(c.resources?.templates ?? {})) if (typeof text === "string") replaceKeyRefs(text, look(`templates.${name}`));
+  return [...places];
+}
+
+/** Every condition and every text that reads the answers of the question follows its new key. */
+export function renameJudgeKey(c: Course, id: string, index: number, to: string) {
+  const item = itemOf(c, id, index);
+  if (!item) return;
+  const names = keysOfQuestion(id, String(item.key ?? ""));
+  const next = keysOfQuestion(id, to);
+  const follow: Rename = (name) => next[names.indexOf(name)];
+  item.key = to;
+  renameRefs(c.nodes, c.edges, () => undefined, follow);
+  renameInTemplates(c, follow);
+}
+
+const comparisonsWith = (c: Course, id: string, index: number, option: string) => {
+  const key = `${id}.${itemOf(c, id, index)?.key}`;
+  const found: { edge: CourseEdge; comparison: Comparison }[] = [];
+  for (const edge of c.edges)
+    visitComparisons(edge.when, (comparison) => {
+      if (comparison.key === key && comparison.value === option) found.push({ edge, comparison });
+    });
+  return found;
+};
+
+/** The edges that wait for this option of a choice. */
+export const optionUses = (c: Course, id: string, index: number, option: string): string[] => [...new Set(comparisonsWith(c, id, index, option).map(({ edge }) => edgeName(edge)))];
+
+/** Renames an option, which keeps its place, and the conditions that wait for it. */
+export function renameOption(c: Course, id: string, index: number, from: string, to: string) {
+  for (const { comparison } of comparisonsWith(c, id, index, from)) comparison.value = to;
+  const item = itemOf(c, id, index);
+  if (item) item.criteria = withName(item.criteria ?? {}, from, to);
 }
 
 export const newLoc = emptyLoc;

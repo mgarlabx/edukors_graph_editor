@@ -236,7 +236,9 @@ The pattern is **Form → Score (AI) → AI text**:
 3. **AI text** with **"Written from the judgement"** pointing to the Score. The prompt only says *how* to write the comment (tone, length, what to praise); the grade is already decided.
 4. Arrows: Score → comment with the condition `s1.percent ≥ 0` (meaning "there was a judgement"), and Score → next step without a condition.
 
-The Score's inspector shows the form's instructions next to the state and warns you if you changed one and forgot the other.
+In the inspector of the Score, the Choice and the Probability, `state` and each question start closed; click the name to open one. Each question has `key` (the name of the answer), `instructions` (what the AI answers) and `criteria` (the options, the levels, or what counts as yes and as no). When you change a `key` or the name of an option, the arrows and the texts that use it follow.
+
+An assessment counts whatever its confidence. To ask for a minimum, use the confidence in the arrow's condition, for example `s1.clarity-confidence ≥ 0.7`; whoever falls below leaves by the arrow without a condition.
 
 ## 8. Finding and fixing problems
 
@@ -270,8 +272,6 @@ In the **Preview** view you take the course as the student would, with the real 
 **The test response.** The editor never calls an action's service. In the action's inspector, under **Test response**, write what the service would answer, as a JSON object: `{"success": true, "id": 12345}`. Below the field you see the keys the response gives the course and what was left out. When the student reaches the action in the preview, a window opens with the service, the parameters already filled in and a notice that no service was called, and with that response, which you can change for that run only (swap success for an error to see the other path). Click **Continue**: the call shows in **Calls**, the keys in **State** and the arrow taken in **Path**; **Back to node** lets you try another response. With no test response, the window offers `{}` and the student leaves by the arrow with no condition. The test response is kept in the `.egrx`, never in the `.egf` or in an export.
 
 Without a key, the preview runs in a reduced mode: the AI texts show "try again" and the AI's assessments become a panel where you pick the result yourself.
-
-To test a single assessment, use **Test judgement** in the inspector of the Score/Choice/Probability: type a sample text and see what the AI answers, the keys that would be saved and where the student would go.
 
 ## 10. Several languages
 

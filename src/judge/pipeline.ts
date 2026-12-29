@@ -1,12 +1,12 @@
 /**
  * How the server writes a step and judges a node, ported from the player's
- * src/ai.php so the preview and the judge probe make the calls it makes and
- * accept only the answers it accepts.
+ * src/ai.php so the preview makes the calls it makes and accepts only
+ * the answers it accepts.
  *
  * Every function names its PHP twin. The rules are the server's: nothing is
- * repaired, a confidence under the floor or a model that is not the one asked
- * for means "not judged", and a judgement that did not happen produces no key
+ * repaired, a model that is not the one asked for means "not judged", and a judgement that did not happen produces no key
  * at all. tests/judge.parity.test.ts runs these against ai.php itself.
+ * One rule is not here: the server's confidence floor (judge.min_confidence).
  */
 import type { Course, CourseNode, Loc } from "../schema/types";
 import { isJudge } from "../course/nodeTypes";
@@ -44,7 +44,6 @@ const WHY = {
   "no-scale": 'question "{key}" has no scale to be answered on.',
   "no-level": 'question "{key}" came back without a level.',
   "off-scale": 'question "{key}" came back at {score}, which is off a scale of {levels} levels.',
-  "under-floor": 'question "{key}" came back at {sure}, under this server\'s floor of {floor}.',
   unreachable: "could not reach the model: {error}",
   unreadable: "the model returned something unreadable",
   refused: "{error}",
@@ -210,7 +209,6 @@ export const buildGeneration = (
 
 export interface JudgeSettings {
   model: string;
-  minConfidence: number;
   strictModel: boolean;
   url: string;
   timeout: number;
@@ -327,13 +325,12 @@ export const readAnswers = (answers: unknown, type: string, items: Record<string
   return read;
 };
 
-/** ai_judge_vars(): the storage keys a judgement produces. */
+/** ai_judge_vars(): the storage keys a judgement produces, with no floor: a course that needs one compares `-confidence` in its edges. */
 export const judgeVars = (
   nodeId: string,
   type: string,
   content: CourseNode["content"],
   read: Record<string, ReadAnswer>,
-  floor: number,
 ): Vars => {
   const items: Record<string, unknown>[] = Array.isArray(content?.items) ? content.items : [];
   const vars: Vars = {};
@@ -348,7 +345,6 @@ export const judgeVars = (
       continue;
     }
     const sure = phpRound(Number(answer.confidence), 3);
-    if (sure < floor) throw new NotJudged("under-floor", { key, sure: phpFloat(sure), floor: phpFloat(floor) });
     if (type === "choice") {
       vars[`${nodeId}.${key}`] = String(answer.choice);
       vars[`${nodeId}.${key}-confidence`] = sure;
@@ -426,7 +422,7 @@ export async function judgeNode(course: Course, nodeId: string, vars: Vars, sett
       throw new NotJudged("other-model", { answered, model });
     if (Object.keys(answers as object).length === 0) throw new NotJudged("no-answers");
 
-    verdict.vars = judgeVars(nodeId, node.type, node.content, readAnswers(answers, node.type, items), settings.minConfidence);
+    verdict.vars = judgeVars(nodeId, node.type, node.content, readAnswers(answers, node.type, items));
     verdict.judged = true;
   } catch (e) {
     verdict.judged = false;

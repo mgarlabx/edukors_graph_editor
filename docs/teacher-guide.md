@@ -236,7 +236,9 @@ O padrão é **Formulário → Nota (IA) → Texto com IA**:
 3. **Texto com IA** com **"Escrito a partir do julgamento"** apontando para a Nota. O prompt diz só *como* escrever o comentário (tom, tamanho, o que elogiar); a nota já está decidida.
 4. Setas: Nota → comentário com a condição `s1.percent ≥ 0` (quer dizer "houve julgamento"), e Nota → próximo passo sem condição.
 
-O inspetor da Nota mostra as instruções do formulário ao lado do state e avisa se você mudou um e esqueceu o outro.
+No inspetor da Nota, da Escolha e da Probabilidade, `state` e cada pergunta começam fechados; clique no nome para abrir. Cada pergunta tem `key` (o nome da resposta), `instructions` (o que a IA responde) e `criteria` (as opções, os níveis ou o que conta como sim e como não). Ao mudar uma `key` ou o nome de uma opção, as setas e os textos que a usam acompanham.
+
+A avaliação vale com qualquer confiança. Para exigir um mínimo, use a confiança na condição da seta, por exemplo `s1.clareza-confidence ≥ 0.7`; quem ficar abaixo sai pela seta sem condição.
 
 ## 8. Encontrar e corrigir problemas
 
@@ -256,7 +258,7 @@ Na vista **Preview** você faz o curso como o estudante, com a IA de verdade.
 1. Em **Configurações → IA no preview**, cole a sua **Chave da OpenRouter** e clique em **Guardar chave**. Ela fica guardada cifrada pelo próprio sistema e nunca é mostrada à página do editor; **Apagar** a remove. Na mesma seção ficam os modelos de **Geração** e de **Julgamento**, com os mesmos valores do player.
 2. Os textos com IA são gerados na hora; as notas e escolhas da IA são feitas como no servidor, com o mesmo modelo e os mesmos limites.
 3. Na segunda barra, **Node** abre no inspetor o passo na tela, sem sair do preview; o id do passo aparece ao lado. Com o inspetor aberto, ele acompanha o estudante de passo em passo, também quando este revê um passo anterior. **Info** e **Resources** mostram o curso no lugar do passo, até você clicar em **Node**. Na tela inicial, antes de começar, o inspetor mostra as informações do curso. Para recomeçar, use o botão do próprio player.
-4. O botão na ponta direita da barra do preview abre e fecha o painel **Chamadas, estado, trajeto e console** (ele começa fechado):
+4. O botão na ponta direita da barra do preview abre e fecha o painel **Chamadas, estado, caminho e console** (ele começa fechado):
    - **Chamadas**: cada chamada à IA, com modelo, tokens, custo e tempo. Clique para ver o que foi enviado e a resposta.
    - **Estado**: tudo o que o estudante já produziu. Na janela **Estado**, você pode baixar o estado em JSON e subir um arquivo: confira o texto e clique em **Aplicar** para o preview continuar dali.
    - **Caminho**: cada passo, a seta tomada e a condição que a decidiu; o caminho também aparece em verde no mapa. Use **Voltar ao nó** para testar outro ramo sem refazer tudo.
@@ -270,8 +272,6 @@ Na vista **Preview** você faz o curso como o estudante, com a IA de verdade.
 **A resposta de teste.** O editor nunca chama o serviço de uma ação. No inspetor da ação, em **Resposta de teste**, escreva o que o serviço responderia, como um objeto JSON: `{"success": true, "id": 12345}`. Abaixo do campo aparecem as chaves que a resposta dá ao curso e o que ficou de fora. Quando o estudante chega à ação no preview, abre-se uma janela com o serviço, os parâmetros já preenchidos e o aviso de que nenhum serviço foi chamado, e com essa resposta, que você pode mudar só para aquela vez (troque o sucesso por um erro para ver o outro caminho). Clique em **Continuar**: a chamada aparece em **Chamadas**, as chaves em **Estado** e a seta tomada em **Caminho**; **Voltar ao nó** permite testar outra resposta. Sem resposta de teste, a janela oferece `{}` e o estudante sai pela seta sem condição. A resposta de teste fica no `.egrx`, nunca no `.egf` nem numa exportação.
 
 Sem chave, o preview funciona em modo reduzido: os textos com IA mostram "tentar de novo" e as avaliações da IA viram um painel em que você mesmo escolhe o resultado.
-
-Para testar só uma avaliação, use **Testar julgamento** no inspetor da Nota/Escolha/Probabilidade: digite um texto de exemplo, veja o que a IA responde, as chaves que seriam gravadas e para onde o estudante iria.
 
 ## 10. Vários idiomas
 

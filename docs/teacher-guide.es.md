@@ -236,7 +236,9 @@ El patrón es **Formulario → Nota (IA) → Texto con IA**:
 3. **Texto con IA** con **"Escrito a partir del juicio"** apuntando a la Nota. El prompt dice solo *cómo* escribir el comentario (tono, extensión, qué elogiar); la nota ya está decidida.
 4. Flechas: Nota → comentario con la condición `s1.percent ≥ 0` (quiere decir "hubo juicio"), y Nota → paso siguiente sin condición.
 
-El inspector de la Nota muestra las instrucciones del formulario al lado del state y avisa si usted cambió uno y olvidó el otro.
+En el inspector de la Nota, la Elección y la Probabilidad, `state` y cada pregunta empiezan cerrados; haga clic en el nombre para abrirlos. Cada pregunta tiene `key` (el nombre de la respuesta), `instructions` (lo que la IA responde) y `criteria` (las opciones, los niveles o lo que cuenta como sí y como no). Al cambiar una `key` o el nombre de una opción, las flechas y los textos que la usan la siguen.
+
+La evaluación vale con cualquier confianza. Para exigir un mínimo, use la confianza en la condición de la flecha, por ejemplo `s1.claridad-confidence ≥ 0.7`; quien quede por debajo sale por la flecha sin condición.
 
 ## 8. Encontrar y corregir problemas
 
@@ -256,7 +258,7 @@ En la vista **Vista previa** usted hace el curso como el estudiante, con la IA r
 1. En **Configuración → IA en la vista previa**, pegue su **Clave de OpenRouter** y haga clic en **Guardar clave**. Queda guardada cifrada por el propio sistema y nunca se muestra a la página del editor; **Borrar** la elimina. En la misma sección están los modelos de **Generación** y de **Juicio**, con los mismos valores que el player.
 2. Los textos con IA se generan en el momento; las notas y elecciones de la IA se hacen como en el servidor, con el mismo modelo y los mismos límites.
 3. En la segunda barra, **Node** abre en el inspector el paso en pantalla, sin salir de la vista previa; el id del paso aparece al lado. Con el inspector abierto, este sigue al estudiante de paso en paso, también cuando revisa uno anterior. **Info** y **Resources** muestran el curso en lugar del paso, hasta que usted haga clic en **Node**. En la pantalla inicial, el inspector muestra la información del curso. Para reiniciar, use el botón del propio player.
-4. El botón del extremo derecho de la barra de la vista previa abre y cierra el panel **Llamadas, estado, recorrido y consola** (empieza cerrado):
+4. El botón del extremo derecho de la barra de la vista previa abre y cierra el panel **Llamadas, estado, camino y consola** (empieza cerrado):
    - **Llamadas**: cada llamada a la IA, con modelo, tokens, costo y tiempo. Haga clic para ver lo que se envió y la respuesta.
    - **Estado**: todo lo que el estudiante ya produjo. En la ventana **Estado** puede descargar el estado en JSON y subir un archivo: revise el texto y haga clic en **Aplicar** para que la vista previa continúe desde ahí.
    - **Camino**: cada paso, la flecha tomada y la condición que la decidió; el camino también aparece en verde en el mapa. Use **Volver al nodo** para probar otra rama sin rehacerlo todo.
@@ -270,8 +272,6 @@ En la vista **Vista previa** usted hace el curso como el estudiante, con la IA r
 **La respuesta de prueba.** El editor nunca llama al servicio de una acción. En el inspector de la acción, en **Respuesta de prueba**, escriba lo que respondería el servicio, como un objeto JSON: `{"success": true, "id": 12345}`. Debajo del campo aparecen las claves que la respuesta da al curso y lo que quedó fuera. Cuando el estudiante llega a la acción en la vista previa, se abre una ventana con el servicio, los parámetros ya completados y el aviso de que no se llamó a ningún servicio, y con esa respuesta, que puede cambiar solo para esa vez (cambie el éxito por un error para ver el otro camino). Haga clic en **Continuar**: la llamada aparece en **Llamadas**, las claves en **Estado** y la flecha tomada en **Camino**; **Volver al nodo** permite probar otra respuesta. Sin respuesta de prueba, la ventana ofrece `{}` y el estudiante sale por la flecha sin condición. La respuesta de prueba se guarda en el `.egrx`, nunca en el `.egf` ni en una exportación.
 
 Sin clave, la vista previa funciona en modo reducido: los textos con IA muestran "intentar de nuevo" y las evaluaciones de la IA se convierten en un panel en el que usted mismo elige el resultado.
-
-Para probar una sola evaluación, use **Probar juicio** en el inspector de la Nota/Elección/Probabilidad: escriba un texto de ejemplo y vea lo que responde la IA, las claves que se grabarían y adónde iría el estudiante.
 
 ## 10. Varios idiomas
 

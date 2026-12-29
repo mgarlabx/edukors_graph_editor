@@ -90,9 +90,6 @@ export function GraphSettings() {
         <Field label={t("prefs.judgeModel")} hint={<code>judge.model</code>} error={judgeProblem}>
           <input className="input" list="graph-models" value={prefs.judge.model} onChange={(e) => void prefs.save({ judge: { ...prefs.judge, model: e.target.value } })} />
         </Field>
-        <Field label={t("prefs.minConfidence")} hint={<code>judge.min_confidence</code>}>
-          <NumberInput value={prefs.judge.minConfidence} min={0} max={1} step={0.05} onChange={(v) => void prefs.save({ judge: { ...prefs.judge, minConfidence: v ?? 0 } })} />
-        </Field>
       </div>
       <datalist id="graph-models">
         {models.map((m) => (

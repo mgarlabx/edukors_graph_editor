@@ -36,7 +36,7 @@ O editor é um app do [Edukors Common](https://github.com/mgarlabx/edukors_commo
 | Teste | O que garante |
 | --- | --- |
 | `tests/validate.parity.test.ts` | A validação do editor acusa erro **exatamente quando** o `validate.php` do player recusaria importar o curso, nos três samples e em 36 tipos de curso quebrado de propósito (94 casos). As linhas que o editor imprime ficam num snapshot, tirado quando ainda batiam linha a linha com o `validate_course.py`, que o `edukors_graph` não tem mais. |
-| `tests/judge.parity.test.ts` | Montagem do pedido, leitura da resposta, recusas, piso de confiança, chaves gravadas, prompt de feedback e escolha da edge são idênticos a `ai.php`, `course.php` e à classe `Course` do próprio player. |
+| `tests/judge.parity.test.ts` | Montagem do pedido, leitura da resposta, recusas, chaves gravadas, prompt de feedback e escolha da edge são idênticos a `ai.php`, `course.php` e à classe `Course` do próprio player. O editor não tem o piso de confiança do servidor (`judge.min_confidence`): o teste compara com o piso em zero. |
 | `tests/course.test.ts` | Abrir e salvar os samples devolve o arquivo **byte a byte**; edições do grafo preservam a ordem das edges e as referências; idiomas. |
 | `tests/insert.test.ts` | Inserir um tipo, pelo menu **Inserir** ou pelo ＋ da barra, cria o nó com o próximo id livre ao lado da seleção, selecionado e enquadrado no mapa, de qualquer vista; o que se digitava na aba EGF entra antes, sem apagar o nó novo. |
 | `tests/positions.test.ts` | As posições ficam no `position` de cada nó, arredondadas e antes do título; mover é uma alteração do curso, desfeita num passo; nada mudando, o curso é o mesmo objeto; o agente reescrevendo o curso não tira os nós do lugar. |
