@@ -49,7 +49,7 @@ describe("data of 2.20", () => {
 
   it("maps every setting to its new place", () => {
     const { graph, aiSettings, seed } = mapLegacyPrefs(prefs);
-    expect(graph).toEqual({ ai: { model: "m", maxTokens: 1200, timeout: 45, url: "https://openrouter.ai/api/v1/chat/completions" }, judge: { model: "j", minConfidence: 0.7, timeout: 45 }, editorWrap: false, sidebar: { inspector: 400, preview: 440 } });
+    expect(graph).toEqual({ ai: { model: "m", maxTokens: 1200, timeout: 45, url: "https://openrouter.ai/api/v1/chat/completions" }, judge: { model: "j", timeout: 45 }, editorWrap: false, sidebar: { inspector: 400, preview: 440 } });
     expect(aiSettings).toEqual({ instructions: "Be brief.", mcp: '{"mcpServers":{}}', defaultAccountId: "acc-1", choices: { "acc-1": { model: "opus", effort: "high" } }, mode: "auto" });
     expect(seed).toEqual({ language: "es", theme: "dark", terms: "2026-10-01", recent: ["/a/x.egf"], assistantWidth: 420 });
     expect(mapLegacyPrefs("garbage")).toEqual({ graph: {}, aiSettings: {}, seed: {} });

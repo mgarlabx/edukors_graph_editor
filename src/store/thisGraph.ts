@@ -1,5 +1,5 @@
 /**
- * Settings → This graph for each open course: kept with it in its .egrx (store/extras.ts, course/egrx.ts), never in
+ * Settings → This course for each open course: kept with it in its .egrx (store/extras.ts, course/egrx.ts), never in
  * the course, so an exported .egf never carries it. A change marks the course unsaved.
  *
  * The test responses go by the id of their action, and follow the node through the course's history

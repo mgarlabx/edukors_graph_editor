@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { detectStyle, stringify } from "../src/course/serialize";
-import { addNode, connect, deleteNodes, duplicateNodes, outgoingIndexes, renameNode, reorderEdge } from "../src/course/ops";
+import { addNode, connect, deleteNodes, duplicateNodes, judgeKeyUses, optionUses, outgoingIndexes, renameJudgeKey, renameNode, renameOption, reorderEdge } from "../src/course/ops";
 import { addLanguage, makeSource, removeLanguage, renameLanguage } from "../src/i18n/languages";
 import { coverage, textFields } from "../src/i18n/texts";
 import { validateRules } from "../src/validate/rules";
@@ -81,6 +81,53 @@ describe("graph edits", () => {
     }
     // every field, each language: the same course written with the new id from the start
     expect(c.nodes.filter((n: { id: string }) => READERS.includes(n.id))).toEqual(readers("f7"));
+  });
+
+  /** A choice and what reads it: an edge, another judge, a prompt, a template and a text the student reads. */
+  const withChoice = () => {
+    const c = full();
+    c.nodes.push(
+      { id: "c1", type: "choice", title: [], content: { state: { answer: "x" }, items: [{ key: "track", instructions: "?", criteria: { easy: "a", hard: null } }, { key: "track-two", instructions: "?", criteria: { easy: "", hard: "" } }] } },
+      { id: "n9", type: "noul", title: [], content: { state: { answer: "{{STORAGE: c1.track}} {{STORAGE: c1.track-two}}" }, items: [{ key: "ok", instructions: "{{ STORAGE: c1.track-confidence }}" }] } },
+      { id: "sm90", type: "static-md", title: [], content: { item: [{ lang: "en", text: "{{STORAGE: c1.track}}" }] } },
+    );
+    c.edges.push({ from: "c1", to: "sm90", when: { and: [{ key: "c1.track", operator: "eq", value: "easy" }, { key: "c1.track-confidence", operator: "gte", value: 0.7 }] } }, { from: "c1", to: "n9", when: { key: "c1.track-two", operator: "eq", value: "easy" } });
+    c.resources = { templates: { card: "<p>{{STORAGE: c1.track}}</p>" } };
+    return c;
+  };
+
+  it("renaming a question of a judge follows its answers, and no other question's", () => {
+    const c = withChoice();
+    expect(judgeKeyUses(c, "c1", "track")).toEqual(["c1 → sm90", "n9", "sm90", "templates.card"]);
+    expect(judgeKeyUses(c, "c1", "none")).toEqual([]);
+    const before = JSON.stringify(c);
+    renameJudgeKey(c, "c1", 0, "level");
+    expect(JSON.stringify(c)).toBe(before.replace(/c1\.track(?!-two)/g, "c1.level").replace('"key":"track"', '"key":"level"'));
+    expect(judgeKeyUses(c, "c1", "track")).toEqual([]);
+  });
+
+  it("renaming an option keeps its place and changes only the conditions on its question", () => {
+    const c = withChoice();
+    expect(optionUses(c, "c1", 0, "easy")).toEqual(["c1 → sm90"]);
+    expect(optionUses(c, "c1", 0, "hard")).toEqual([]);
+    renameOption(c, "c1", 0, "easy", "light");
+    const c1 = c.nodes.find((n: { id: string }) => n.id === "c1")!;
+    expect(Object.entries(c1.content.items[0].criteria)).toEqual([["light", "a"], ["hard", null]]);
+    expect(c.edges.slice(-2).map((e: { when: unknown }) => e.when)).toEqual([
+      { and: [{ key: "c1.track", operator: "eq", value: "light" }, { key: "c1.track-confidence", operator: "gte", value: 0.7 }] },
+      { key: "c1.track-two", operator: "eq", value: "easy" },
+    ]);
+  });
+
+  it("a new judge has one text to judge and one question, with no criteria", () => {
+    const c = full();
+    const [choice, score, noul] = (["choice", "score", "noul"] as const).map((type) => {
+      const id = addNode(c, type, ["en"]);
+      return c.nodes.find((n: { id: string }) => n.id === id)!.content;
+    });
+    expect(choice).toEqual({ state: { answer: "" }, items: [{ key: "track", instructions: "", criteria: {} }] });
+    expect(score).toEqual({ state: { answer: "" }, items: [{ key: "quality", instructions: "", criteria: [] }] });
+    expect(noul).toEqual({ state: { answer: "" }, items: [{ key: "ready", instructions: "" }] });
   });
 
   it("renaming a node goes through unfinished and broken content", () => {

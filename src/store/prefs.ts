@@ -1,6 +1,6 @@
 /**
  * The editor's own preferences, mirroring the player's config.php so that what is calibrated in the editor -- the
- * judge's exact slug, its confidence floor -- is what goes into production. The key is not here: it lives in the
+ * judge's exact slug -- is what goes into production. The key is not here: it lives in the
  * main process (encrypted by the system), and the page only ever learns whether there is one.
  *
  * Everything every Edukors app shares is Common's: the interface language (followed here, see followLanguage), the
@@ -14,7 +14,7 @@ export interface Prefs {
   /** the interface language, Common's; languages the editor does not have yet show English */
   uiLang: UiLang;
   ai: { model: string; maxTokens: number; timeout: number; url: string };
-  judge: { model: string; minConfidence: number; strictModel: boolean; url: string; timeout: number };
+  judge: { model: string; strictModel: boolean; url: string; timeout: number };
   /** the widths of the panels beside the stage, as last dragged: the inspector's and the preview's */
   sidebar: { inspector: number; preview: number };
   /** whether the content editor breaks long lines at its edge */
@@ -31,7 +31,6 @@ export const DEFAULT_PREFS: Prefs = {
   },
   judge: {
     model: "typesafe/jev-1.13",
-    minConfidence: 0.7,
     strictModel: true,
     url: "https://openrouter.ai/api/alpha/decisions",
     timeout: 45,
@@ -65,7 +64,8 @@ const merge = (raw: Record<string, unknown>): Omit<Prefs, "uiLang"> => {
   return {
     ai: (({ temperature: _, ...ai }) => ai)({ ...DEFAULT_PREFS.ai, ...(r.ai ?? {}) } as Prefs["ai"] & { temperature?: number }),
     // The exact slug and the decisions endpoint are not preferences: whatever was saved, the server's are used.
-    judge: { ...DEFAULT_PREFS.judge, ...(r.judge ?? {}), strictModel: true, url: DEFAULT_PREFS.judge.url },
+    // The confidence floor of older versions is left behind: a judgement counts whatever its confidence.
+    judge: (({ minConfidence: _, ...judge }) => judge)({ ...DEFAULT_PREFS.judge, ...(r.judge ?? {}), strictModel: true, url: DEFAULT_PREFS.judge.url } as Prefs["judge"] & { minConfidence?: number }),
     sidebar: { ...DEFAULT_PREFS.sidebar, ...(r.sidebar ?? {}) },
     editorWrap: typeof r.editorWrap === "boolean" ? r.editorWrap : DEFAULT_PREFS.editorWrap,
   };

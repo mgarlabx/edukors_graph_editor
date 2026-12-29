@@ -10,13 +10,13 @@ import { messagesInOrder, RESOURCE_ID, resourcesOf } from "../validate/resources
 import { withText } from "../course/localize";
 import type { Course, CourseNode, Loc } from "../schema/types";
 import { tip } from "../schema/describe";
-import { AutoTextarea, Field, IconButton } from "../ui/controls";
-import { confirm, notify, prompt } from "../ui/dialogs";
-import { EditIcon, TrashIcon } from "../ui/icons";
+import { AutoTextarea, Field } from "../ui/controls";
+import { notify } from "../ui/dialogs";
 import { messageRenameProblem, messageUses, renameClashes, renameMessage, renameResource, resourceUses } from "../course/ops";
 import { useFrameDoc } from "../app/frames";
 import { FoldGroup, Group, useFolds, useNodeEdit } from "./common";
 import { move, RowTools, SharedHtml } from "./fields";
+import { AddName, askName, askRemove, ItemTools, listed, type ItemActions } from "./namedItems";
 import { bodyOf, keepBody, withBody } from "./bodies";
 import { STORAGE_PILL_CSS, storagePills } from "./markup";
 import { t } from "../i18n";
@@ -29,66 +29,16 @@ function useLangs() {
   return { langs, source: langs[0], active: langs.includes(shown) ? shown : langs[0] };
 }
 
-/** A name to add to a dictionary: the button waits for one that is well formed and free. */
-function AddName({ taken, label, onAdd }: { taken: string[]; label: string; onAdd: (id: string) => void }) {
-  const [name, setName] = useState("");
-  const ok = RESOURCE_ID.test(name) && !taken.includes(name);
-  const add = () => {
-    if (!ok) return;
-    onAdd(name);
-    setName("");
-  };
-  return (
-    <div className="row">
-      <input
-        className={`input mono grow ${name && !ok ? "is-invalid" : ""}`}
-        value={name}
-        placeholder={t("res.name")}
-        aria-label={`${label}: ${t("res.name")}`}
-        onChange={(e) => setName(e.target.value.trim())}
-        onKeyDown={(e) => e.key === "Enter" && add()}
-      />
-      <button className="btn btn-small" disabled={!ok} onClick={add}>
-        + {t("insp.add", { what: label })}
-      </button>
-    </div>
-  );
-}
+const isResourceName = (taken: string[]) => (name: string) => RESOURCE_ID.test(name) && !taken.includes(name);
+const addLabel = (what: string) => t("insp.add", { what });
 
-interface ItemActions {
-  onRename: (id: string) => void;
-  onRemove: (id: string) => void;
-}
-
-/** Rename and remove, beside an item's name. In the line that folds the item, a click on them does not fold it. */
-const ItemTools = ({ id, onRename, onRemove }: ItemActions & { id: string }) => (
-  <span className="field-actions" onClick={(e) => e.preventDefault()}>
-    <IconButton title={t("insp.rename")} onClick={() => onRename(id)}>
-      <EditIcon size={15} />
-    </IconButton>
-    <IconButton title={t("insp.remove")} className="danger" onClick={() => onRemove(id)}>
-      <TrashIcon size={15} />
-    </IconButton>
-  </span>
-);
-
-const listed = (places: string[]) => places.join(", ");
-
-/** Asks for another name; `clashes` says where a free name would still be mistaken for another message. Null: no change. */
-async function askName(id: string, taken: string[], clashes: (name: string) => string[]): Promise<string | null> {
-  const name = await prompt(t("insp.rename"), t("res.name"), id, undefined, (typed) => {
-    const next = typed.trim();
-    if (next === id) return null;
-    if (!RESOURCE_ID.test(next) || taken.includes(next)) return t("res.badName");
+/** Another name for a resource; `clashes` says where a free name would still be mistaken for another message. */
+const askResourceName = (id: string, taken: string[], clashes: (name: string) => string[]) =>
+  askName(id, (next) => {
+    if (!isResourceName(taken)(next)) return t("res.badName");
     const places = clashes(next);
     return places.length ? t("res.nameClash", { name: next, places: listed(places) }) : null;
   });
-  return name === null || name.trim() === id ? null : name.trim();
-}
-
-/** One nothing uses goes at once; for the others, says where they are used first. */
-const askRemove = async (id: string, places: string[]) =>
-  !places.length || confirm(t("res.removeUsed", { name: id, places: listed(places) }), t("res.removeTitle", { name: id }), t("insp.remove"), true);
 
 /**
  * A dictionary of messages, each written in the language on screen. Clearing a translation takes its entry away, so the
@@ -129,7 +79,7 @@ function MessagesEditor({ messages, order, edit, ...actions }: ItemActions & { m
           </Field>
         );
       })}
-      <AddName taken={Object.keys(messages)} label={t("res.message")} onAdd={(id) => edit((m) => (m[id] = [{ lang: source, text: "" }]), "msg-add")} />
+      <AddName isFree={isResourceName(Object.keys(messages))} label={addLabel(t("res.message"))} onAdd={(id) => edit((m) => (m[id] = [{ lang: source, text: "" }]), "msg-add")} />
     </>
   );
 }
@@ -149,7 +99,7 @@ function NodeMessages({ node }: { node: CourseNode }) {
   const rename = async (id: string) => {
     const blocked = messageRenameProblem(course, node, id);
     if (blocked) return notify(t("insp.rename"), t("res.inTemplate", { name: id, places: listed(blocked.places) }));
-    const name = await askName(id, Object.keys(messages), (next) => messageRenameProblem(course, node, id, next)?.places ?? []);
+    const name = await askResourceName(id, Object.keys(messages), (next) => messageRenameProblem(course, node, id, next)?.places ?? []);
     if (name) update((c) => void renameMessage(c, node.id, id, name), `${node.id}:msg-rename:${id}`);
   };
   const remove = async (id: string) => {
@@ -369,7 +319,7 @@ export function ResourcesForm() {
     }, `resources:${kind}:${label}`);
   const actions = (kind: keyof ResourceSet): ItemActions => ({
     onRename: async (id) => {
-      const name = await askName(id, Object.keys(resources[kind] ?? {}), (next) => renameClashes(course, kind, id, next));
+      const name = await askResourceName(id, Object.keys(resources[kind] ?? {}), (next) => renameClashes(course, kind, id, next));
       if (name) update((c) => void renameResource(c, kind, id, name), `resources:${kind}:rename:${id}`);
     },
     onRemove: async (id) => {
@@ -391,7 +341,7 @@ export function ResourcesForm() {
                 <AutoTextarea className={`mono ${value ? "" : "is-empty"}`} minRows={4} spellCheck={false} aria-label={id} value={String(value ?? "")} onChange={(e) => edit(kind, (d) => (d[id] = e.target.value as never), id)} />
               </Definition>
             ))}
-            <AddName taken={Object.keys(dictionary)} label={t(`res.one.${kind}`)} onAdd={(id) => edit(kind, (d) => (d[id] = "" as never), "add")} />
+            <AddName isFree={isResourceName(Object.keys(dictionary))} label={addLabel(t(`res.one.${kind}`))} onAdd={(id) => edit(kind, (d) => (d[id] = "" as never), "add")} />
           </FoldGroup>
         );
       })}

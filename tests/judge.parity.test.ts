@@ -29,9 +29,9 @@ type C = any;
 const php = (input: Record<string, unknown>): C =>
   JSON.parse(execFileSync("php", [join(__dirname, "php/harness.php"), PLAYER_SRC], { input: JSON.stringify(input), encoding: "utf8" }));
 
-const tsJudge = (nodeId: string, type: string, content: C, answers: unknown, floor: number) => {
+const tsJudge = (nodeId: string, type: string, content: C, answers: unknown) => {
   try {
-    return { judged: true, vars: judgeVars(nodeId, type, content, readAnswers(answers, type, content.items), floor), reason: null };
+    return { judged: true, vars: judgeVars(nodeId, type, content, readAnswers(answers, type, content.items)), reason: null };
   } catch (e) {
     if (!(e instanceof NotJudged)) throw e;
     return { judged: false, vars: {}, reason: e.message };
@@ -66,34 +66,35 @@ const scoreAnswer = (score: number, conf = 0.9, spread?: number[]) => {
 const allScores = (f: (key: string, i: number) => unknown) =>
   Object.fromEntries(s1.content.items.map((it: C, i: number) => [it.key, f(it.key, i)]));
 
-const CASES: [string, C, unknown, number][] = [
-  ["score clean", s1, allScores((_, i) => scoreAnswer([0, 1.43, 2.5, 3.99, 4][i])), 0.7],
-  ["score spread as a map", s1, allScores(() => ({ score: 2.2, confidence: "0.95", probabilities: { "0": 0, "1": 0, "2": 0.8, "3": 0.2, "4": 0 } })), 0.7],
-  ["score rounding slack", s1, allScores(() => scoreAnswer(1.5, 0.8, [0.0, 0.505, 0.505, 0, 0])), 0.7],
-  ["score sum off", s1, allScores(() => scoreAnswer(1, 0.8, [0.5, 0.6, 0, 0, 0])), 0.7],
-  ["score off the scale", s1, allScores(() => scoreAnswer(4.2)), 0.7],
-  ["score under the floor", s1, allScores((_, i) => scoreAnswer(2, i === 3 ? 0.6994 : 0.9)), 0.7],
-  ["score floor rounds up", s1, allScores(() => scoreAnswer(2, 0.6996)), 0.7],
-  ["score missing one", s1, { [s1.content.items[0].key]: scoreAnswer(1) }, 0.7],
-  ["score without confidence", s1, allScores(() => ({ score: 1, probabilities: [0, 1, 0, 0, 0] })), 0.7],
-  ["score stray label with weight", s1, allScores(() => ({ score: 1, confidence: 1, probabilities: { "0": 0, "1": 0.9, "2": 0, "3": 0, "4": 0, "9": 0.1 } })), 0],
-  ["score stray zero", s1, allScores(() => ({ score: 1, confidence: 1, probabilities: { "0": 0, "1": 1, "2": 0, "3": 0, "4": 0, x: 0 } })), 0],
-  ["score probability over 1", s1, allScores(() => ({ score: 1, confidence: 1, probabilities: [0, 1.2, 0, 0, 0] })), 0],
-  ["choice clean", choice, { track: { choice: "standard", confidence: 0.91, probabilities: { remedial: 0.05, standard: 0.91, advanced: 0.04, unclear: 0 } }, tone: { choice: " warm ", confidence: 0.75, probabilities: { warm: 0.75, cold: 0.25 } } }, 0.7],
-  ["choice outside the list", choice, { track: { choice: "expert", confidence: 0.9, probabilities: { remedial: 0, standard: 1, advanced: 0, unclear: 0 } }, tone: { choice: "warm", confidence: 1, probabilities: { warm: 1, cold: 0 } } }, 0],
-  ["choice nothing chosen", choice, { track: { choice: "", confidence: 0.9, probabilities: {} }, tone: {} }, 0],
-  ["choice missing a label", choice, { track: { choice: "standard", confidence: 0.9, probabilities: { standard: 1 } }, tone: { choice: "warm", confidence: 1, probabilities: { warm: 1, cold: 0 } } }, 0],
-  ["noul clean", noul, { ready: { noul: 0.555 }, clear: { noul: "0.1" } }, 0.99],
-  ["noul out of range", noul, { ready: { noul: 1.5 }, clear: { noul: 0 } }, 0],
-  ["noul no number", noul, { ready: { noul: "yes" }, clear: { noul: 0 } }, 0],
-  ["nothing at all", noul, [], 0],
+const CASES: [string, C, unknown][] = [
+  ["score clean", s1, allScores((_, i) => scoreAnswer([0, 1.43, 2.5, 3.99, 4][i]))],
+  ["score spread as a map", s1, allScores(() => ({ score: 2.2, confidence: "0.95", probabilities: { "0": 0, "1": 0, "2": 0.8, "3": 0.2, "4": 0 } }))],
+  ["score rounding slack", s1, allScores(() => scoreAnswer(1.5, 0.8, [0.0, 0.505, 0.505, 0, 0]))],
+  ["score sum off", s1, allScores(() => scoreAnswer(1, 0.8, [0.5, 0.6, 0, 0, 0]))],
+  ["score off the scale", s1, allScores(() => scoreAnswer(4.2))],
+  ["score with little confidence in one answer", s1, allScores((_, i) => scoreAnswer(2, i === 3 ? 0.0004 : 0.9))],
+  ["score with a confidence that rounds", s1, allScores(() => scoreAnswer(2, 0.6996))],
+  ["score missing one", s1, { [s1.content.items[0].key]: scoreAnswer(1) }],
+  ["score without confidence", s1, allScores(() => ({ score: 1, probabilities: [0, 1, 0, 0, 0] }))],
+  ["score stray label with weight", s1, allScores(() => ({ score: 1, confidence: 1, probabilities: { "0": 0, "1": 0.9, "2": 0, "3": 0, "4": 0, "9": 0.1 } }))],
+  ["score stray zero", s1, allScores(() => ({ score: 1, confidence: 1, probabilities: { "0": 0, "1": 1, "2": 0, "3": 0, "4": 0, x: 0 } }))],
+  ["score probability over 1", s1, allScores(() => ({ score: 1, confidence: 1, probabilities: [0, 1.2, 0, 0, 0] }))],
+  ["choice clean", choice, { track: { choice: "standard", confidence: 0.91, probabilities: { remedial: 0.05, standard: 0.91, advanced: 0.04, unclear: 0 } }, tone: { choice: " warm ", confidence: 0.75, probabilities: { warm: 0.75, cold: 0.25 } } }],
+  ["choice with no confidence at all", choice, { track: { choice: "standard", confidence: 0, probabilities: { remedial: 0.25, standard: 0.25, advanced: 0.25, unclear: 0.25 } }, tone: { choice: "cold", confidence: 0.01, probabilities: { warm: 0.49, cold: 0.51 } } }],
+  ["choice outside the list", choice, { track: { choice: "expert", confidence: 0.9, probabilities: { remedial: 0, standard: 1, advanced: 0, unclear: 0 } }, tone: { choice: "warm", confidence: 1, probabilities: { warm: 1, cold: 0 } } }],
+  ["choice nothing chosen", choice, { track: { choice: "", confidence: 0.9, probabilities: {} }, tone: {} }],
+  ["choice missing a label", choice, { track: { choice: "standard", confidence: 0.9, probabilities: { standard: 1 } }, tone: { choice: "warm", confidence: 1, probabilities: { warm: 1, cold: 0 } } }],
+  ["noul clean", noul, { ready: { noul: 0.555 }, clear: { noul: "0.1" } }],
+  ["noul out of range", noul, { ready: { noul: 1.5 }, clear: { noul: 0 } }],
+  ["noul no number", noul, { ready: { noul: "yes" }, clear: { noul: 0 } }],
+  ["nothing at all", noul, []],
 ];
 
 describe.skipIf(!hasReference || !hasPhp)("judge parity with ai.php", () => {
-  for (const [name, node, answers, floor] of CASES) {
+  for (const [name, node, answers] of CASES) {
     it(name, () => {
-      const mine = tsJudge(node.id, node.type, node.content, answers, floor);
-      const theirs = php({ op: "judge", nodeId: node.id, type: node.type, content: node.content, answers, floor });
+      const mine = tsJudge(node.id, node.type, node.content, answers);
+      const theirs = php({ op: "judge", nodeId: node.id, type: node.type, content: node.content, answers });
       expect(mine).toEqual(theirs);
     });
   }
@@ -129,7 +130,7 @@ describe.skipIf(!hasReference || !hasPhp)("judge parity with ai.php", () => {
   });
 
   it("feedback prompt written from a judgement", () => {
-    const judged = tsJudge("s1", "score", s1.content, allScores((_, i) => scoreAnswer([0.5, 1.43, 2, 3.25, 4][i])), 0).vars as Vars;
+    const judged = tsJudge("s1", "score", s1.content, allScores((_, i) => scoreAnswer([0.5, 1.43, 2, 3.25, 4][i]))).vars as Vars;
     const vars: Vars = { ...judged, "f2.text": "Lions live in prides.", "f1.country": ["br"], "b1.answer": true, "q1.percent": 80 };
     expect(judgementBlock(s1, vars)).toBe(php({ op: "block", judge: s1, vars }));
     for (const dm of full.nodes.filter((n: C) => n.type.startsWith("dynamic")))

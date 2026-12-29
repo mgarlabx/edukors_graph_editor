@@ -20,7 +20,9 @@ graph/course.json                        the course (below)
 graph/_rels/course.json.rels             → the AI conversations, the legacy conversations, the editor's settings
 graph/ai/conversations/<id>.json         the course's AI conversations (Common's assistant)
 graph/ai/legacy-conversations.json       conversations kept by versions 2.19–2.20, when there were any
-graph/editor/this-graph.json             Settings → This graph, when set: {"aiInstructions", "testContext"}, both
+memory/memory.md                         the AI assistant's memory of the course, when there is one: UTF-8 text, written
+                                         and read by Common for every app (docs/document-package.md there)
+graph/editor/this-graph.json             Settings → This course, when set: {"aiInstructions", "testContext"}, both
                                          strings, and "testResponses", an object of action id → string. The editor's,
                                          for testing the course (the assistant's instructions for this graph; the
                                          context the preview hands the player, a JSON object read as 'ctx.' keys; the

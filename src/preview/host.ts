@@ -2,7 +2,8 @@
  * What answers the player's model calls in the preview: a port of the two
  * things api/ai.php does with them. A step is written with the server's own
  * prompt (buildGeneration) and settings; a node is judged with the server's
- * body, its acceptance rules and its confidence floor (judgeNode).
+ * body and its acceptance rules, whatever the confidence (judgeNode): the
+ * course's edges can compare it.
  */
 import { chatBody } from "../ai/client";
 import { native } from "../app/platform";
@@ -20,11 +21,11 @@ const failure = (message: string, status = 502): Reply => ({ status, json: { err
 /** The judge as the server runs it: the exact slug always, at the decisions endpoint (neither is a preference). */
 export const judgeSettings = () => {
   const j = usePrefs.getState().judge;
-  return { model: j.model, minConfidence: j.minConfidence, strictModel: true, url: DEFAULT_PREFS.judge.url, timeout: j.timeout };
+  return { model: j.model, strictModel: true, url: DEFAULT_PREFS.judge.url, timeout: j.timeout };
 };
 
 /**
- * Judges as the server would, logging the call. Shared with the judge probe.
+ * Judges as the server would, logging the call.
  * `doc` is the tab asking, taken before the call: the answer may come back after it was left.
  */
 export async function judgeAndLog(course: Course, nodeId: string, vars: Record<string, unknown>, doc = usePreview.getState().doc): Promise<Verdict> {

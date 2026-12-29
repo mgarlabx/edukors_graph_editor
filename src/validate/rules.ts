@@ -49,7 +49,7 @@ export interface RulesResult {
   reachable: Set<string>;
   /**
    * Where the course reads a 'ctx.' key: an edge's condition, a prompt, a text the student reads. The editor's own,
-   * for the test context (Settings → This graph); validate.php has no such list, and no issue comes from it.
+   * for the test context (Settings → This course); validate.php has no such list, and no issue comes from it.
    */
   contextReads: ContextRead[];
   /**

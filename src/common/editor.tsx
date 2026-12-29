@@ -1,7 +1,7 @@
 // The Graph Editor inside the shell of Edukors Common. Common owns the window: title bar, toolbar (file, edit, settings,
 // help, panels), document tabs, Save/Open/Recent, drafts and recovery, the AI assistant, Settings, Help, terms and
 // update notices. The editor owns what is inside: the map, the EGF tab, the preview, the inspector (left sidebar), the
-// problems panel, the content editor, the course's languages, the judge probe and the exports.
+// problems panel, the content editor, the course's languages and the exports.
 import "@xyflow/react/dist/style.css";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -19,7 +19,6 @@ import { ContentEditor } from "../inspector/ContentEditor";
 import { PreviewTab } from "../preview/PreviewTab";
 import { ProblemsPanel } from "../validate/ProblemsPanel";
 import { LanguagesModal } from "../i18n/LanguagesModal";
-import { ProbeDialog } from "../judge/ProbeDialog";
 import { StateModal } from "../preview/StateModal";
 import { StateIcon } from "../ui/icons";
 import { DialogHost, isDialogOpen } from "../ui/dialogs";
@@ -27,6 +26,7 @@ import { GraphSettings } from "../prefs/GraphSettings";
 import { ThisGraphSettings } from "../prefs/ThisGraphSettings";
 import { duplicateNodes } from "../course/ops";
 import { NODE_TYPES } from "../course/nodeTypes";
+import { flushPending } from "../store/docs";
 import { deleteSelectedNodes, deleteSelection, onCanvas, pasteClip, selectAllNodes, selectionClip, textSelected } from "../app/clipboard";
 import { INSERT_GROUPS, insertNode } from "../app/insert";
 import { exportCourse } from "../app/files";
@@ -107,13 +107,16 @@ function settingsPanel(id: string, icon: string) {
   return { label, section };
 }
 const settingsSection = settingsPanel("graph-preview", "graph-Key");
-const thisGraphSection = settingsPanel("graph-this", "graph-Map");
+// "This course" is Common's section about the document (config.ts, documentSettings): the assistant's memory comes first.
+const thisGraphSlot = slot("div", "graph-settings-panel", (el) => document.getElementById("document-panel")?.append(el));
 
 // ---------- Commands: Common's toolbar and menu, and the keyboard ----------
 export function command(id: string) {
   const store = useEditor.getState();
   const ui = useUi.getState();
   if (!store.course) return;
+  // What is still being typed is part of what another view, or a file, will show.
+  if (id === "export" || id.startsWith("tab-")) flushPending();
   if (id.startsWith("insert:")) {
     const type = id.slice("insert:".length) as NodeType;
     return NODE_TYPES.includes(type) ? insertNode(type) : undefined;
@@ -371,7 +374,6 @@ function GraphApp() {
   const modal = useUi((s) => s.modal);
   useEffect(() => {
     if (settingsSection) settingsSection.label.textContent = t("prefs.previewAi");
-    if (thisGraphSection) thisGraphSection.label.textContent = t("graph.this");
     // Common writes its own title over the panel's whenever it draws its panels again.
     const title = document.getElementById("sidebar-title");
     if (!title) return;
@@ -393,9 +395,8 @@ function GraphApp() {
       {docId && createPortal(<Workspace />, workspaceSlot)}
       <Portal to={sidebarSlot}>{docId ? <Inspector /> : null}</Portal>
       {settingsSection && createPortal(<GraphSettings />, settingsSection.section)}
-      {thisGraphSection && createPortal(<ThisGraphSettings />, thisGraphSection.section)}
+      {createPortal(<ThisGraphSettings />, thisGraphSlot)}
       {docId && modal === "languages" && <LanguagesModal />}
-      {docId && modal === "probe" && <ProbeDialog />}
       {docId && modal === "state" && <StateModal />}
       {docId && modal === "content" && createPortal(<ContentEditor />, workspaceSlot)}
       <DialogHost />

@@ -1,7 +1,7 @@
 /**
  * An action reached in the preview: what the player would send -- the node, the service and the parameters, already
  * resolved -- and the response to go on with. The editor never calls the service. The response starts as the action's
- * test response (Settings → This graph, edited in the inspector), or {}; a change here holds for this run only.
+ * test response (Settings → This course, edited in the inspector), or {}; a change here holds for this run only.
  */
 import { lazy, Suspense, useState } from "react";
 import { Modal } from "../ui/controls";

@@ -63,7 +63,7 @@ function adopt(doc: CommonDoc, content: Content) {
     // An import is a course not saved yet: closing it asks, and Save asks where to save the .egrx.
     const id = openDoc(content.course, { path: content.imported ? null : (doc.path ?? null), style: content.style, saved: !content.imported });
     link(doc.id, id);
-    // Settings → This graph, as the file kept them: what is saved, so far.
+    // Settings → This course, as the file kept them: what is saved, so far.
     setExtras(id, { legacyConversations: content.legacyConversations, thisGraph: content.thisGraph, thisGraphSaved: content.thisGraph });
     // An .egf of 2.19-2.20 brings the conversations that version kept about it, whole, into its .egrx.
     if (content.imported && doc.origin)

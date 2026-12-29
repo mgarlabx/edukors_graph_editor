@@ -193,7 +193,13 @@ export const Group = ({ title, help, actions, children, count }: { title?: React
   </section>
 );
 
-const FoldContext = createContext<{ open: Set<string>; toggle: (id: string, on?: boolean) => void }>({ open: new Set(), toggle: () => undefined });
+interface FoldState {
+  open: Set<string>;
+  toggle: (id: string, on?: boolean) => void;
+  /** The items of a list, folded as `<name> <index>`, change places: each stays as it is where it goes. `places`: the old place of the item each one will have. */
+  arrange: (name: string, places: number[]) => void;
+}
+const FoldContext = createContext<FoldState>({ open: new Set(), toggle: () => undefined, arrange: () => undefined });
 
 /** The part of the inspector whose folding groups start closed: what is opened stays open until another part comes in. */
 export function Folds({ children }: { children: React.ReactNode }) {
@@ -205,13 +211,19 @@ export function Folds({ children }: { children: React.ReactNode }) {
       else next.delete(id);
       return next;
     });
-  return <FoldContext.Provider value={{ open, toggle }}>{children}</FoldContext.Provider>;
+  const arrange = (name: string, places: number[]) =>
+    setOpen((now) => {
+      const next = new Set([...now].filter((id) => !id.startsWith(`${name} `)));
+      places.forEach((from, to) => now.has(`${name} ${from}`) && next.add(`${name} ${to}`));
+      return next;
+    });
+  return <FoldContext.Provider value={{ open, toggle, arrange }}>{children}</FoldContext.Provider>;
 }
 
 export const useFolds = () => useContext(FoldContext);
 
-/** A card of fields that folds under its name: a field of the EGF, by the name it has there, whatever the language. */
-export function FoldGroup({ id, help, count, children }: { id: string; help?: string; count?: number; children: React.ReactNode }) {
+/** A card of fields that folds under its name: a field of the EGF, by the name it has there, whatever the language; or an item of a list, by its `title`. */
+export function FoldGroup({ id, title, help, count, actions, children }: { id: string; title?: React.ReactNode; help?: string; count?: number; actions?: React.ReactNode; children: React.ReactNode }) {
   const { open, toggle } = useFolds();
   const isOpen = open.has(id);
   return (
@@ -219,10 +231,11 @@ export function FoldGroup({ id, help, count, children }: { id: string; help?: st
       <header className="insp-group-head">
         <button type="button" className="insp-fold-button" aria-expanded={isOpen} onClick={() => toggle(id)}>
           <ChevronRightIcon size={14} />
-          <code>{id}</code>
+          {title === undefined ? <code>{id}</code> : <span className="insp-fold-title">{title}</span>}
           {count !== undefined && <span className="insp-count">{count}</span>}
         </button>
         <Help text={help} />
+        {actions}
       </header>
       {isOpen && children}
     </section>

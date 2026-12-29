@@ -1,5 +1,5 @@
 /**
- * Settings → This graph (kept by the editor, never in the course): the test context, read as the player reads a
+ * Settings → This course (kept by the editor, never in the course): the test context, read as the player reads a
  * context, and the state a new student starts with; and the validator on 'ctx.' keys.
  */
 import { existsSync, readFileSync } from "node:fs";

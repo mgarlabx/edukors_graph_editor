@@ -39,7 +39,7 @@ If Windows says it **blocked** the installer, with no *Run anyway* button, the c
 
 - The editor saves the course in an **`.egrx`** file: a package with the course, the map's arrangement and the conversations with the AI assistant about it. It is the working file.
 - An **`.egf`** course (or an older `.json`) also opens in the editor, with **Open**, **Recent** or a double click. It opens as a course **not saved yet**: when you save, the editor asks for a name and a folder for the `.egrx`. **Save** never changes the original `.egf` file.
-- The `.egf` is still the file you publish (section 11): to make one, use **Export**.
+- The `.egf` is still the file you publish (section 12): to make one, use **Export**.
 - Once installed, an `.egrx` or an `.egf` opens in the editor with a double click.
 
 ### Coming from version 2.20
@@ -70,7 +70,7 @@ With no course open, the bar shows only New, Open, Recent, Settings and Help.
 - **Interface**: the **Interface language** (the editor's texts; the course's language does not change), the **Theme** (System, Light or Dark) and the **Font size**, from 80% to 200% (also with ⇧⌘+ and ⇧⌘−). In Chinese and Hindi, the editor's own texts and this guide show in English.
 - **AI assistant**: the assistant's accounts and options (section 12).
 - **Preview AI**: the OpenRouter key and the Preview's models (section 9).
-- **This graph**, with a course open: this course's **AI Instructions**, which the assistant reads along with your preferences, and the **Test context** (section 9). They are kept in the `.egrx` file and never go into the exported `.egf`.
+- **This course**, with a course open: the assistant's **Memory** (section 11), this course's **AI Instructions**, which the assistant reads along with your preferences, and the **Test context** (section 9). They are kept in the `.egrx` file and never go into the exported `.egf`.
 
 **Help** has three tabs: **Quick guide**, **Full guide** (this guide) and **Terms of use**.
 
@@ -236,7 +236,9 @@ The pattern is **Form → Score (AI) → AI text**:
 3. **AI text** with **"Written from the judgement"** pointing to the Score. The prompt only says *how* to write the comment (tone, length, what to praise); the grade is already decided.
 4. Arrows: Score → comment with the condition `s1.percent ≥ 0` (meaning "there was a judgement"), and Score → next step without a condition.
 
-The Score's inspector shows the form's instructions next to the state and warns you if you changed one and forgot the other.
+In the inspector of the Score, the Choice and the Probability, `state` and each question start closed; click the name to open one. Each question has `key` (the name of the answer), `instructions` (what the AI answers) and `criteria` (the options, the levels, or what counts as yes and as no). When you change a `key` or the name of an option, the arrows and the texts that use it follow.
+
+An assessment counts whatever its confidence. To ask for a minimum, use the confidence in the arrow's condition, for example `s1.clarity-confidence ≥ 0.7`; whoever falls below leaves by the arrow without a condition.
 
 ## 8. Finding and fixing problems
 
@@ -265,13 +267,11 @@ In the **Preview** view you take the course as the student would, with the real 
 6. The links in a step open in your computer's browser, and the preview stays where it was. A `peekframe` link opens in the window over the course; there, a site that depends on cookies or a sign-in may not work as it does in the player.
 7. The **Preview with map** view (⇧⌘P) is the same preview with the course map beside it, as the student sees it on the platform: the map marks the steps already done and the path taken, and follows the current step. The arrows on the line between the two halves widen one of them. The map there only follows along: clicking a step does nothing, but you can drag and zoom. Switching between the two views does not restart the student.
 
-**The test context.** In **Settings → This graph → Test context**, write what a platform would know about the student, as a JSON object: `{"name": "Ana", "prev": {"level": 2}}`. The preview hands it to the course as the player would, and the keys show up as `ctx.name` and `ctx.prev.level` (letters become lowercase; `_` and spaces become `-`). Whatever cannot become a key (an empty value, a list with numbers) is listed below the field, with the reason. The test context's keys also appear in the condition editor's list and in the `{{` list. Leave the field empty to test as an anonymous student; after changing it, save the file (or click **Apply changes**) and the preview uses it.
+**The test context.** In **Settings → This course → Test context**, write what a platform would know about the student, as a JSON object: `{"name": "Ana", "prev": {"level": 2}}`. The preview hands it to the course as the player would, and the keys show up as `ctx.name` and `ctx.prev.level` (letters become lowercase; `_` and spaces become `-`). Whatever cannot become a key (an empty value, a list with numbers) is listed below the field, with the reason. The test context's keys also appear in the condition editor's list and in the `{{` list. Leave the field empty to test as an anonymous student; after changing it, save the file (or click **Apply changes**) and the preview uses it.
 
 **The test response.** The editor never calls an action's service. In the action's inspector, under **Test response**, write what the service would answer, as a JSON object: `{"success": true, "id": 12345}`. Below the field you see the keys the response gives the course and what was left out. When the student reaches the action in the preview, a window opens with the service, the parameters already filled in and a notice that no service was called, and with that response, which you can change for that run only (swap success for an error to see the other path). Click **Continue**: the call shows in **Calls**, the keys in **State** and the arrow taken in **Path**; **Back to node** lets you try another response. With no test response, the window offers `{}` and the student leaves by the arrow with no condition. The test response is kept in the `.egrx`, never in the `.egf` or in an export.
 
 Without a key, the preview runs in a reduced mode: the AI texts show "try again" and the AI's assessments become a panel where you pick the result yourself.
-
-To test a single assessment, use **Test judgement** in the inspector of the Score/Choice/Probability: type a sample text and see what the AI answers, the keys that would be saved and where the student would go.
 
 ## 10. Several languages
 
@@ -335,6 +335,8 @@ In any mode, **each change the assistant makes is one undo step**: ⌘Z undoes t
 **Account usage.** Below the field, a bar shows how much of your account's usage window (**Session limit**) has been used and when it resets. It is your account's usage in the service, not the editor's.
 
 **Conversations.** Conversations belong to the course: they are kept inside the `.egrx` when you save (so a new conversation also counts as an unsaved change). At the top of the panel, **Conversations** opens the course's history, by day, with search; click one to carry on. **New conversation** starts another one; the trash icon deletes a conversation.
+
+**The course's memory.** As you talk, the assistant keeps by itself a short summary of what matters for later: the audience, the goals, the decisions, your preferences. It reads this summary with every request, in new conversations too, and the conversation shows "Memory updated" when it changes. You can also ask: "remember this", "forget that". To read, correct or clear it, open **Settings → This course → Memory**. It is kept in the `.egrx` file: save the course so as not to lose it, and remember that whoever receives the file can read it. It does not go into the exported `.egf`.
 
 **Stopping.** While the assistant works, the send button turns into **Stop**. Changes already made stay and can be undone.
 

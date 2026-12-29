@@ -50,6 +50,10 @@ try {
     fullGuide: { pt: guidePt, en: guideEn, es: guideEs },
     termsOfUse: { pt: termsPt, en: termsEn, es: termsEs },
   },
+  // The assistant keeps a memory of the course, in Common's Settings → This document; the editor adds its own fields there
+  // (prefs/ThisGraphSettings.tsx).
+  assistantMemory: true,
+  documentSettings: { label: { pt: pt["graph.this"], en: en["graph.this"], es: es["graph.this"] }, icon: "graph-Map" },
   // The left sidebar holds the inspector; it starts closed (see below) and opens with its toolbar button.
   sidebarOpen: false,
   file: {

@@ -40,7 +40,7 @@ export function mapLegacyPrefs(raw: unknown) {
   const p = obj(raw), ai = obj(p.ai), judge = obj(p.judge), agent = obj(p.agent), sidebar = obj(p.sidebar);
   const graph = prune({
     ai: Object.keys(ai).length ? prune({ model: str(ai.model, 200), maxTokens: num(ai.maxTokens, 1, 1_000_000), timeout: num(ai.timeout, 1, 600), url: str(ai.url, 500) }) : undefined,
-    judge: Object.keys(judge).length ? prune({ model: str(judge.model, 200), minConfidence: num(judge.minConfidence, 0, 1), timeout: num(judge.timeout, 1, 600) }) : undefined,
+    judge: Object.keys(judge).length ? prune({ model: str(judge.model, 200), timeout: num(judge.timeout, 1, 600) }) : undefined,
     editorWrap: typeof p.editorWrap === "boolean" ? p.editorWrap : undefined,
     sidebar: Object.keys(sidebar).length ? prune({ inspector: num(sidebar.inspector, 100, 2000), preview: num(sidebar.preview, 100, 2000) }) : undefined,
   });

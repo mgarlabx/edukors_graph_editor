@@ -5,7 +5,7 @@ import { emptyLoc } from "../course/nodeTypes";
 import { courseLangs, useEditor } from "../store/editor";
 import { Field, NumberInput, Section, TextInput } from "../ui/controls";
 import { LocalizedField, RowTools, StorageTextarea, move } from "./fields";
-import { Group, useNodeEdit } from "./common";
+import { FoldGroup, Group, useFolds, useNodeEdit } from "./common";
 import { t } from "../i18n";
 
 const NAME = /^[a-z][a-z0-9-]*$/;
@@ -133,9 +133,11 @@ const CHOICE = ["radio", "check", "select"];
 export function FormForm({ node }: { node: CourseNode }) {
   const course = useEditor((s) => s.course)!;
   const edit = useNodeEdit(node.id);
+  const folds = useFolds();
   const langs = courseLangs(course);
   const items: Record<string, unknown>[] = Array.isArray(node.content?.items) ? node.content.items : [];
   const base = `node:${node.id}/content/items`;
+  const places = items.map((_, i) => i);
 
   return (
     <>
@@ -146,15 +148,26 @@ export function FormForm({ node }: { node: CourseNode }) {
         const type = String(f.type ?? "text-line");
         const options: Opt[] = Array.isArray(f.options) ? (f.options as Opt[]) : [];
         return (
-          <Section
+          <FoldGroup
             key={i}
+            id={`field ${i}`}
             title={`${t("insp.fieldN", { n: i + 1 })} · ${String(f.key ?? "")}`}
             actions={
               <RowTools
                 index={i}
                 count={items.length}
-                onMove={(to) => edit((n) => (n.content.items = move(n.content.items, i, to)), "move-f")}
-                onRemove={items.length > 1 ? () => edit((n) => n.content.items.splice(i, 1), "remove-f") : undefined}
+                onMove={(to) => {
+                  folds.arrange("field", move(places, i, to));
+                  edit((n) => (n.content.items = move(n.content.items, i, to)), "move-f");
+                }}
+                onRemove={
+                  items.length > 1
+                    ? () => {
+                        folds.arrange("field", places.filter((at) => at !== i));
+                        edit((n) => n.content.items.splice(i, 1), "remove-f");
+                      }
+                    : undefined
+                }
               />
             }
           >
@@ -273,19 +286,20 @@ export function FormForm({ node }: { node: CourseNode }) {
                 ))}
               </div>
             )}
-          </Section>
+          </FoldGroup>
         );
       })}
       <button
         className="btn"
-        onClick={() =>
+        onClick={() => {
+          folds.toggle(`field ${items.length}`, true);
           edit((n) => {
             const taken = n.content.items.map((x: { key?: string }) => x.key);
             let k = 1;
             while (taken.includes(`field-${k}`)) k++;
             n.content.items.push({ key: `field-${k}`, type: "text-line", label: emptyLoc(langs) });
-          }, "add-f")
-        }
+          }, "add-f");
+        }}
       >
         + {t("insp.addField")}
       </button>

@@ -99,7 +99,7 @@ export function watchChanges() {
     for (const graphId of useDocs.getState().order) {
       const doc = docState(graphId);
       if (!doc) continue;
-      // The course and its Settings → This graph, both saved in its .egrx.
+      // The course and its Settings → This course, both saved in its .egrx.
       const thisGraph = extrasOf(graphId).thisGraph;
       now.set(graphId, [doc.course, thisGraph]);
       const tab = commonDocOf(graphId);

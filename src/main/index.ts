@@ -40,7 +40,7 @@ function commonAppDir() {
 // ---------- Preferences of the editor (Common keeps language, theme and the AI assistant's) ----------
 export interface GraphPrefs {
   ai: { model: string; maxTokens: number; timeout: number; url: string };
-  judge: { model: string; minConfidence: number; timeout: number };
+  judge: { model: string; timeout: number };
   editorWrap: boolean;
   sidebar: { inspector: number; preview: number };
 }

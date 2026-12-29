@@ -388,6 +388,12 @@ select.input {
   font-size: 12px;
 }
 
+/* What an answer may be: one box for each option, level or side. */
+.judge-criteria {
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+}
+
 .input-points {
   width: 70px;
 }
@@ -1311,10 +1317,6 @@ kbd {
   margin-bottom: 10px;
 }
 
-.insp-probe {
-  margin-bottom: 10px;
-}
-
 .insp-empty {
   padding: 32px 18px;
   text-align: center;
@@ -1392,7 +1394,6 @@ kbd {
 
 .insp-part > .insp-section .input,
 .insp-part > .insp-section .content-peek,
-.insp-part > .insp-section .state-pre,
 .insp-part > .insp-section .md-preview {
   background: var(--panel);
 }
@@ -1468,52 +1469,9 @@ kbd {
   padding-top: 5px;
 }
 
-.level-list {
-  list-style: none;
-  padding: 0;
-  margin: 6px 0;
-}
-
-.level-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 3px 0;
-}
-
-.level-number {
-  display: inline-flex;
-  justify-content: center;
-  min-width: 26px;
-  font-family: var(--mono);
-  font-weight: 700;
-  color: var(--accent);
-}
-
 .state-row {
   border-bottom: 1px dashed var(--border);
   padding: 6px 0;
-}
-
-.state-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.state-pre {
-  white-space: pre-wrap;
-  background: var(--panel-2);
-  padding: 8px;
-  border-radius: 6px;
-  max-height: 260px;
-  overflow: auto;
-}
-
-.pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
 }
 
 /* A node's content in the inspector: as written, cut after a few lines; ✎ or a click opens the editor. */
@@ -1604,6 +1562,11 @@ kbd {
 }
 
 .insp-fold-button code {
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.insp-fold-title {
   font-size: 12.5px;
   font-weight: 650;
 }
@@ -2534,12 +2497,6 @@ kbd {
 .modal-small .modal-actions {
   border: none;
   padding: 12px 0 0;
-}
-
-.probe {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
 }
 
 .help-tabs {
