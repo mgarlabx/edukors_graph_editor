@@ -36,6 +36,12 @@ function showNode(id: string) {
   useEditor.getState().select({ nodes: [id], edge: null });
 }
 
+/** The arrows that open and close the inspector: in this bar, and in the content editor, which covers it. */
+export function InspectorToggle() {
+  const open = useSidebarOpen();
+  return <Tool id="sidebar" icon={open ? <ClosePanelIcon /> : <OpenPanelIcon />} label={t(open ? "bar.closeInspector" : "bar.openInspector")} onClick={() => openSidebar(!open)} />;
+}
+
 export function ViewBar({ slot }: { slot: (el: HTMLElement | null) => void }) {
   const open = useSidebarOpen();
   const tab = useEditor((s) => s.tab);
@@ -51,7 +57,7 @@ export function ViewBar({ slot }: { slot: (el: HTMLElement | null) => void }) {
   const node = course?.nodes.some((n) => n.id === step) ? step : null;
   return (
     <div className={`view-bar ${presenting ? "hidden" : ""}`} role="toolbar" aria-label={t("bar.label")}>
-      <Tool id="sidebar" icon={open ? <ClosePanelIcon /> : <OpenPanelIcon />} label={t(open ? "bar.closeInspector" : "bar.openInspector")} onClick={() => openSidebar(!open)} />
+      <InspectorToggle />
       <Tool id="info" icon={<InfoIcon />} label={t("bar.info")} pressed={shown === "info"} onClick={() => showPart("info")} />
       <Tool id="resources" icon={<ResourcesIcon />} label={t("bar.resources")} pressed={shown === "resources"} onClick={() => showPart("resources")} />
       {isPreviewTab(tab) && (

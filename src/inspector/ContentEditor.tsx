@@ -20,6 +20,7 @@ import { commandKey } from "../app/os";
 import { isDialogOpen } from "../ui/dialogs";
 import { IconButton, Tabs } from "../ui/controls";
 import { BoldIcon, HeadingIcon, ImageIcon, ItalicIcon, LinkIcon, ListIcon, ListOrderedIcon, ParagraphIcon, PeekFrameIcon, WrapIcon } from "../ui/icons";
+import { InspectorToggle } from "../common/ViewBar";
 import { ComposedView } from "./resources";
 import { RichPreview, StorageKeySelect, useStorageCompletion, writeText } from "./fields";
 import { applyMarkup, applyPeekFrame, COMMANDS, PEEK_SIZES, storageRef, type MarkupCommand, type PeekSize, type TextEdit } from "./markup";
@@ -201,6 +202,7 @@ export function ContentEditor() {
     <div className="content-editor" role="dialog" aria-modal="true" aria-label={`${target.label} ${node?.id ?? ""}`}>
       <div className="ce-pane">
         <header className="ce-head">
+          <InspectorToggle />
           <h2>{target.label}</h2>
           {node && (
             <span className="ce-node">

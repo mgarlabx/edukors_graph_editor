@@ -93,6 +93,7 @@ try {
   const editable = await page.evaluate(() => ["cut", "copy", "paste", "duplicate", "delete"].filter((k) => document.querySelector(`.toolbar [data-command="${k}"]`)?.getAttribute("aria-disabled") !== "true"));
   check("a node selected: cut, copy, paste, duplicate and delete available", editable.length === 5, editable.join(","));
   check("one tab, marked as not saved (an import)", await page.evaluate(() => EdukorsDocuments.list().length === 1 && EdukorsDocuments.isModified(EdukorsDocuments.active())));
+  check("one button closes the inspector", await page.evaluate(() => !document.querySelector("#sidebar-panel .panel-header")?.checkVisibility() && document.querySelectorAll('[data-tool="sidebar"]').length === 1));
   check("inspector in the sidebar", !!(await page.$("#sidebar-panel .graph-sidebar .inspector, #sidebar-panel .graph-sidebar [class*=insp]")));
 
   // Windows and Linux have no menu bar: Common's page gives them Undo and Redo with Ctrl (on macOS the menu does, and

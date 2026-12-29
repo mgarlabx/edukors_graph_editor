@@ -1924,8 +1924,9 @@ kbd {
 
 /* -------------------------------------------------------- second bar -- */
 
-/* The arrows of the second bar do this, on the edge the inspector comes from. */
-.toolbar [data-command="sidebar"] {
+/* The arrows of the second bar do this, on the edge the inspector comes from; its own head says what it shows. */
+.toolbar [data-command="sidebar"],
+#sidebar-panel .panel-header {
   display: none;
 }
 
