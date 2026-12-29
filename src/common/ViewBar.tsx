@@ -1,7 +1,7 @@
 /**
  * The second bar, one for every view and always in the same order: the arrows that open and close the inspector; what
  * it shows (info, resources and, in the previews, the step on screen); and, at the end, the tools of the view, which
- * the view itself puts there (BarTools). All icons, each with its name in a tooltip.
+ * the view itself puts there (BarTools). All icons, each with its name in a tooltip; in the previews, the id of the step on screen too.
  */
 import { createContext, useContext, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -63,6 +63,7 @@ export function ViewBar({ slot }: { slot: (el: HTMLElement | null) => void }) {
       {isPreviewTab(tab) && (
         <Tool id="node" icon={<NodeIcon />} label={[t("bar.node"), node].filter(Boolean).join(" · ")} pressed={shown === "node"} disabled={!node} onClick={() => node && showNode(node)} />
       )}
+      {isPreviewTab(tab) && node && <code className="view-bar-id">{node}</code>}
       <div className="view-bar-tools" ref={slot} />
     </div>
   );

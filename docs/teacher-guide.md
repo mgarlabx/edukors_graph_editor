@@ -93,6 +93,8 @@ A vista **EGF** mostra o arquivo do curso como texto. As setinhas ao lado dos n�
 - **Sugerir o que escrever aqui** mostra o que cabe na posição do cursor.
 - **Formatar** arruma os espaços e as quebras de linha.
 
+Clique no texto de um passo para abrir o inspetor nele.
+
 ## 4. Os tipos de passo
 
 **O que o estudante vê**
@@ -253,7 +255,7 @@ Na vista **Preview** você faz o curso como o estudante, com a IA de verdade.
 
 1. Em **Configurações → IA no preview**, cole a sua **Chave da OpenRouter** e clique em **Guardar chave**. Ela fica guardada cifrada pelo próprio sistema e nunca é mostrada à página do editor; **Apagar** a remove. Na mesma seção ficam os modelos de **Geração** e de **Julgamento**, com os mesmos valores do player.
 2. Os textos com IA são gerados na hora; as notas e escolhas da IA são feitas como no servidor, com o mesmo modelo e os mesmos limites.
-3. Na segunda barra, **Node** abre no inspetor o passo na tela, sem sair do preview; a dica do botão mostra o id do passo. Com o inspetor aberto, ele acompanha o estudante de passo em passo, também quando este revê um passo anterior. **Info** e **Resources** mostram o curso no lugar do passo, até você clicar em **Node**. Na tela inicial, antes de começar, o inspetor mostra as informações do curso. Para recomeçar, use o botão do próprio player.
+3. Na segunda barra, **Node** abre no inspetor o passo na tela, sem sair do preview; o id do passo aparece ao lado. Com o inspetor aberto, ele acompanha o estudante de passo em passo, também quando este revê um passo anterior. **Info** e **Resources** mostram o curso no lugar do passo, até você clicar em **Node**. Na tela inicial, antes de começar, o inspetor mostra as informações do curso. Para recomeçar, use o botão do próprio player.
 4. O botão na ponta direita da barra do preview abre e fecha o painel **Chamadas, estado, trajeto e console** (ele começa fechado):
    - **Chamadas**: cada chamada à IA, com modelo, tokens, custo e tempo. Clique para ver o que foi enviado e a resposta.
    - **Estado**: tudo o que o estudante já produziu. Na janela **Estado**, você pode baixar o estado em JSON e subir um arquivo: confira o texto e clique em **Aplicar** para o preview continuar dali.

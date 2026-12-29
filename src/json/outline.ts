@@ -52,6 +52,36 @@ export function outline(text: string): Outline {
   return { sections, nodes: nodes.slice(1) };
 }
 
+/** Which of the course's nodes, counting from 0, holds this place of the text (right JSON); null outside all of them. */
+export function nodeAt(text: string, offset: number): number | null {
+  let depth = 0;
+  let name = "";
+  let index = -1;
+  let start = 0;
+  for (let at = 0; at < text.length; at++) {
+    const char = text[at];
+    if (char === '"') {
+      const from = at++;
+      while (at < text.length && text[at] !== '"') at += text[at] === "\\" ? 2 : 1;
+      if (depth !== 1) continue;
+      let next = at + 1;
+      while (next < text.length && SPACE.test(text[next])) next++;
+      if (text[next] === ":") name = text.slice(from + 1, at);
+    } else if (char === "{" || char === "[") {
+      if (depth === 2 && name === "nodes") {
+        index++;
+        start = at;
+        if (start > offset) return null;
+      }
+      depth++;
+    } else if (char === "}" || char === "]") {
+      depth--;
+      if (depth === 2 && name === "nodes" && offset >= start && offset <= at + 1) return index;
+    }
+  }
+  return null;
+}
+
 /** What changes from one text to the other, in one stretch: with only that replaced, what is folded elsewhere stays so. */
 export function difference(before: string, after: string): { from: number; to: number; text: string } {
   const shorter = Math.min(before.length, after.length);

@@ -93,6 +93,8 @@ La vista **EGF** muestra el archivo del curso como texto. Las flechitas junto a 
 - **Sugerir qué escribir aquí** muestra lo que cabe en la posición del cursor.
 - **Dar formato** ordena los espacios y los saltos de línea.
 
+Haga clic en el texto de un paso para abrir el inspector en él.
+
 ## 4. Los tipos de paso
 
 **Lo que ve el estudiante**
@@ -253,7 +255,7 @@ En la vista **Vista previa** usted hace el curso como el estudiante, con la IA r
 
 1. En **Configuración → IA en la vista previa**, pegue su **Clave de OpenRouter** y haga clic en **Guardar clave**. Queda guardada cifrada por el propio sistema y nunca se muestra a la página del editor; **Borrar** la elimina. En la misma sección están los modelos de **Generación** y de **Juicio**, con los mismos valores que el player.
 2. Los textos con IA se generan en el momento; las notas y elecciones de la IA se hacen como en el servidor, con el mismo modelo y los mismos límites.
-3. En la segunda barra, **Node** abre en el inspector el paso en pantalla, sin salir de la vista previa; la ayuda del botón muestra el id del paso. Con el inspector abierto, este sigue al estudiante de paso en paso, también cuando revisa uno anterior. **Info** y **Resources** muestran el curso en lugar del paso, hasta que usted haga clic en **Node**. En la pantalla inicial, el inspector muestra la información del curso. Para reiniciar, use el botón del propio player.
+3. En la segunda barra, **Node** abre en el inspector el paso en pantalla, sin salir de la vista previa; el id del paso aparece al lado. Con el inspector abierto, este sigue al estudiante de paso en paso, también cuando revisa uno anterior. **Info** y **Resources** muestran el curso en lugar del paso, hasta que usted haga clic en **Node**. En la pantalla inicial, el inspector muestra la información del curso. Para reiniciar, use el botón del propio player.
 4. El botón del extremo derecho de la barra de la vista previa abre y cierra el panel **Llamadas, estado, recorrido y consola** (empieza cerrado):
    - **Llamadas**: cada llamada a la IA, con modelo, tokens, costo y tiempo. Haga clic para ver lo que se envió y la respuesta.
    - **Estado**: todo lo que el estudiante ya produjo. En la ventana **Estado** puede descargar el estado en JSON y subir un archivo: revise el texto y haga clic en **Aplicar** para que la vista previa continúe desde ahí.

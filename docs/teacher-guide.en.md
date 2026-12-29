@@ -93,6 +93,8 @@ The **EGF** view shows the course file as text. The small arrows next to the lin
 - **Suggest what to write here** shows what fits where the cursor is.
 - **Format** tidies the spaces and line breaks.
 
+Click the text of a step to open the inspector on it.
+
 ## 4. The step types
 
 **What the student sees**
@@ -253,7 +255,7 @@ In the **Preview** view you take the course as the student would, with the real 
 
 1. In **Settings → Preview AI**, paste your **OpenRouter key** and click **Store key**. It is kept encrypted by the system itself and is never shown to the editor's page; **Delete** removes it. The same section holds the **Generation** and **Judgement** models, with the same values as the player.
 2. The AI texts are generated on the spot; the AI's grades and choices are made as on the server, with the same model and the same limits.
-3. On the second bar, **Node** opens the step on screen in the inspector, without leaving the preview; the button's tooltip gives the id of the step. While the inspector is open, it follows the student from step to step, also when they review an earlier one. **Info** and **Resources** show the course in place of the step, until you click **Node**. On the start screen, the inspector shows the course's information. To start over, use the player's own button.
+3. On the second bar, **Node** opens the step on screen in the inspector, without leaving the preview; the id of the step is shown beside it. While the inspector is open, it follows the student from step to step, also when they review an earlier one. **Info** and **Resources** show the course in place of the step, until you click **Node**. On the start screen, the inspector shows the course's information. To start over, use the player's own button.
 4. The button at the right end of the preview's bar opens and closes the **Calls, state, path and console** panel (it starts closed):
    - **Calls**: every call to the AI, with model, tokens, cost and time. Click one to see what was sent and the answer.
    - **State**: everything the student has produced so far. In the **State** window you can download the state as JSON and upload a file: check the text and click **Apply** for the preview to go on from there.

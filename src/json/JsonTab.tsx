@@ -17,7 +17,8 @@ import { stringify, syntaxErrorAt } from "../course/serialize";
 import { BarTools } from "../common/ViewBar";
 import { Tool } from "../common/Tool";
 import { FoldAllIcon, FormatIcon, SearchIcon, SuggestIcon, UnfoldAllIcon } from "../ui/icons";
-import { difference, outline } from "./outline";
+import { openSidebar } from "../common/sidebar";
+import { difference, nodeAt, outline } from "./outline";
 import { t } from "../i18n";
 import { jsonEditor, trackEditor } from "./ref";
 
@@ -56,6 +57,34 @@ function markSections(editor: monaco.editor.IStandaloneCodeEditor) {
   });
 }
 
+/** The time a second click takes to come: the inspector, on its way in, would move the text from under it. */
+const SECOND_CLICK = 300;
+
+/** A click on a node's text opens the inspector on it. `ready`: what was typed is in the course, and is right JSON. */
+function openClicked(editor: monaco.editor.IStandaloneCodeEditor, ready: () => boolean) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  editor.onMouseDown(() => clearTimeout(timer));
+  editor.onMouseUp(({ event, target }) => {
+    const { position, element } = target;
+    // Only the text: not the numbers, the arrows that fold, the scrollbar or the search box.
+    if (!event.leftButton || !position || !element?.closest(".view-lines")) return;
+    // Text picked by dragging is to be copied or changed.
+    if (event.detail < 2 && !editor.getSelection()?.isEmpty()) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const model = editor.getModel();
+      if (!model || !ready()) return;
+      const index = nodeAt(model.getValue(), model.getOffsetAt(position));
+      const { course, select } = useEditor.getState();
+      const id = index === null ? undefined : course?.nodes?.[index]?.id;
+      if (typeof id !== "string") return;
+      select({ nodes: [id], edge: null });
+      openSidebar(true);
+    }, SECOND_CLICK);
+  });
+  editor.onDidDispose(() => clearTimeout(timer));
+}
+
 export default function JsonTab() {
   const course = useEditor((s) => s.course);
   const style = useEditor((s) => s.style);
@@ -84,6 +113,10 @@ export default function JsonTab() {
     jsonEditor.current = editor;
     editor.onDidDispose(trackEditor(editor));
     markSections(editor);
+    openClicked(editor, () => {
+      commit();
+      return !syntaxErrorAt(editor.getValue());
+    });
   };
 
   /** What was typed, into the course; reads the store, not the render, as it may run on the way out. */

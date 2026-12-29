@@ -1945,6 +1945,17 @@ kbd {
   display: none;
 }
 
+/* The step on screen, in the previews. */
+.view-bar-id {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .view-bar-tools {
   display: flex;
   align-items: center;

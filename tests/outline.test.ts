@@ -1,6 +1,6 @@
 /** The marks of the EGF view, and the least change that takes one text to another. */
 import { describe, expect, it } from "vitest";
-import { difference, outline } from "../src/json/outline";
+import { difference, nodeAt, outline } from "../src/json/outline";
 import { stringify } from "../src/course/serialize";
 import { loadSample, SAMPLES } from "./helpers";
 
@@ -22,6 +22,20 @@ describe("the outline of a course's text", () => {
     }
     expect(outline('{\n "info": {\n  "title": "x\n')).toEqual({ sections: [{ name: "info", from: 2, to: 4, column: 2 }], nodes: [] });
     for (const odd of ["", "}", "[", '"', "{]"]) expect(outline(odd).nodes).toEqual([]);
+  });
+});
+
+describe("the node at a place of the text", () => {
+  it("is the one whose braces hold it, and none outside", () => {
+    const text = '{ "info": { "nodes": [{}] }, "nodes": [{ "id": "a}\\"]", "x": [{}] }, { "id": "b" }], "edges": [{}] }';
+    const at = (part: string) => nodeAt(text, text.indexOf(part));
+    expect([at('"id": "a'), at('"x"'), at('"id": "b"')]).toEqual([0, 0, 1]);
+    expect([at('"info"'), at("{}] }, \"nodes"), at(', { "id": "b"') === 1, at('"edges"'), at("{}] }", )]).toEqual([null, null, false, null, null]);
+    for (const { path } of SAMPLES) {
+      const course = loadSample(path);
+      const whole = stringify(course);
+      course.nodes.forEach((n, i) => expect(nodeAt(whole, whole.indexOf(`"id": "${n.id}"`))).toBe(i));
+    }
   });
 });
 
