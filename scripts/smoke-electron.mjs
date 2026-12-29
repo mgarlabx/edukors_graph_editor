@@ -193,6 +193,7 @@ try {
     await go(`insert:${type}`);
     await page.waitForTimeout(400);
     await page.click('.inspector .insp-tabs [role="tab"]:nth-child(2)');
+    return page.textContent(".inspector .insp-head .insp-tag"); // its id: the sample may have steps of this type
   };
   const panel = (name) => page.locator(`.inspector .insp-fold[data-field="${name}"]`);
   const fold = (name) => panel(name).locator(".insp-fold-button").click();
@@ -204,7 +205,7 @@ try {
   await go("tab-canvas");
   await page.waitForTimeout(300);
   if (!(await page.isVisible(".graph-sidebar .inspector"))) await page.click('.view-bar [data-tool="sidebar"]');
-  await add("choice");
+  const choice = await add("choice");
   check("choice: state and the question start closed, and nothing else", same(await folds(), ["state", "question 1 · track"]) && !(await page.$(".inspector .insp-probe")), JSON.stringify(await folds()));
   await fold("state");
   await panel("state").locator("textarea").fill("The answer");
@@ -222,31 +223,33 @@ try {
   await key.fill("question-1");
   const refused = await panel("question 0").locator(".field-error").count();
   await key.fill("level");
-  const judged = await contentOf("c1");
+  const judged = await contentOf(choice);
   check("choice: the course has what was written, a key still being typed included", refused === 1 && same(judged, { state: { answer: "The answer" }, items: [{ key: "level", instructions: "", criteria: { easy: "Simple", hard: "" } }, { key: "question-1", instructions: "", criteria: {} }] }), JSON.stringify(judged));
   await panel("question 0").locator(".insp-group-head .row-tools button").nth(1).click();
   check("choice: an open question stays open where it goes", same(await folds(), ["state (open)", "question 1 · question-1", "question 2 · level (open)"]), JSON.stringify(await folds()));
   if (process.env.GRAPH_SHOT_DIR) await page.screenshot({ path: join(process.env.GRAPH_SHOT_DIR, "choice.png"), timeout: 5000 }).catch(() => undefined);
   await panel("question 1").locator(".judge-criteria .field-actions button").first().click();
+  // The dialog puts the name of now in its box as it opens; typed before that, the new one would be lost.
+  await page.waitForFunction(() => document.querySelector('[role="alertdialog"] input')?.value === "easy");
   await page.locator('[role="alertdialog"] input').fill("light");
   await page.locator('[role="alertdialog"] .btn-primary').click();
-  await page.waitForTimeout(200);
-  check("choice: an option renamed keeps its place", same((await contentOf("c1")).items[1].criteria, { light: "Simple", hard: "" }));
-  await add("score");
+  await panel("question 1").getByLabel("light", { exact: true }).waitFor().catch(() => undefined);
+  check("choice: an option renamed keeps its place", same((await contentOf(choice)).items[1].criteria, { light: "Simple", hard: "" }));
+  const score = await add("score");
   await fold("question 0");
   for (let i = 0; i < 3; i++) await panel("question 0").locator(".judge-criteria > .btn").click();
   await panel("question 0").getByLabel("2", { exact: false }).last().fill("Best");
   await panel("question 0").locator('.judge-criteria input[type="checkbox"]').check();
-  const scored = await contentOf("s1");
+  const scored = await contentOf(score);
   check("score: levels and points", same(scored, { state: { answer: "" }, items: [{ key: "quality", instructions: "", criteria: ["", "", "Best"], points: [0, 50, 100] }] }), JSON.stringify(scored));
   if (process.env.GRAPH_SHOT_DIR) await page.screenshot({ path: join(process.env.GRAPH_SHOT_DIR, "score.png"), timeout: 5000 }).catch(() => undefined);
-  await add("noul");
+  const noul = await add("noul");
   await fold("question 0");
   await panel("question 0").locator(".judge-criteria > .row button").nth(1).click();
   await panel("question 0").locator(".judge-criteria > .row button").click();
-  const both = Object.keys((await contentOf("n1")).items[0].criteria);
+  const both = Object.keys((await contentOf(noul)).items[0].criteria);
   for (let i = 0; i < 2; i++) await panel("question 0").locator(".judge-criteria .field-actions button").first().click();
-  const none = (await contentOf("n1")).items[0];
+  const none = (await contentOf(noul)).items[0];
   check("noul: true and false, in this order, and neither", same(both, ["true", "false"]) && !("criteria" in none), JSON.stringify([both, none]));
   await add("form");
   const closed = await folds();
