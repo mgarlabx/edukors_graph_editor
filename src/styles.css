@@ -1541,6 +1541,10 @@ kbd {
   color: var(--accent);
 }
 
+.field-actions .icon-btn.danger:hover:not(:disabled) {
+  color: var(--error);
+}
+
 .content-peek {
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -1631,8 +1635,33 @@ kbd {
 }
 
 .res-item > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   cursor: pointer;
   padding: 4px 0;
+  list-style: none;
+}
+/* The arrow, drawn: a summary laid out as a row loses its own. */
+.res-item > summary::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin: 0 3px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.res-item[open] > summary::before {
+  transform: rotate(45deg);
+}
+.res-item > summary > code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.res-item > summary > .muted {
+  flex: none;
 }
 .res-image {
   display: block;

@@ -10,7 +10,10 @@ import { messagesInOrder, RESOURCE_ID, resourcesOf } from "../validate/resources
 import { withText } from "../course/localize";
 import type { Course, CourseNode, Loc } from "../schema/types";
 import { tip } from "../schema/describe";
-import { AutoTextarea, Field } from "../ui/controls";
+import { AutoTextarea, Field, IconButton } from "../ui/controls";
+import { confirm, notify, prompt } from "../ui/dialogs";
+import { EditIcon, TrashIcon } from "../ui/icons";
+import { messageRenameProblem, messageUses, renameClashes, renameMessage, renameResource, resourceUses } from "../course/ops";
 import { useFrameDoc } from "../app/frames";
 import { FoldGroup, Group, useFolds, useNodeEdit } from "./common";
 import { move, RowTools, SharedHtml } from "./fields";
@@ -52,17 +55,46 @@ function AddName({ taken, label, onAdd }: { taken: string[]; label: string; onAd
   );
 }
 
-const RemoveLink = ({ onClick }: { onClick: () => void }) => (
-  <button className="link danger" onClick={onClick}>
-    {t("insp.remove")}
-  </button>
+interface ItemActions {
+  onRename: (id: string) => void;
+  onRemove: (id: string) => void;
+}
+
+/** Rename and remove, beside an item's name. In the line that folds the item, a click on them does not fold it. */
+const ItemTools = ({ id, onRename, onRemove }: ItemActions & { id: string }) => (
+  <span className="field-actions" onClick={(e) => e.preventDefault()}>
+    <IconButton title={t("insp.rename")} onClick={() => onRename(id)}>
+      <EditIcon size={15} />
+    </IconButton>
+    <IconButton title={t("insp.remove")} className="danger" onClick={() => onRemove(id)}>
+      <TrashIcon size={15} />
+    </IconButton>
+  </span>
 );
+
+const listed = (places: string[]) => places.join(", ");
+
+/** Asks for another name; `clashes` says where a free name would still be mistaken for another message. Null: no change. */
+async function askName(id: string, taken: string[], clashes: (name: string) => string[]): Promise<string | null> {
+  const name = await prompt(t("insp.rename"), t("res.name"), id, undefined, (typed) => {
+    const next = typed.trim();
+    if (next === id) return null;
+    if (!RESOURCE_ID.test(next) || taken.includes(next)) return t("res.badName");
+    const places = clashes(next);
+    return places.length ? t("res.nameClash", { name: next, places: listed(places) }) : null;
+  });
+  return name === null || name.trim() === id ? null : name.trim();
+}
+
+/** One nothing uses goes at once; for the others, says where they are used first. */
+const askRemove = async (id: string, places: string[]) =>
+  !places.length || confirm(t("res.removeUsed", { name: id, places: listed(places) }), t("res.removeTitle", { name: id }), t("insp.remove"), true);
 
 /**
  * A dictionary of messages, each written in the language on screen. Clearing a translation takes its entry away, so the
  * student sees the source's text again; an entry kept empty would show nothing. `order`: another order to show them in.
  */
-function MessagesEditor({ messages, order, edit }: { messages: Messages; order?: [string, unknown][]; edit: (change: (messages: Messages) => void, label: string) => void }) {
+function MessagesEditor({ messages, order, edit, ...actions }: ItemActions & { messages: Messages; order?: [string, unknown][]; edit: (change: (messages: Messages) => void, label: string) => void }) {
   const { langs, source, active } = useLangs();
   return (
     <>
@@ -78,7 +110,7 @@ function MessagesEditor({ messages, order, edit }: { messages: Messages; order?:
                 <code>{id}</code> {langs.length > 1 && <span className={`lang-mark ${active === source ? "" : "is-translation"}`}>{active}</span>}
               </>
             }
-            hint={<RemoveLink onClick={() => edit((m) => delete m[id], `msg-remove:${id}`)} />}
+            actions={<ItemTools id={id} {...actions} />}
           >
             <AutoTextarea
               className={value === undefined ? "is-empty" : ""}
@@ -105,20 +137,32 @@ function MessagesEditor({ messages, order, edit }: { messages: Messages; order?:
 /** A node's own messages, in the order its body reads them; the course keeps the order they were written in. */
 function NodeMessages({ node }: { node: CourseNode }) {
   const course = useEditor((s) => s.course)!;
+  const update = useEditor((s) => s.update);
   const editNode = useNodeEdit(node.id);
   const messages = (node.content?.messages ?? {}) as Messages;
+  const edit = (change: (messages: Messages) => void, label: string) =>
+    editNode((n) => {
+      const next = (n.content.messages ??= {});
+      change(next);
+      if (!Object.keys(next).length) delete n.content.messages;
+    }, label);
+  const rename = async (id: string) => {
+    const blocked = messageRenameProblem(course, node, id);
+    if (blocked) return notify(t("insp.rename"), t("res.inTemplate", { name: id, places: listed(blocked.places) }));
+    const name = await askName(id, Object.keys(messages), (next) => messageRenameProblem(course, node, id, next)?.places ?? []);
+    if (name) update((c) => void renameMessage(c, node.id, id, name), `${node.id}:msg-rename:${id}`);
+  };
+  const remove = async (id: string) => {
+    if (await askRemove(id, messageUses(course, node, id))) edit((m) => delete m[id], `msg-remove:${id}`);
+  };
   return (
     <FoldGroup id="messages" help={tip(DEF, "messages")} count={Object.keys(messages).length}>
       <MessagesEditor
         messages={messages}
         order={messagesInOrder(node.content ?? {}, resourcesOf(course))}
-        edit={(change, label) =>
-          editNode((n) => {
-            const next = (n.content.messages ??= {});
-            change(next);
-            if (!Object.keys(next).length) delete n.content.messages;
-          }, label)
-        }
+        edit={edit}
+        onRename={(id) => void rename(id)}
+        onRemove={(id) => void remove(id)}
       />
     </FoldGroup>
   );
@@ -289,13 +333,13 @@ export function AdvancedForm({ node }: { node: CourseNode }) {
 }
 
 /** One definition, folded under its name. */
-const Definition = ({ id, note, children, onRemove }: { id: string; note?: ReactNode; children: ReactNode; onRemove: () => void }) => (
+const Definition = ({ id, note, children, ...actions }: ItemActions & { id: string; note?: ReactNode; children: ReactNode }) => (
   <details className="res-item">
     <summary>
       <code>{id}</code> {note && <span className="muted small">{note}</span>}
+      <ItemTools id={id} {...actions} />
     </summary>
     {children}
-    <RemoveLink onClick={onRemove} />
   </details>
 );
 
@@ -323,18 +367,27 @@ export function ResourcesForm() {
       if (!Object.keys(all[kind]).length) delete all[kind];
       if (!Object.keys(all).length) delete c.resources;
     }, `resources:${kind}:${label}`);
+  const actions = (kind: keyof ResourceSet): ItemActions => ({
+    onRename: async (id) => {
+      const name = await askName(id, Object.keys(resources[kind] ?? {}), (next) => renameClashes(course, kind, id, next));
+      if (name) update((c) => void renameResource(c, kind, id, name), `resources:${kind}:rename:${id}`);
+    },
+    onRemove: async (id) => {
+      if (await askRemove(id, resourceUses(course, kind, id))) edit(kind, (d) => delete d[id], `remove:${id}`);
+    },
+  });
 
   return (
     <>
       <FoldGroup id="messages" help={tip("courseResources", "messages")} count={Object.keys(resources.messages ?? {}).length}>
-        <MessagesEditor messages={resources.messages ?? {}} edit={(change, label) => edit("messages", change as never, label)} />
+        <MessagesEditor messages={resources.messages ?? {}} edit={(change, label) => edit("messages", change as never, label)} {...actions("messages")} />
       </FoldGroup>
       {(["templates", "styles", "scripts"] as const).map((kind) => {
         const dictionary = resources[kind] ?? {};
         return (
           <FoldGroup key={kind} id={kind} help={tip("courseResources", kind)} count={Object.keys(dictionary).length}>
             {Object.entries(dictionary).map(([id, value]) => (
-              <Definition key={id} id={id} onRemove={() => edit(kind, (d) => delete d[id], `remove:${id}`)}>
+              <Definition key={id} id={id} {...actions(kind)}>
                 <AutoTextarea className={`mono ${value ? "" : "is-empty"}`} minRows={4} spellCheck={false} aria-label={id} value={String(value ?? "")} onChange={(e) => edit(kind, (d) => (d[id] = e.target.value as never), id)} />
               </Definition>
             ))}
@@ -344,7 +397,7 @@ export function ResourcesForm() {
       })}
       <FoldGroup id="assets" help={tip("courseResources", "assets")} count={Object.keys(resources.assets ?? {}).length}>
         {Object.entries(resources.assets ?? {}).map(([id, uri]) => (
-          <Definition key={id} id={id} note={typeof uri === "string" && `${mediaType(uri) || "?"} · ${kilobytes(uri)}`} onRemove={() => edit("assets", (d) => delete d[id], `remove:${id}`)}>
+          <Definition key={id} id={id} note={typeof uri === "string" && `${mediaType(uri) || "?"} · ${kilobytes(uri)}`} {...actions("assets")}>
             {typeof uri === "string" && mediaType(uri).startsWith("image/") && <img className="res-image" src={uri} alt="" />}
           </Definition>
         ))}

@@ -169,6 +169,7 @@ Num curso em vários idiomas, um passo *HTML* elaborado precisaria de uma cópia
 - `{{MSG: nome}}` mostra a mensagem com esse nome, no idioma do estudante. Crie as mensagens em `messages`, no próprio passo, e traduza trocando o idioma dos textos no alto do inspetor. Elas aparecem na ordem em que o texto as usa. Sem tradução, aparece o texto do idioma de origem.
 - O que vários passos usam fica no curso: clique em **Resources**, na segunda barra. Ali estão `messages` (mensagens comuns), `templates` (trechos de HTML, `{{TEMPLATE: nome}}`), `styles`, `scripts` e `assets` (mídia embutida, `<img src="{{ASSET: nome}}">`).
 - Para destacar parte de uma mensagem, use `{{RICH: nome}}` e marque o trecho: `Conte até [[destaque]]três[[/destaque]].` O modelo `destaque` diz como ele aparece: `<strong>{{SLOT}}</strong>`.
+- Ao lado do nome de cada mensagem, modelo, estilo, script ou mídia, o lápis renomeia e a lixeira remove. Renomear em **Resources** muda também todas as referências do curso. No passo, muda as do próprio `html`; se um modelo do curso usa a mensagem, o nome não pode mudar ali. Ao remover algo em uso, o editor mostra onde e pede confirmação.
 - No editor de conteúdo, **View** mostra o resultado no idioma escolhido; o texto é um só. Um nome errado aparece no painel **Problemas**, com o passo e o campo.
 
 A mídia embutida aumenta o arquivo do curso: prefira imagens pequenas. Antes de publicar, confira se a plataforma já aceita passos *HTML avançado*; o Preview e o **Player (HTML)** exportado aceitam.

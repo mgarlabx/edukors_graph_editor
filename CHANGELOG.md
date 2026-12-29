@@ -2,6 +2,11 @@
 
 Each version has its own section, written before the tag, **always in English**: its text goes to the release page on GitHub (`scripts/release-notes.mjs`). A section changed after the release does not reach that page.
 
+## Unreleased
+
+- **Inspector: rename and remove shared resources.** Every message, template, style, script and asset of the course has a pencil and a bin beside its name. Renaming one changes every reference to it in the course; removing one in use shows where it is used and asks first.
+- **The messages of an Advanced HTML step too.** Renaming one follows it in the step's HTML. A message that a template of the course uses keeps its name, since other steps may use that template.
+
 ## 26.12.28
 
 - **Advanced HTML:** a new type of step (`static-html-advanced`, ids `sha`), with one HTML structure for every language, its own messages to translate and the course's shared styles, scripts, templates, messages and media. Write the HTML in the step or use a template of the course; switching between the two keeps the other side while the course is open. The map, the inspector, the validator, the preview, the exported HTML and the assistant all know it.

@@ -289,3 +289,96 @@ export function pasteResources(c: Course, nodes: CourseNode[], given: ResourceSe
     return copy;
   });
 }
+
+/**
+ * Where a resource of the course is named: the ids of the nodes, and the templates and messages as `templates.card`.
+ * A node's own message of the same name is not the course's.
+ */
+export function resourceUses(c: Course, kind: ResourceKind, id: string): string[] {
+  const places: string[] = [];
+  const look = (place: string, walk: (visit: Visit) => void) => {
+    let found = false;
+    walk((k, name) => {
+      if (k === kind && name === id) found = true;
+      return name;
+    });
+    if (found) places.push(place);
+  };
+  for (const [name, text] of Object.entries(c.resources?.templates ?? {})) if (typeof text === "string") look(`templates.${name}`, (visit) => visitBody(text, htmlSites(text), visit));
+  for (const [name, list] of Object.entries(c.resources?.messages ?? {})) look(`messages.${name}`, (visit) => visitMessage(structuredClone(list), visit));
+  for (const node of c.nodes) look(node.id, (visit) => visitNode(structuredClone(node), visit));
+  return places;
+}
+
+/** Where the body of an advanced HTML node asks for a message: `html`, or the templates it goes through, as `templates.card`. */
+export function messageUses(c: Course, node: CourseNode, id: string): string[] {
+  const places = new Set<string>();
+  const seen = new Set<string>();
+  const read = (text: unknown, place: string) => {
+    if (typeof text !== "string") return;
+    for (const site of htmlSites(text)) {
+      if (site.place === "raw") continue;
+      if ((site.kind === "MSG" || site.kind === "RICH") && site.id === id) places.add(place);
+      if (site.kind === "TEMPLATE") template(site.id);
+    }
+  };
+  const template = (name: string) => {
+    if (seen.has(name)) return;
+    seen.add(name);
+    read(own(c.resources?.templates, name), `templates.${name}`);
+  };
+  const { content } = node;
+  if (!isAdvanced(node.type) || !isMap(content)) return [];
+  if (typeof content.template === "string") template(content.template);
+  else read(content.html, "html");
+  return [...places];
+}
+
+const ownMessage = (node: CourseNode, id: string) => (isMap(node.content?.messages) ? own(node.content.messages, id) : undefined);
+
+/** Whether a template reads this message of the node's own: its name is then not the node's alone to change. */
+const isReadByTemplate = (c: Course, node: CourseNode, id: string) => ownMessage(node, id) !== undefined && messageUses(c, node, id).some((place) => place !== "html");
+
+/** The nodes that would show another text if this message of the course took the name `to`, which they give to one of their own. */
+export const renameClashes = (c: Course, kind: ResourceKind, from: string, to: string): string[] =>
+  kind !== "messages"
+    ? []
+    : c.nodes
+        .filter((n) => isAdvanced(n.type) && ownMessage(n, to) !== undefined && (ownMessage(n, from) === undefined ? messageUses(c, n, from).length > 0 : isReadByTemplate(c, n, from)))
+        .map((n) => n.id);
+
+/** Renames a resource of the course and every reference to it; it keeps its place. False: nothing was changed. */
+export function renameResource(c: Course, kind: ResourceKind, from: string, to: string): boolean {
+  const all = c.resources as Record<string, Record<string, unknown>> | undefined;
+  if (!all || own(all[kind], from) === undefined || own(all[kind], to) !== undefined || renameClashes(c, kind, from, to).length) return false;
+  // A node's message that stands in for the course's in a template goes on doing so, under the new name.
+  const along = new Set(kind === "messages" ? c.nodes.filter((n) => isReadByTemplate(c, n, from)).map((n) => n.id) : []);
+  const visit: Visit = (k, id) => (k === kind && id === from ? to : id);
+  all[kind] = withName(all[kind], from, to);
+  for (const [id, text] of Object.entries(all.templates ?? {})) if (typeof text === "string") all.templates[id] = visitBody(text, htmlSites(text), visit);
+  for (const list of Object.values(all.messages ?? {})) visitMessage(list, visit);
+  for (const node of c.nodes) visitNode(node, visit, along.has(node.id));
+  return true;
+}
+
+const withName = (dictionary: Record<string, unknown>, from: string, to: string) =>
+  Object.fromEntries(Object.entries(dictionary).map(([id, value]) => [id === from ? to : id, value]));
+
+/**
+ * Why a message of a node's own cannot take the name `to`: a template reads it (other nodes may use that template), or
+ * the node also shows the course's message of that name. Null when it can.
+ */
+export function messageRenameProblem(c: Course, node: CourseNode, from: string, to?: string): { code: "template" | "clash"; places: string[] } | null {
+  const templates = messageUses(c, node, from).filter((place) => place !== "html");
+  if (templates.length) return { code: "template", places: templates };
+  if (to !== undefined && to !== from && own(c.resources?.messages, to) !== undefined && messageUses(c, node, to).length) return { code: "clash", places: [node.id] };
+  return null;
+}
+
+/** Renames a message of a node's own, in its `html` too. False: nothing was changed. */
+export function renameMessage(c: Course, nodeId: string, from: string, to: string): boolean {
+  const node = c.nodes.find((n) => n.id === nodeId);
+  if (!node || ownMessage(node, from) === undefined || ownMessage(node, to) !== undefined || messageRenameProblem(c, node, from, to)) return false;
+  visitNode(node, (kind, id) => (kind === "messages" && id === from ? to : id), true);
+  return true;
+}

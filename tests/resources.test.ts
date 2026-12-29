@@ -15,7 +15,7 @@ import { validateRules } from "../src/validate/rules";
 import { buildGeneration } from "../src/judge/pipeline";
 import schema from "../src/schema/schema.json";
 import { PAGES, synced } from "../scripts/sync-player-resources.mjs";
-import { pasteNodes, pasteResources, renameNode, resourcesUsed } from "../src/course/ops";
+import { messageRenameProblem, messageUses, pasteNodes, pasteResources, renameClashes, renameMessage, renameNode, renameResource, resourcesUsed, resourceUses } from "../src/course/ops";
 import { addLanguage, fitLanguages, fitResources, removeLanguage } from "../src/i18n/languages";
 import { coverage, getText } from "../src/i18n/texts";
 import { applyOperations, outline, resourcesInFull } from "../src/agent/courseEdits";
@@ -359,6 +359,61 @@ describe("editing", () => {
     expect(show(map.sha1)).toContain("Add one");
     expect(show(map.sha2)).toContain("Mine");
     expect(show("sha1")).toContain("Other");
+  });
+
+  const shown = (c: C) => c.nodes.filter((n: C) => n.type === "static-html-advanced").map((n: C) => composeHtml(n.content, scope({ resources: c.resources, messages: n.content.messages })));
+
+  it("a renamed resource is followed everywhere, and the student sees the same", () => {
+    for (const [kind, id] of [["styles", "base"], ["scripts", "count"], ["assets", "dot"], ["templates", "focus"], ["templates", "counter"], ["messages", "add"]] as const) {
+      const c = example();
+      const order = Object.keys(c.resources[kind]);
+      expect(renameResource(c, kind, id, "renamed")).toBe(true);
+      expect(Object.keys(c.resources[kind])).toEqual(order.map((name) => (name === id ? "renamed" : name)));
+      expect(resourceUses(c, kind, id)).toEqual([]);
+      expect(errors(c)).toEqual([]);
+      expect(shown(c)).toEqual(shown(example()));
+    }
+    const c = example();
+    expect(renameResource(c, "messages", "add", "total")).toBe(false);
+    expect(renameResource(c, "messages", "none", "x")).toBe(false);
+    expect(c).toEqual(example());
+  });
+
+  it("a node's message in place of the course's stays so after a rename, and no text is taken for another", () => {
+    const given = () => changed((c) => (c.nodes[0].content.messages.add = loc("Mine", "Meu")));
+    const c = given();
+    expect(renameResource(c, "messages", "add", "plus")).toBe(true);
+    expect(Object.keys(c.nodes[0].content.messages)).toEqual(["instruction", "plus"]);
+    expect(shown(c)).toEqual(shown(given()));
+    // sha1 and sha2 have an `instruction` of their own, and read `add` through the template.
+    expect(renameClashes(c, "messages", "plus", "instruction")).toEqual(["sha1", "sha2"]);
+    expect(renameResource(c, "messages", "plus", "instruction")).toBe(false);
+  });
+
+  it("where a resource is used", () => {
+    const c = example();
+    expect(resourceUses(c, "styles", "base")).toEqual(["sha1", "sha2"]);
+    expect(resourceUses(c, "assets", "dot")).toEqual(["templates.counter"]);
+    expect(resourceUses(c, "templates", "focus")).toEqual(["sha1", "sha2"]);
+    expect(resourceUses(c, "messages", "add")).toEqual(["templates.counter"]);
+    c.resources.styles.idle = "p{}";
+    expect(resourceUses(c, "styles", "idle")).toEqual([]);
+    expect(messageUses(c, c.nodes[1], "instruction")).toEqual(["templates.counter"]);
+  });
+
+  it("a node's message is renamed with its html, unless a template reads it", () => {
+    const c = changed((c) => (c.nodes[1].content = { html: "<p>{{MSG: own}} {{RICH: own}} {{MSG: add}}</p><!-- {{MSG: own}} -->", messages: { own: loc("Mine", "Meu"), idle: loc("x", "x") } }));
+    const before = shown(c);
+    expect(renameMessage(c, "sha1", "instruction", "other")).toBe(false);
+    expect(messageRenameProblem(c, c.nodes[0], "instruction")).toEqual({ code: "template", places: ["templates.counter"] });
+    // `add` is also the course's, and this node shows it.
+    expect(messageRenameProblem(c, c.nodes[1], "own", "add")).toEqual({ code: "clash", places: ["sha2"] });
+    expect(renameMessage(c, "sha2", "own", "add")).toBe(false);
+    expect(renameMessage(c, "sha2", "own", "idle")).toBe(false);
+    expect(renameMessage(c, "sha2", "own", "mine")).toBe(true);
+    expect(c.nodes[1].content.html).toBe("<p>{{MSG: mine}} {{RICH: mine}} {{MSG: add}}</p><!-- {{MSG: own}} -->");
+    expect(Object.keys(c.nodes[1].content.messages)).toEqual(["mine", "idle"]);
+    expect(shown(c)).toEqual(before);
   });
 
   it("messages pasted follow the languages of the course they go to", () => {
