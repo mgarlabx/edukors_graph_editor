@@ -2,7 +2,7 @@
 
 Each version has its own section, written before the tag, **always in English**: its text goes to the release page on GitHub (`scripts/release-notes.mjs`). A section changed after the release does not reach that page.
 
-## Unreleased
+## 26.12.30
 
 - **The assistant remembers the course.** As you talk, it keeps a short summary of what matters for later (audience, goals, decisions, preferences) and reads it with every request, in new conversations too. Read, edit or clear it in **Settings → This course → Memory**. It is saved in the `.egrx`, so whoever receives the file can read it, and it never goes into the exported `.egf`.
 - **Settings:** "This graph" is now **This course**.
