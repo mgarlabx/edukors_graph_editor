@@ -1,5 +1,5 @@
 /**
- * Settings → This graph: what the editor keeps about one graph for testing it, never written into the course:
+ * Settings → This course: what the editor keeps about one graph for testing it, never written into the course:
  * - the AI instructions: what the editor's AI assistant is told about this graph, besides the person's preferences;
  * - the test context: what a player would hand the course about the student before it begins (the name, the city,
  *   results of an earlier course), as a JSON object. The preview hands it to the player, which reads it as 'ctx.'

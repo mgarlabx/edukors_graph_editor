@@ -51,7 +51,7 @@ const defaultValue = (k: KeyInfo | undefined): string | number | boolean => {
 export function ConditionEditor({ value, onChange }: { value: Condition; onChange: (c: Condition) => void }) {
   const course = useEditor((s) => s.course)!;
   const lang = useEditor((s) => s.canvasLang);
-  // The course's keys, those of the test context (Settings → This graph), read as ctx.<name>, and those of the test
+  // The course's keys, those of the test context (Settings → This course), read as ctx.<name>, and those of the test
   // response of each action, read as <id>.<name>.
   const { testContext, testResponses } = useCurrentThisGraph();
   const keys = useMemo(

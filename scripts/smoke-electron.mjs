@@ -96,6 +96,8 @@ try {
   check("one button closes the inspector", await page.evaluate(() => !document.querySelector("#sidebar-panel .panel-header")?.checkVisibility() && document.querySelectorAll('[data-tool="sidebar"]').length === 1));
   check("inspector in the sidebar", !!(await page.$("#sidebar-panel .graph-sidebar .inspector, #sidebar-panel .graph-sidebar [class*=insp]")));
 
+  check("Settings → This course: the assistant's memory (Common) and the editor's own fields", await page.evaluate(() => !!document.querySelector("#document-panel #document-memory") && !!document.querySelector("#document-panel .graph-settings textarea")));
+
   // Windows and Linux have no menu bar: Common's page gives them Undo and Redo with Ctrl (on macOS the menu does, and
   // synthetic keys do not reach its accelerators). The step deleted with the keyboard comes back and goes again.
   if (process.platform !== "darwin" || process.env.GRAPH_SMOKE_CTRL) {

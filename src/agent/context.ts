@@ -96,7 +96,7 @@ export function messageContext(withSelection: boolean, mode: "ask" | "auto" | "p
     const ctx = Object.keys(testContextVars(thisGraphOf(s.docId).testContext));
     if (ctx.length)
       lines.push(
-        `Keys of the test context (Settings ▸ This graph), what the author's preview hands the course as the player's context: ${ctx.join(", ")}. A real player may provide other keys or none, so a node whose edges test a ctx. key needs an unconditional edge; no node produces them.`,
+        `Keys of the test context (Settings ▸ This course), what the author's preview hands the course as the player's context: ${ctx.join(", ")}. A real player may provide other keys or none, so a node whose edges test a ctx. key needs an unconditional edge; no node produces them.`,
       );
     const answered = responseKeys(s.course, thisGraphOf(s.docId).testResponses).map((k) => k.key);
     if (answered.length)
@@ -106,7 +106,7 @@ export function messageContext(withSelection: boolean, mode: "ask" | "auto" | "p
     const graph = thisGraphOf(s.docId).aiInstructions.trim();
     if (graph)
       lines.push(
-        `The author's AI instructions for this graph (Settings ▸ This graph). Follow them for this course, unless they conflict with the rules of your instructions or with what the person asks in the conversation:\n<graph-instructions>\n${graph.slice(0, 20_000)}\n</graph-instructions>`,
+        `The author's AI instructions for this course (Settings ▸ This course). Follow them for this course, unless they conflict with the rules of your instructions or with what the person asks in the conversation:\n<graph-instructions>\n${graph.slice(0, 20_000)}\n</graph-instructions>`,
       );
   }
   lines.push(`Mode: ${MODE[mode]}.`);

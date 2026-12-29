@@ -39,7 +39,7 @@ Se o Windows disser que **bloqueou** o instalador, sem o botão *Executar assim 
 
 - O editor salva o curso num arquivo **`.egrx`**: um pacote com o curso, a arrumação do mapa e as conversas com o assistente de IA sobre ele. É o arquivo de trabalho.
 - Um curso **`.egf`** (ou um `.json` antigo) também abre no editor, com **Abrir**, **Recentes** ou dois cliques. Ele abre como um curso **ainda não salvo**: ao salvar, o editor pede um nome e uma pasta para o `.egrx`. O arquivo `.egf` original nunca é alterado por **Salvar**.
-- O `.egf` continua sendo o arquivo que se publica (seção 11): para gerá-lo, use **Exportar**.
+- O `.egf` continua sendo o arquivo que se publica (seção 12): para gerá-lo, use **Exportar**.
 - Depois de instalado, um `.egrx` ou um `.egf` abre no editor com dois cliques.
 
 ### Vindo da versão 2.20
@@ -70,7 +70,7 @@ Sem nenhum curso aberto, a barra mostra só Novo, Abrir, Recentes, Configuraçõ
 - **Interface**: o **Idioma da interface** (os textos do editor; o idioma do curso não muda), o **Tema** (Sistema, Claro ou Escuro) e o **Tamanho da fonte**, de 80% a 200% (também com ⇧⌘+ e ⇧⌘−). Em chinês e em hindi, os textos próprios do editor e este guia aparecem em inglês.
 - **Assistente de IA**: as contas e as opções do assistente (seção 12).
 - **IA no preview**: a chave da OpenRouter e os modelos do Preview (seção 9).
-- **Este grafo**, com um curso aberto: as **Instruções para a IA** deste curso, que o assistente lê junto com as suas preferências, e o **Contexto de teste** (seção 9). Ficam no arquivo `.egrx` e nunca vão para o `.egf` exportado.
+- **Este curso**, com um curso aberto: a **Memória** do assistente (seção 11), as **Instruções para a IA** deste curso, que o assistente lê junto com as suas preferências, e o **Contexto de teste** (seção 9). Ficam no arquivo `.egrx` e nunca vão para o `.egf` exportado.
 
 A **Ajuda** tem três abas: **Guia rápido**, **Guia completo** (este guia) e **Termos de uso**.
 
@@ -265,7 +265,7 @@ Na vista **Preview** você faz o curso como o estudante, com a IA de verdade.
 6. Os links de um passo abrem no navegador do seu computador, e o preview continua onde estava. Um link com `peekframe` abre na janela sobre o curso; ali, um site que depende de cookies ou de login pode não funcionar como no player.
 7. A vista **Preview com mapa** (⇧⌘P) é o mesmo preview com o mapa do curso ao lado, como o estudante o vê na plataforma: o mapa marca os passos já feitos e o caminho percorrido, e acompanha o passo atual. As setas na divisa entre as duas metades ampliam uma delas. Ali o mapa só acompanha: clicar num passo não faz nada, mas dá para arrastar e aproximar. Trocar entre as duas vistas não reinicia o estudante.
 
-**O contexto de teste.** Em **Configurações → Este grafo → Contexto de teste**, escreva o que uma plataforma saberia sobre o estudante, como um objeto JSON: `{"name": "Ana", "prev": {"level": 2}}`. O preview entrega isso ao curso como o player faria, e as chaves aparecem como `ctx.name` e `ctx.prev.level` (as letras viram minúsculas; `_` e espaços viram `-`). O que não puder virar chave (um valor vazio, uma lista com números) aparece listado abaixo do campo, com o motivo. As chaves do contexto de teste também aparecem nas listas do editor de condições e do `{{`. Deixe o campo vazio para testar como um estudante anônimo; depois de mudá-lo, salve o arquivo (ou clique em **Aplicar alterações**) e o preview passa a usá-lo.
+**O contexto de teste.** Em **Configurações → Este curso → Contexto de teste**, escreva o que uma plataforma saberia sobre o estudante, como um objeto JSON: `{"name": "Ana", "prev": {"level": 2}}`. O preview entrega isso ao curso como o player faria, e as chaves aparecem como `ctx.name` e `ctx.prev.level` (as letras viram minúsculas; `_` e espaços viram `-`). O que não puder virar chave (um valor vazio, uma lista com números) aparece listado abaixo do campo, com o motivo. As chaves do contexto de teste também aparecem nas listas do editor de condições e do `{{`. Deixe o campo vazio para testar como um estudante anônimo; depois de mudá-lo, salve o arquivo (ou clique em **Aplicar alterações**) e o preview passa a usá-lo.
 
 **A resposta de teste.** O editor nunca chama o serviço de uma ação. No inspetor da ação, em **Resposta de teste**, escreva o que o serviço responderia, como um objeto JSON: `{"success": true, "id": 12345}`. Abaixo do campo aparecem as chaves que a resposta dá ao curso e o que ficou de fora. Quando o estudante chega à ação no preview, abre-se uma janela com o serviço, os parâmetros já preenchidos e o aviso de que nenhum serviço foi chamado, e com essa resposta, que você pode mudar só para aquela vez (troque o sucesso por um erro para ver o outro caminho). Clique em **Continuar**: a chamada aparece em **Chamadas**, as chaves em **Estado** e a seta tomada em **Caminho**; **Voltar ao nó** permite testar outra resposta. Sem resposta de teste, a janela oferece `{}` e o estudante sai pela seta sem condição. A resposta de teste fica no `.egrx`, nunca no `.egf` nem numa exportação.
 
@@ -335,6 +335,8 @@ Em qualquer modo, **cada alteração do assistente é um passo do desfazer**: �
 **Uso da conta.** Abaixo do campo, uma barra mostra quanto da janela de uso da sua conta (**Limite da sessão**) já foi usado e quando ela renova. É o uso da sua conta no serviço, não do editor.
 
 **Conversas.** As conversas são do curso: ficam guardadas dentro do `.egrx` quando você salva (por isso uma conversa nova também conta como alteração não salva). No alto do painel, **Conversas** abre o histórico do curso, por dia, com busca; clique numa para continuar. **Nova conversa** começa outra; a lixeira exclui uma conversa.
+
+**Memória do curso.** Conforme vocês conversam, o assistente guarda sozinho um resumo curto do que importa para depois: o público, os objetivos, as decisões, as suas preferências. Ele lê esse resumo em cada pedido, também nas conversas novas, e a conversa mostra "Memória atualizada" quando ele muda. Você também pode pedir: "guarde isso na memória", "esqueça aquilo". Para ler, corrigir ou apagar, abra **Configurações → Este curso → Memória**. Ela fica no arquivo `.egrx`: salve o curso para não perdê-la, e lembre que quem receber o arquivo poderá lê-la. No `.egf` exportado ela não vai.
 
 **Parar.** Enquanto o assistente trabalha, o botão de enviar vira **Parar**. As alterações já feitas ficam e podem ser desfeitas.
 

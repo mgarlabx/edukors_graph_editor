@@ -107,7 +107,8 @@ function settingsPanel(id: string, icon: string) {
   return { label, section };
 }
 const settingsSection = settingsPanel("graph-preview", "graph-Key");
-const thisGraphSection = settingsPanel("graph-this", "graph-Map");
+// "This course" is Common's section about the document (config.ts, documentSettings): the assistant's memory comes first.
+const thisGraphSlot = slot("div", "graph-settings-panel", (el) => document.getElementById("document-panel")?.append(el));
 
 // ---------- Commands: Common's toolbar and menu, and the keyboard ----------
 export function command(id: string) {
@@ -371,7 +372,6 @@ function GraphApp() {
   const modal = useUi((s) => s.modal);
   useEffect(() => {
     if (settingsSection) settingsSection.label.textContent = t("prefs.previewAi");
-    if (thisGraphSection) thisGraphSection.label.textContent = t("graph.this");
     // Common writes its own title over the panel's whenever it draws its panels again.
     const title = document.getElementById("sidebar-title");
     if (!title) return;
@@ -393,7 +393,7 @@ function GraphApp() {
       {docId && createPortal(<Workspace />, workspaceSlot)}
       <Portal to={sidebarSlot}>{docId ? <Inspector /> : null}</Portal>
       {settingsSection && createPortal(<GraphSettings />, settingsSection.section)}
-      {thisGraphSection && createPortal(<ThisGraphSettings />, thisGraphSection.section)}
+      {createPortal(<ThisGraphSettings />, thisGraphSlot)}
       {docId && modal === "languages" && <LanguagesModal />}
       {docId && modal === "probe" && <ProbeDialog />}
       {docId && modal === "state" && <StateModal />}

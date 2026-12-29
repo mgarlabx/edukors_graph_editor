@@ -1,5 +1,5 @@
 /**
- * Settings → This graph: what the editor keeps about the course on screen for testing it, saved in its .egrx and
+ * Settings → This course, after the assistant's memory (Common's): what the editor keeps about the course on screen for testing it, saved in its .egrx and
  * never in the course, so never in an exported .egf (store/thisGraph.ts).
  */
 import { lazy, Suspense } from "react";
@@ -15,7 +15,7 @@ export function ThisGraphSettings() {
   const docId = useEditor((s) => s.docId);
   const reads = useEditor((s) => s.diagnostics?.contextReads);
   const values = useCurrentThisGraph();
-  if (!docId) return <p className="muted">{t("graph.noCourse")}</p>;
+  if (!docId) return null; // Common says that no document is open
   const parsed = parseTestContext(values.testContext);
   // The ctx. keys the course reads and this context leaves out, once each: the preview runs them as for a student
   // with no such key.
@@ -23,7 +23,6 @@ export function ThisGraphSettings() {
 
   return (
     <div className="graph-settings">
-      <h3>{t("graph.this")}</h3>
       <p className="muted small">{t("graph.thisHint")}</p>
       <div className="prefs-card">
         <Field label={t("graph.aiInstructions")} hint={t("graph.aiInstructionsHint")}>

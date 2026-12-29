@@ -62,7 +62,7 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
   // An action the player has reached and waits on: its request, and when it came.
   const [asking, setAsking] = useState<{ id: number; request: ActionRequest; at: number; reload: number } | null>(null);
   const [frozen, setFrozen] = useState<Course>(course);
-  // The test context (Settings → This graph) in the running player, taken in like the course: on request and on save.
+  // The test context (Settings → This course) in the running player, taken in like the course: on request and on save.
   const testContext = useCurrentThisGraph().testContext;
   const [frozenContext, setFrozenContext] = useState(testContext);
   const changed = frozen !== course || frozenContext !== testContext;
@@ -72,7 +72,7 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
   // The page is rebuilt on restart, on "back to node", on a language change and
   // when the author asks for the edited course -- never behind their back.
   const html = useMemo(
-    // The player is handed the test context (Settings → This graph), as a host hands it the student's.
+    // The player is handed the test context (Settings → This course), as a host hands it the student's.
     () => previewHtml(frozen, { seed, lang, manualJudges: !hasKey, theme: currentTheme(), context: testContextValue(frozenContext) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [reload, frozen, frozenContext, hasKey],

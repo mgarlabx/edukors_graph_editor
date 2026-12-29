@@ -51,7 +51,7 @@ describe("reading is strict", () => {
   });
 });
 
-describe("Settings → This graph", () => {
+describe("Settings → This course", () => {
   it("is kept in the .egrx, beside the course, and never reaches the .egf", async () => {
     const raw = readFileSync(SAMPLES[0].path, "utf8");
     const thisGraph = { aiInstructions: "Second module.", testContext: '{"prev": {"level": 2}}', testResponses: { a1: '{"success": true, "id": 12345}' } };

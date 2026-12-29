@@ -261,7 +261,7 @@ export function RichPreview({ kind, text, className = "" }: { kind: TextKind; te
 
 /**
  * The keys the course produces, for {{STORAGE: key}}: all but those of `owner`, the node being written; and those of
- * the test context (Settings → This graph), as ctx.<name>; and those of the test response of each action, as
+ * the test context (Settings → This course), as ctx.<name>; and those of the test response of each action, as
  * <id>.<name>, but never those of `owner`'s own.
  */
 export function useStorageKeys(owner?: string): KeyInfo[] {

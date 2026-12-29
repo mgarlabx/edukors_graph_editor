@@ -39,7 +39,7 @@ Si Windows dice que **bloqueó** el instalador, sin el botón *Ejecutar de todas
 
 - El editor guarda el curso en un archivo **`.egrx`**: un paquete con el curso, la disposición del mapa y las conversaciones con el asistente de IA sobre él. Es el archivo de trabajo.
 - Un curso **`.egf`** (o un `.json` antiguo) también se abre en el editor, con **Abrir**, **Recientes** o doble clic. Se abre como un curso **aún sin guardar**: al guardar, el editor pide un nombre y una carpeta para el `.egrx`. **Guardar** nunca modifica el archivo `.egf` original.
-- El `.egf` sigue siendo el archivo que se publica (sección 11): para generarlo, use **Exportar**.
+- El `.egf` sigue siendo el archivo que se publica (sección 12): para generarlo, use **Exportar**.
 - Una vez instalado, un `.egrx` o un `.egf` se abre en el editor con doble clic.
 
 ### Si viene de la versión 2.20
@@ -70,7 +70,7 @@ Sin ningún curso abierto, la barra muestra solo Nuevo, Abrir, Recientes, Config
 - **Interfaz**: el **Idioma de la interfaz** (los textos del editor; el idioma del curso no cambia), el **Tema** (Sistema, Claro u Oscuro) y el **Tamaño de fuente**, del 80 % al 200 % (también con ⇧⌘+ y ⇧⌘−). En chino y en hindi, los textos propios del editor y esta guía aparecen en inglés.
 - **Asistente de IA**: las cuentas y las opciones del asistente (sección 12).
 - **IA en la vista previa**: la clave de OpenRouter y los modelos de la Vista previa (sección 9).
-- **Este grafo**, con un curso abierto: las **Instrucciones para la IA** de este curso, que el asistente lee junto con sus preferencias, y el **Contexto de prueba** (sección 9). Se guardan en el archivo `.egrx` y nunca van al `.egf` exportado.
+- **Este curso**, con un curso abierto: la **Memoria** del asistente (sección 11), las **Instrucciones para la IA** de este curso, que el asistente lee junto con sus preferencias, y el **Contexto de prueba** (sección 9). Se guardan en el archivo `.egrx` y nunca van al `.egf` exportado.
 
 La **Ayuda** tiene tres pestañas: **Guía rápida**, **Guía completa** (esta guía) y **Términos de uso**.
 
@@ -265,7 +265,7 @@ En la vista **Vista previa** usted hace el curso como el estudiante, con la IA r
 6. Los enlaces de un paso se abren en el navegador de su computadora, y la vista previa sigue donde estaba. Un enlace con `peekframe` se abre en la ventana sobre el curso; allí, un sitio que depende de cookies o de inicio de sesión puede no funcionar como en el player.
 7. La vista **Vista previa con mapa** (⇧⌘P) es la misma vista previa con el mapa del curso al lado, como lo ve el estudiante en la plataforma: el mapa marca los pasos ya hechos y el camino recorrido, y sigue el paso actual. Las flechas en la línea entre las dos mitades amplían una de ellas. Allí el mapa solo acompaña: hacer clic en un paso no hace nada, pero se puede arrastrar y acercar. Cambiar entre las dos vistas no reinicia al estudiante.
 
-**El contexto de prueba.** En **Configuración → Este grafo → Contexto de prueba**, escriba lo que una plataforma sabría del estudiante, como un objeto JSON: `{"name": "Ana", "prev": {"level": 2}}`. La vista previa se lo entrega al curso como lo haría el reproductor, y las claves aparecen como `ctx.name` y `ctx.prev.level` (las letras pasan a minúsculas; `_` y los espacios pasan a `-`). Lo que no pueda convertirse en clave (un valor vacío, una lista con números) aparece listado debajo del campo, con el motivo. Las claves del contexto de prueba también aparecen en las listas del editor de condiciones y del `{{`. Deje el campo vacío para probar como un estudiante anónimo; después de cambiarlo, guarde el archivo (o haga clic en **Aplicar cambios**) y la vista previa lo usa.
+**El contexto de prueba.** En **Configuración → Este curso → Contexto de prueba**, escriba lo que una plataforma sabría del estudiante, como un objeto JSON: `{"name": "Ana", "prev": {"level": 2}}`. La vista previa se lo entrega al curso como lo haría el reproductor, y las claves aparecen como `ctx.name` y `ctx.prev.level` (las letras pasan a minúsculas; `_` y los espacios pasan a `-`). Lo que no pueda convertirse en clave (un valor vacío, una lista con números) aparece listado debajo del campo, con el motivo. Las claves del contexto de prueba también aparecen en las listas del editor de condiciones y del `{{`. Deje el campo vacío para probar como un estudiante anónimo; después de cambiarlo, guarde el archivo (o haga clic en **Aplicar cambios**) y la vista previa lo usa.
 
 **La respuesta de prueba.** El editor nunca llama al servicio de una acción. En el inspector de la acción, en **Respuesta de prueba**, escriba lo que respondería el servicio, como un objeto JSON: `{"success": true, "id": 12345}`. Debajo del campo aparecen las claves que la respuesta da al curso y lo que quedó fuera. Cuando el estudiante llega a la acción en la vista previa, se abre una ventana con el servicio, los parámetros ya completados y el aviso de que no se llamó a ningún servicio, y con esa respuesta, que puede cambiar solo para esa vez (cambie el éxito por un error para ver el otro camino). Haga clic en **Continuar**: la llamada aparece en **Llamadas**, las claves en **Estado** y la flecha tomada en **Camino**; **Volver al nodo** permite probar otra respuesta. Sin respuesta de prueba, la ventana ofrece `{}` y el estudiante sale por la flecha sin condición. La respuesta de prueba se guarda en el `.egrx`, nunca en el `.egf` ni en una exportación.
 
@@ -335,6 +335,8 @@ En cualquier modo, **cada cambio del asistente es un paso de deshacer**: ⌘Z de
 **Uso de la cuenta.** Debajo del campo, una barra muestra cuánto de la ventana de uso de su cuenta (**Límite de la sesión**) ya se usó y cuándo se renueva. Es el uso de su cuenta en el servicio, no del editor.
 
 **Conversaciones.** Las conversaciones son del curso: quedan guardadas dentro del `.egrx` cuando usted guarda (por eso una conversación nueva también cuenta como cambio sin guardar). Arriba del panel, **Conversaciones** abre el historial del curso, por día, con búsqueda; haga clic en una para continuar. **Nueva conversación** empieza otra; la papelera elimina una conversación.
+
+**La memoria del curso.** A medida que conversan, el asistente guarda por su cuenta un resumen corto de lo que importa para después: el público, los objetivos, las decisiones, sus preferencias. Lee ese resumen en cada pedido, también en las conversaciones nuevas, y la conversación muestra "Memoria actualizada" cuando cambia. También puede pedirlo: "guarda esto en la memoria", "olvida aquello". Para leerla, corregirla o borrarla, abra **Configuración → Este curso → Memoria**. Queda en el archivo `.egrx`: guarde el curso para no perderla, y recuerde que quien reciba el archivo podrá leerla. No va al `.egf` exportado.
 
 **Detener.** Mientras el asistente trabaja, el botón de enviar se convierte en **Detener**. Los cambios ya hechos se mantienen y se pueden deshacer.
 
