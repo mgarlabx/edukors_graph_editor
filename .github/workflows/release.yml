@@ -220,10 +220,11 @@ jobs:
 
   # The Windows package to the Microsoft Store (store.yml), once the GitHub release is out: the Store never gets a
   # version the release (notarized Mac app) does not have. Final versions only: a
-  # pre-release's package would carry the same X.Y.Z.0 as the final one.
+  # pre-release's package would carry the same X.Y.Z.0 as the final one. The repository variable STORE_SKIP_TAG names a
+  # tag that is not sent (docs/distribution.md).
   store:
     needs: [check, publish]
-    if: needs.check.outputs.prerelease == 'false'
+    if: needs.check.outputs.prerelease == 'false' && github.ref_name != vars.STORE_SKIP_TAG
     permissions:
       contents: read
       actions: read

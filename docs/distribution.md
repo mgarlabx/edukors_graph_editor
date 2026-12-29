@@ -116,6 +116,10 @@ draft (**Submit for certification** by hand in Partner Center). Partner Center t
 one is in certification, the job fails, and is run again later. By hand, **Actions → Microsoft Store → Run
 workflow** checks the credentials (`check_only`), or sends the package of another Release run (`run_id`).
 
+To release a version on GitHub only, set the repository variable `STORE_SKIP_TAG` to its tag **before** pushing it
+(`gh variable set STORE_SKIP_TAG --body v26.12.29`): the **store** job is skipped for that tag alone. The package can
+still be sent later by hand, with `run_id`, while the run's **store-msix** artifact lasts (30 days).
+
 The CLI signs in to Partner Center as the Microsoft Entra application **GitHub Actions - Edukors Store** (tenant
 `Solvertank.onmicrosoft.com`), with the **Manager (Windows)** role. Its four values are repository secrets:
 `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_SELLER_ID` and
