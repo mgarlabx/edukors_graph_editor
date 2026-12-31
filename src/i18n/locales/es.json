@@ -970,7 +970,7 @@
   "tip.feedbackFrom": "Nodo de juicio cuyo resultado recibe la IA para escribir una retroalimentación. Opcional.",
   "tip.formContent.instructions": "Texto mostrado sobre los campos: el enunciado de la tarea. Opcional.",
   "tip.formField.key": "Nombre del campo; la respuesta se guarda como nodo.campo (p. ej. f1.objetivo).",
-  "tip.formField.label": "Pregunta o etiqueta del campo.",
+  "tip.formField.label": "El texto que el estudiante lee junto al campo y que dice qué completar. Ej.: ¿Cómo se llama? La Clave es otra cosa: el nombre interno de la respuesta, que el estudiante no ve.",
   "tip.formField.max-words": "Máximo de palabras aceptadas en la respuesta. Opcional.",
   "tip.formField.min-words": "Mínimo de palabras para que el estudiante pueda avanzar. Opcional.",
   "tip.formField.options": "Opciones que ofrece el campo, en el orden mostrado.",
