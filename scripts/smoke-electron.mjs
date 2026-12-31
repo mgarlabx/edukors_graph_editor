@@ -191,21 +191,31 @@ try {
   // A step clicked on the map beside the player opens on the author's map, with the inspector.
   await go("tab-map-player");
   if (await page.isVisible(".graph-sidebar .inspector")) await page.click('.view-bar [data-tool="sidebar"]');
-  await page.waitForTimeout(600);
   const beside = await (await page.$("iframe.preview-map"))?.contentFrame();
-  const spot = await beside?.locator(`.node-hit[data-id="${other}"]`).boundingBox();
+  // The map glides to the step on screen, slowly on a slow machine: where the step is counts once it stands still.
+  const still = async () => {
+    let box = null;
+    for (let i = 0; i < 40; i++) {
+      await page.waitForTimeout(250);
+      const now = await beside?.locator(`.node-hit[data-id="${other}"]`).boundingBox();
+      if (now && box && Math.abs(now.x - box.x) + Math.abs(now.y - box.y) < 0.5) return now;
+      box = now;
+    }
+    return box;
+  };
+  const spot = await still();
   const sent = () => page.$$eval(".react-flow__node.selected", (all) => all.map((e) => e.dataset.id));
   const at = [spot.x + spot.width / 2, spot.y + spot.height / 2];
   await page.mouse.move(...at);
   await page.mouse.down();
   await page.mouse.move(at[0] + 25, at[1] + 15, { steps: 4 });
   await page.mouse.up();
-  await page.waitForTimeout(300);
-  const dragged = await page.isVisible("iframe.preview-map");
-  await page.mouse.click(at[0] + 25, at[1] + 15);
+  const after = await still();
+  const dragged = (await page.isVisible("iframe.preview-map")) && Math.round(after.x - spot.x) === 25 && Math.round(after.y - spot.y) === 15;
+  await page.mouse.click(after.x + after.width / 2, after.y + after.height / 2);
   await page.waitForSelector("iframe.preview-map", { state: "hidden", timeout: 3000 }).catch(() => undefined);
   await page.waitForTimeout(500);
-  check("preview with map: a drag only moves the map, a click opens the step on the Map view with the inspector", dragged && !(await page.isVisible("iframe.preview-map")) && String(await sent()) === other && (await page.isVisible(".graph-sidebar .inspector")) && (await inspected()).includes(other), JSON.stringify([dragged, await page.isVisible("iframe.preview-map"), await sent(), await page.isVisible(".graph-sidebar .inspector"), (await inspected()).slice(0, 40)]));
+  check("preview with map: a drag only moves the map, a click opens the step on the Map view with the inspector", dragged && !(await page.isVisible("iframe.preview-map")) && String(await sent()) === other && (await page.isVisible(".graph-sidebar .inspector")) && (await inspected()).includes(other), JSON.stringify([dragged, spot, after, await page.isVisible("iframe.preview-map"), await sent(), await page.isVisible(".graph-sidebar .inspector"), (await inspected()).slice(0, 40)]));
 
   // The inspector of the steps the AI judges, and of a form: everything starts closed; a question's key and an option's
   // name are followed by the edge that reads them; what is opened goes along when questions change places.
