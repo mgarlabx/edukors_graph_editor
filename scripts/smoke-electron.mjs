@@ -192,13 +192,17 @@ try {
   await go("tab-map-player");
   if (await page.isVisible(".graph-sidebar .inspector")) await page.click('.view-bar [data-tool="sidebar"]');
   const beside = await (await page.$("iframe.preview-map"))?.contentFrame();
-  // The map glides to the step on screen, slowly on a slow machine: where the step is counts once it stands still.
+  // The map glides to the step on screen, and centers it again when the sidebar closes and leaves it more room. On a slow
+  // machine both come late: where the step is counts once the map has its final width and stands still for a while.
   const still = async () => {
-    let box = null;
-    for (let i = 0; i < 40; i++) {
+    let box = null, calm = 0;
+    for (let i = 0; i < 60; i++) {
       await page.waitForTimeout(250);
       const now = await beside?.locator(`.node-hit[data-id="${other}"]`).boundingBox();
-      if (now && box && Math.abs(now.x - box.x) + Math.abs(now.y - box.y) < 0.5) return now;
+      const [inside, outside] = [await beside?.evaluate(() => innerWidth), await page.$eval("iframe.preview-map", (e) => e.clientWidth)];
+      const isStill = now && box && inside === outside && !(await page.isVisible(".graph-sidebar .inspector")) && Math.abs(now.x - box.x) + Math.abs(now.y - box.y) < 0.5;
+      calm = isStill ? calm + 1 : 0;
+      if (calm === 4) return now;
       box = now;
     }
     return box;
