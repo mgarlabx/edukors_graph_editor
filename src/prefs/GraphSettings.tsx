@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { native } from "../app/platform";
-import { usePrefs } from "../store/prefs";
+import { DEFAULT_PREFS, usePrefs } from "../store/prefs";
 import { modelIds } from "../ai/client";
 import { judgeModel } from "../judge/pipeline";
 import { Field, NumberInput } from "../ui/controls";
@@ -81,7 +81,7 @@ export function GraphSettings() {
           <input className="input" list="graph-models" value={prefs.ai.model} onChange={(e) => void prefs.save({ ai: { ...prefs.ai, model: e.target.value } })} />
         </Field>
         <Field label={t("prefs.maxTokens")} hint={<code>ai.max_tokens</code>}>
-          <NumberInput value={prefs.ai.maxTokens} min={64} step={1} onChange={(v) => void prefs.save({ ai: { ...prefs.ai, maxTokens: Math.round(v ?? 1200) } })} />
+          <NumberInput value={prefs.ai.maxTokens} min={64} step={1} onChange={(v) => void prefs.save({ ai: { ...prefs.ai, maxTokens: Math.round(v ?? DEFAULT_PREFS.ai.maxTokens) } })} />
         </Field>
       </div>
 

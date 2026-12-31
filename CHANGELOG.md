@@ -13,6 +13,8 @@ Each version has its own section, written before the tag, **always in English**:
 - **Preview with map: click a step to edit it.** The editor goes to the Map view, with the step selected and the inspector open.
 - **From:** the field that ties an AI text to a judgement is now called just "From", as in the course file, in every language.
 - **Fixed: a click on a step or an arrow of the map opens the inspector,** when it is closed.
+- **Preview: AI texts can be longer.** The default limit goes from 1,200 to 4,000 tokens, which a page of HTML needs. A limit you chose yourself stays (Settings → Preview AI).
+- **Form fields:** the help of **Label** says what it is, and how it differs from the **Key**.
 
 ## 26.12.30
 

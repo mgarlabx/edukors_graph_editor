@@ -25,7 +25,7 @@ export const DEFAULT_PREFS: Prefs = {
   uiLang: "pt",
   ai: {
     model: "openai/gpt-5.6-luna",
-    maxTokens: 1200,
+    maxTokens: 4000,
     timeout: 45,
     url: "https://openrouter.ai/api/v1/chat/completions",
   },
@@ -59,10 +59,15 @@ interface PrefsState extends Prefs {
   dropSeed(): Promise<void>;
 }
 
-const merge = (raw: Record<string, unknown>): Omit<Prefs, "uiLang"> => {
+/** The default limit until 26.12.30, too short for a page of HTML; saved along with any other preference. */
+const OLD_MAX_TOKENS = 1200;
+
+export const merge = (raw: Record<string, unknown>): Omit<Prefs, "uiLang"> => {
   const r = raw as Partial<Prefs>;
+  // Files from before have no `textLimit`: the old default in them was nobody's choice.
+  const isOldLimit = raw.textLimit === undefined && r.ai?.maxTokens === OLD_MAX_TOKENS;
   return {
-    ai: (({ temperature: _, ...ai }) => ai)({ ...DEFAULT_PREFS.ai, ...(r.ai ?? {}) } as Prefs["ai"] & { temperature?: number }),
+    ai: (({ temperature: _, ...ai }) => ai)({ ...DEFAULT_PREFS.ai, ...(r.ai ?? {}), ...(isOldLimit ? { maxTokens: DEFAULT_PREFS.ai.maxTokens } : {}) } as Prefs["ai"] & { temperature?: number }),
     // The exact slug and the decisions endpoint are not preferences: whatever was saved, the server's are used.
     // The confidence floor of older versions is left behind: a judgement counts whatever its confidence.
     judge: (({ minConfidence: _, ...judge }) => judge)({ ...DEFAULT_PREFS.judge, ...(r.judge ?? {}), strictModel: true, url: DEFAULT_PREFS.judge.url } as Prefs["judge"] & { minConfidence?: number }),
@@ -93,7 +98,7 @@ export const usePrefs = create<PrefsState>()((set, get) => ({
   async save(change) {
     set(change as Partial<PrefsState>);
     const s = get();
-    raw = { ...raw, ai: s.ai, judge: s.judge, sidebar: s.sidebar, editorWrap: s.editorWrap };
+    raw = { ...raw, textLimit: DEFAULT_PREFS.ai.maxTokens, ai: s.ai, judge: s.judge, sidebar: s.sidebar, editorWrap: s.editorWrap };
     await native.prefsSave(raw);
   },
 

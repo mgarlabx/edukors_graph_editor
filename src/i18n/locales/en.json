@@ -970,7 +970,7 @@
   "tip.feedbackFrom": "Judgement node whose result the AI receives to write feedback from. Optional.",
   "tip.formContent.instructions": "Text shown above the fields: the assignment. Optional.",
   "tip.formField.key": "Name of the field; the answer is saved as node.field (e.g. f1.goal).",
-  "tip.formField.label": "Question or label of the field.",
+  "tip.formField.label": "The text the student reads next to the field, saying what to fill in. E.g. What is your name? The Key is something else: the internal name of the answer, which the student does not see.",
   "tip.formField.max-words": "Most words the answer may have. Optional.",
   "tip.formField.min-words": "Fewest words the student must write to move on. Optional.",
   "tip.formField.options": "Choices offered by the field, in display order.",

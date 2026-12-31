@@ -970,7 +970,7 @@
   "tip.feedbackFrom": "Nó de julgamento cujo resultado a IA recebe para escrever um feedback. Opcional.",
   "tip.formContent.instructions": "Texto mostrado acima dos campos: o enunciado da tarefa. Opcional.",
   "tip.formField.key": "Nome do campo; a resposta fica salva como nó.campo (ex.: f1.objetivo).",
-  "tip.formField.label": "Pergunta ou rótulo do campo.",
+  "tip.formField.label": "O texto que o aluno lê junto do campo, dizendo o que preencher. Ex.: Qual é o seu nome? A Chave é outra coisa: o nome interno da resposta, que o aluno não vê.",
   "tip.formField.max-words": "Máximo de palavras aceitas na resposta. Opcional.",
   "tip.formField.min-words": "Mínimo de palavras para o estudante poder avançar. Opcional.",
   "tip.formField.options": "Opções oferecidas pelo campo, na ordem exibida.",
