@@ -1361,66 +1361,8 @@ kbd {
   color: var(--accent);
 }
 
-.insp-section {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  margin: 10px 0;
-  background: var(--panel);
-}
-
-.insp-section > header {
-  display: flex;
-  align-items: center;
-  padding: 4px 6px;
-  background: var(--panel-2);
-  border-radius: 8px 8px 0 0;
-}
-
-.insp-section.is-closed > header {
-  border-radius: 8px;
-}
-
-/* In a part of the inspector, a question or a field is a card like the others. */
-.insp-part > .insp-section {
-  margin: 0 0 10px;
-  border-radius: 10px;
-  background: var(--panel-2);
-}
-
-.insp-part > .insp-section > header {
-  padding: 6px 8px 2px;
-  background: none;
-}
-
-.insp-part > .insp-section .input,
-.insp-part > .insp-section .content-peek,
-.insp-part > .insp-section .md-preview {
-  background: var(--panel);
-}
-
 .insp-part > .btn {
   margin-bottom: 10px;
-}
-
-.insp-toggle {
-  border: none;
-  background: none;
-  font-weight: 600;
-  cursor: pointer;
-  flex: 1;
-  text-align: left;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.insp-actions {
-  display: flex;
-  gap: 2px;
-}
-
-.insp-body {
-  padding: 2px 10px 8px;
 }
 
 .chevron {
@@ -1803,8 +1745,11 @@ kbd {
 }
 
 .cond-key {
-  flex: 1 1 160px;
-  font-family: var(--mono);
+  flex: 1 1 100%;
+}
+
+.cond-key .input {
+  width: 100%;
   font-size: 12px;
 }
 

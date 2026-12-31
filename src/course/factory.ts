@@ -15,8 +15,23 @@ const uuid = (): string =>
         return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
       });
 
+/** The author of a course until one is written, in the course's language: the schema takes no empty author. */
+const AUTHOR: Record<string, string> = {
+  ar: "يُحدَّد لاحقًا",
+  de: "wird noch angegeben",
+  en: "to be provided",
+  es: "por informar",
+  fr: "à préciser",
+  hi: "बाद में बताया जाएगा",
+  it: "da indicare",
+  pt: "a ser informado",
+  ru: "будет указан позже",
+  zh: "待填写",
+};
+export const authorPlaceholder = (lang: string) => AUTHOR[lang.toLowerCase().split("-")[0]] ?? AUTHOR.en;
+
 /** A new course (plan 5.8): a UUID, today's date, 1.0.0, the schema address and one sm1 to start from. */
-export const newCourse = (lang: string, title: string, author = ""): Course => {
+export const newCourse = (lang: string, title: string, author = authorPlaceholder(lang)): Course => {
   const start = newNode("static-md", "sm1", [lang]);
   start.title = [{ lang, text: title }];
   return {

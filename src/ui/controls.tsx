@@ -284,18 +284,3 @@ export function Modal({
     </div>
   );
 }
-
-export const Section = ({ title, children, actions, open = true }: { title: ReactNode; children: ReactNode; actions?: ReactNode; open?: boolean }) => {
-  const [isOpen, setOpen] = useState(open);
-  return (
-    <section className={`insp-section ${isOpen ? "" : "is-closed"}`}>
-      <header>
-        <button className="insp-toggle" onClick={() => setOpen(!isOpen)} aria-expanded={isOpen}>
-          <span className="chevron">{isOpen ? "▾" : "▸"}</span> {title}
-        </button>
-        <div className="insp-actions">{actions}</div>
-      </header>
-      {isOpen && <div className="insp-body">{children}</div>}
-    </section>
-  );
-};

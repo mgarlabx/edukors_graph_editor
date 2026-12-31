@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, type ComponentProps } from "react";
 import { courseLangs, useEditor } from "../store/editor";
 import { useUi, type InspectorTab } from "../store/ui";
 import type { Course, CourseNode } from "../schema/types";
@@ -7,7 +7,7 @@ import { PREFIX, TYPE_STYLE } from "../course/nodeTypes";
 import { renameNode } from "../course/ops";
 import { localize } from "../course/localize";
 import { Field, Help, NumberInput, TextInput } from "../ui/controls";
-import { isMissing, textFields } from "../i18n/texts";
+import { getText, isMissing, textFields } from "../i18n/texts";
 import { LocalizedField } from "./fields";
 import { ExtrasField } from "./ExtrasField";
 import { carryBody } from "./bodies";
@@ -242,6 +242,17 @@ export function FoldGroup({ id, title, help, count, actions, children }: { id: s
   );
 }
 
+/** A text of a node in a folding group of its own, named after it. */
+export const LocalizedFold = ({ id, ...field }: { id: string } & Omit<ComponentProps<typeof LocalizedField>, "bare">) => {
+  const course = useEditor((s) => s.course)!;
+  if (!field.optional && !getText(course, field.path)) return null;
+  return (
+    <FoldGroup id={id} title={field.label} help={field.help}>
+      <LocalizedField {...field} bare />
+    </FoldGroup>
+  );
+};
+
 export function NodeHeader({ node }: { node: CourseNode }) {
   const course = useEditor((s) => s.course)!;
   const lang = useEditor((s) => s.canvasLang);
@@ -272,7 +283,7 @@ export function NodeGeneral({ node }: { node: CourseNode }) {
   const idOk = new RegExp(`^${PREFIX[node.type]}[0-9]+$`).test(newId) && !course.nodes.some((n) => n.id === newId && n !== node);
 
   return (
-    <Group title={t("insp.group.identity")}>
+    <FoldGroup id="identity" title={t("insp.group.identity")}>
       <LocalizedField path={`node:${node.id}/title`} label={t("insp.title")} help={tip("node", "title")} kind="plain" />
       <div className="grid-2">
         <Field label="id" help={tip("node", "id")} error={!idOk && newId !== node.id ? t("insp.idInvalid", { prefix: PREFIX[node.type] }) : undefined}>
@@ -328,7 +339,7 @@ export function NodeGeneral({ node }: { node: CourseNode }) {
           )}
         </Field>
       </div>
-    </Group>
+    </FoldGroup>
   );
 }
 
@@ -336,11 +347,11 @@ export function NodeGeneral({ node }: { node: CourseNode }) {
 export function NodeAdvanced({ node }: { node: CourseNode }) {
   const edit = useNodeEdit(node.id);
   return (
-    <Group>
+    <FoldGroup id="extras" title={t("extras.label")} help={tip("node", "extras")}>
       <ExtrasField
+        bare
         owner={node.id}
         value={node.extras}
-        help={tip("node", "extras")}
         onChange={(v) =>
           edit((n) => {
             if (v === undefined) delete n.extras;
@@ -348,7 +359,7 @@ export function NodeAdvanced({ node }: { node: CourseNode }) {
           }, "extras")
         }
       />
-    </Group>
+    </FoldGroup>
   );
 }
 

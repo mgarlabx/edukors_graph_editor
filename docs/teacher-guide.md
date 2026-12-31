@@ -126,7 +126,7 @@ Clique no texto de um passo para abrir o inspetor nele.
 
 ## 5. Criar um curso, passo a passo
 
-1. **Novo curso.** Clique em **Novo** na barra de cima (ou no ＋ ao lado das abas de curso). Com nada selecionado, preencha no inspetor o título, o autor e, se quiser, a descrição e um aviso (disclaimer), que o estudante lê antes de começar.
+1. **Novo curso.** Clique em **Novo** na barra de cima (ou no ＋ ao lado das abas de curso). Com nada selecionado, preencha no inspetor o título, o autor e, se quiser, a descrição e um aviso (disclaimer), que o estudante lê antes de começar. O autor já vem como "a ser informado": troque pelo nome certo.
 2. **Adicione passos.** Clique em **Inserir nó** na barra de cima e escolha *Texto*: o passo novo aparece abaixo do que estiver selecionado e já vem selecionado. Escreva o título no inspetor. O conteúdo aparece ali só para leitura: clique no ✎ (ou no próprio texto) para abri-lo no editor de conteúdo.
 3. **Ligue os passos.** Puxe do círculo embaixo de um passo até outro. Isso cria uma seta.
 4. **Marque o início.** O primeiro passo do curso tem o selo ▶. Para mudar, marque "Este é o nó de início do curso" no passo desejado.
@@ -180,9 +180,9 @@ A mídia embutida aumenta o arquivo do curso: prefira imagens pequenas. Antes de
 
 Quando um passo tem mais de uma seta saindo, o estudante segue **a primeira cuja condição vale**. As setas são numeradas nessa ordem.
 
-1. Clique numa seta para ver o **editor de condições**.
-2. Escolha a **chave** (o que o estudante produziu, como `q1.percent`, a porcentagem de acertos do quiz `q1`), o **operador** (≥, <, =…) e o **valor**. O editor mostra a escala de cada chave (0–100, 0–1, sim/não…).
-3. Junte condições com **E** (todas valem) ou **OU** (ao menos uma vale).
+1. Clique numa seta e abra a aba **Especificações** para ver o **editor de condições**.
+2. Escolha a **chave** (o que o estudante produziu, como `q1.percent`, a porcentagem de acertos do quiz `q1`), o **operador** (≥, <, =…) e o **valor**. O editor mostra a escala de cada chave (0–100, 0–1, sim/não…). A chave é um texto: corrija ali mesmo ou clique nela para escolher outra da lista.
+3. Para mais uma condição, clique em **Adicionar condição**. Junte-as com **E** (todas valem) ou **OU** (ao menos uma vale).
 4. Toda vez que há condições, deixe **uma seta sem condição por último**: é o "caso contrário". Uma seta nova criada depois dela já entra antes, com uma condição para você ajustar.
 5. Para mudar a ordem, use ↑ ↓ na lista "Edges que saem deste nó".
 
@@ -236,7 +236,7 @@ O padrão é **Formulário → Nota (IA) → Texto com IA**:
 3. **Texto com IA** com **"Escrito a partir do julgamento"** apontando para a Nota. O prompt diz só *como* escrever o comentário (tom, tamanho, o que elogiar); a nota já está decidida.
 4. Setas: Nota → comentário com a condição `s1.percent ≥ 0` (quer dizer "houve julgamento"), e Nota → próximo passo sem condição.
 
-No inspetor da Nota, da Escolha e da Probabilidade, `state` e cada pergunta começam fechados; clique no nome para abrir. Cada pergunta tem `key` (o nome da resposta), `instructions` (o que a IA responde) e `criteria` (as opções, os níveis ou o que conta como sim e como não). Ao mudar uma `key` ou o nome de uma opção, as setas e os textos que a usam acompanham.
+Em todo passo, as partes do inspetor começam fechadas; clique no nome para abrir. Na Nota, na Escolha e na Probabilidade, cada pergunta tem `key` (o nome da resposta), `instructions` (o que a IA responde) e `criteria` (as opções, os níveis ou o que conta como sim e como não). Ao mudar uma `key` ou o nome de uma opção, as setas e os textos que a usam acompanham.
 
 A avaliação vale com qualquer confiança. Para exigir um mínimo, use a confiança na condição da seta, por exemplo `s1.clareza-confidence ≥ 0.7`; quem ficar abaixo sai pela seta sem condição.
 
@@ -257,10 +257,10 @@ Na vista **Preview** você faz o curso como o estudante, com a IA de verdade.
 
 1. Em **Configurações → IA no preview**, cole a sua **Chave da OpenRouter** e clique em **Guardar chave**. Ela fica guardada cifrada pelo próprio sistema e nunca é mostrada à página do editor; **Apagar** a remove. Na mesma seção ficam os modelos de **Geração** e de **Julgamento**, com os mesmos valores do player.
 2. Os textos com IA são gerados na hora; as notas e escolhas da IA são feitas como no servidor, com o mesmo modelo e os mesmos limites.
-3. Na segunda barra, **Node** abre no inspetor o passo na tela, sem sair do preview; o id do passo aparece ao lado. Com o inspetor aberto, ele acompanha o estudante de passo em passo, também quando este revê um passo anterior. **Info** e **Resources** mostram o curso no lugar do passo, até você clicar em **Node**. Na tela inicial, antes de começar, o inspetor mostra as informações do curso. Para recomeçar, use o botão do próprio player.
+3. Na segunda barra, **Node** abre no inspetor o passo na tela, sem sair do preview; o id do passo aparece ao lado. Com o inspetor aberto, ele acompanha o estudante de passo em passo, também quando este revê um passo anterior. **Info** e **Resources** mostram o curso no lugar do passo, até você clicar em **Node**. Na tela inicial, antes de começar, o inspetor mostra as informações do curso. Para recomeçar, use o botão do próprio player: o curso recomeça como está na tela, mesmo sem salvar, sem as respostas do teste e com o que você tiver mudado à mão em **Armazenamento**.
 4. O botão na ponta direita da barra do preview abre e fecha o painel **Chamadas, estado, caminho e console** (ele começa fechado):
    - **Chamadas**: cada chamada à IA, com modelo, tokens, custo e tempo. Clique para ver o que foi enviado e a resposta.
-   - **Estado**: tudo o que o estudante já produziu. Na janela **Estado**, você pode baixar o estado em JSON e subir um arquivo: confira o texto e clique em **Aplicar** para o preview continuar dali.
+   - **Estado**: tudo o que o estudante já produziu. A janela **Armazenamento** (na barra de cima) mostra só as chaves guardadas e os valores, também as `ctx.`. Você pode editar, baixar em JSON e subir um arquivo: confira o texto e clique em **Aplicar** para o preview continuar no mesmo passo.
    - **Caminho**: cada passo, a seta tomada e a condição que a decidiu; o caminho também aparece em verde no mapa. Use **Voltar ao nó** para testar outro ramo sem refazer tudo.
    - **Console**: o que o curso escreve no console do navegador e os erros que ele não trata, também os de uma página HTML, cada linha com a hora e o passo de onde veio. Use para entender por que uma simulação não funciona.
 5. Se você editar o curso com o preview aberto, clique em **Aplicar alterações**, na segunda barra, para recarregar mantendo o estudante onde está. Salvar o arquivo faz o mesmo.

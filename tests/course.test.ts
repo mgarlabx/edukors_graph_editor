@@ -13,7 +13,6 @@ import { validateRules } from "../src/validate/rules";
 import { diagnose } from "../src/validate";
 import { newCourse } from "../src/course/factory";
 import { holds } from "../src/course/condition";
-import { invert } from "../src/conditions/ConditionEditor";
 import { buildGeneration } from "../src/judge/pipeline";
 import { clone, loadSample, READERS, readers, SAMPLES, withReaders } from "./helpers";
 
@@ -29,6 +28,9 @@ describe("open and save", () => {
 
   it("a new course is valid, apart from what the author must write", () => {
     const c = newCourse("pt", "Curso");
+    expect(c.info.author).toBe("a ser informado");
+    expect(newCourse("pt-BR", "Curso").info.author).toBe("a ser informado");
+    expect(newCourse("nl", "Cursus").info.author).toBe("to be provided");
     const left = errors(c).map((i) => i.where);
     expect(left.every((w) => w.startsWith("info.author") || w.startsWith("node sm1"))).toBe(true);
     c.info.author = "Edukors";
@@ -158,17 +160,6 @@ describe("graph edits", () => {
     const c = full();
     expect(addNode(c, "score", ["en", "pt", "zh"])).toBe("s2");
     expect(addNode(c, "static-md", ["en"])).toBe("sm6");
-  });
-
-  it("inverting a condition negates it for every value (no `not` in the format)", () => {
-    const when = { or: [{ key: "q1.percent", operator: "gte" as const, value: 70 }, { and: [{ key: "b1.answer", operator: "eq" as const, value: true }, { key: "f1.goal", operator: "contains" as const, value: "x" }] }] };
-    for (const vars of [
-      { "q1.percent": 80, "b1.answer": true, "f1.goal": "x" },
-      { "q1.percent": 10, "b1.answer": true, "f1.goal": "y" },
-      { "q1.percent": 10, "b1.answer": false, "f1.goal": "x" },
-      { "q1.percent": 70, "b1.answer": false, "f1.goal": "" },
-    ])
-      expect(holds(invert(when), vars)).toBe(!holds(when, vars));
   });
 });
 

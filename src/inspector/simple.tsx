@@ -4,15 +4,14 @@ import type { CourseNode } from "../schema/types";
 import { tip } from "../schema/describe";
 import { isJudge } from "../course/nodeTypes";
 import { localize } from "../course/localize";
-import { Field } from "../ui/controls";
-import { LocalizedField } from "./fields";
-import { useNodeEdit } from "./common";
+import { FoldGroup, LocalizedFold, useNodeEdit } from "./common";
 import { t } from "../i18n";
 
 export function StaticForm({ node }: { node: CourseNode }) {
   const html = node.type === "static-html";
   return (
-    <LocalizedField
+    <LocalizedFold
+      id="item"
       path={`node:${node.id}/content/item`}
       label={t("insp.content")}
       help={tip(html ? "staticHtmlContent" : "staticMdContent", "item")}
@@ -30,10 +29,11 @@ export function DynamicForm({ node }: { node: CourseNode }) {
   const judges = course.nodes.filter((n) => isJudge(n.type));
   return (
     <>
-      <LocalizedField path={`node:${node.id}/content/prompt`} label={t("insp.prompt")} help={tip(def, "prompt")} kind="prompt" owner={node.id} fullEditor />
-      <Field label={t("insp.from")} help={tip("feedbackFrom")}>
+      <LocalizedFold id="prompt" path={`node:${node.id}/content/prompt`} label={t("insp.prompt")} help={tip(def, "prompt")} kind="prompt" owner={node.id} fullEditor />
+      <FoldGroup id="from" title={t("insp.from")} help={tip("feedbackFrom")}>
         <select
           className="input"
+          aria-label={t("insp.from")}
           value={node.content?.from ?? ""}
           onChange={(e) =>
             edit((n) => {
@@ -50,8 +50,8 @@ export function DynamicForm({ node }: { node: CourseNode }) {
           ))}
           {node.content?.from && !judges.some((j) => j.id === node.content.from) && <option value={node.content.from}>{node.content.from} (?)</option>}
         </select>
-      </Field>
-      {node.content?.from && <p className="field-hint">{t("insp.fromHint")}</p>}
+        {node.content?.from && <p className="field-hint">{t("insp.fromHint")}</p>}
+      </FoldGroup>
     </>
   );
 }
@@ -61,14 +61,13 @@ export function BoolForm({ node }: { node: CourseNode }) {
   const value = node.content?.default;
   return (
     <>
-      <LocalizedField path={`node:${node.id}/content/question`} label={t("insp.question")} help={tip("boolContent", "question")} kind="markdown" />
-      <div className="grid-2">
-        <LocalizedField path={`node:${node.id}/content/yes-label`} label={t("insp.yesLabel")} help={tip("boolContent", "yes-label")} kind="plain" optional />
-        <LocalizedField path={`node:${node.id}/content/no-label`} label={t("insp.noLabel")} help={tip("boolContent", "no-label")} kind="plain" optional />
-      </div>
-      <Field label={t("insp.default")} help={tip("boolContent", "default")}>
+      <LocalizedFold id="question" path={`node:${node.id}/content/question`} label={t("insp.question")} help={tip("boolContent", "question")} kind="markdown" />
+      <LocalizedFold id="yes-label" path={`node:${node.id}/content/yes-label`} label={t("insp.yesLabel")} help={tip("boolContent", "yes-label")} kind="plain" optional />
+      <LocalizedFold id="no-label" path={`node:${node.id}/content/no-label`} label={t("insp.noLabel")} help={tip("boolContent", "no-label")} kind="plain" optional />
+      <FoldGroup id="default" title={t("insp.default")} help={tip("boolContent", "default")}>
         <select
           className="input"
+          aria-label={t("insp.default")}
           value={value === undefined ? "" : String(value)}
           onChange={(e) =>
             edit((n) => {
@@ -81,7 +80,7 @@ export function BoolForm({ node }: { node: CourseNode }) {
           <option value="true">true</option>
           <option value="false">false</option>
         </select>
-      </Field>
+      </FoldGroup>
     </>
   );
 }

@@ -2,6 +2,15 @@
 
 Each version has its own section, written before the tag, **always in English**: its text goes to the release page on GitHub (`scripts/release-notes.mjs`). A section changed after the release does not reach that page.
 
+## 26.12.31
+
+- **Storage, in place of State:** the button on the top bar is now **Storage**, and its window shows only the stored keys and values, without the student's place, path and answers. What you apply there holds for `ctx.` keys too, which used to go back to those of the test context. State files downloaded before (`-state.json`) are not in this format.
+- **Start over takes the course as it is on screen,** saved or not. The answers of the test are erased; what you changed by hand in **Storage** stays.
+- **Inspector: every step starts with all its parts closed,** each time it is selected. A question or a field just added comes open.
+- **Conditions: the key is a text you can correct,** such as `ctx.completed.0123` to `ctx.completed.4567`, with the course's keys to pick from. The operator and the value stay when the new key is not one the course produces. **Add condition** joins another one with AND, in place of the "group" link beside a comparison; "invert" is gone. **Group** still nests one group in another.
+- **Conditions: `true`, `false` and numbers** written for a key the course does not produce are saved as such, not as text.
+- **New courses** come with the author "to be provided", in the course's language, instead of an empty one, which is an error.
+
 ## 26.12.30
 
 - **The assistant remembers the course.** As you talk, it keeps a short summary of what matters for later (audience, goals, decisions, preferences) and reads it with every request, in new conversations too. Read, edit or clear it in **Settings → This course → Memory**. It is saved in the `.egrx`, so whoever receives the file can read it, and it never goes into the exported `.egf`.

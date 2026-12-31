@@ -126,7 +126,7 @@ Click the text of a step to open the inspector on it.
 
 ## 5. Building a course, step by step
 
-1. **New course.** Click **New** on the top bar (or the ＋ next to the course tabs). With nothing selected, fill in the title, the author and, if you like, the description and a disclaimer (a notice the student reads before starting) in the inspector.
+1. **New course.** Click **New** on the top bar (or the ＋ next to the course tabs). With nothing selected, fill in the title, the author and, if you like, the description and a disclaimer (a notice the student reads before starting) in the inspector. The author comes as "to be provided": replace it with the right name.
 2. **Add steps.** Click **Insert node** on the top bar and choose *Text*: the new step appears below the selected one and comes already selected. Write the title in the inspector. The content shows there read-only: click ✎ (or the text itself) to open it in the content editor.
 3. **Connect the steps.** Drag from the circle at the bottom of a step to another one. That creates an arrow.
 4. **Mark the start.** The course's first step has the ▶ badge. To change it, tick "This is the course's start node" on the step you want.
@@ -180,9 +180,9 @@ Embedded media makes the course file larger: prefer small images. Before publish
 
 When a step has more than one arrow leaving it, the student follows **the first one whose condition holds**. The arrows are numbered in that order.
 
-1. Click an arrow to see the **condition editor**.
-2. Choose the **key** (what the student produced, such as `q1.percent`, the percentage of correct answers on quiz `q1`), the **operator** (≥, <, =…) and the **value**. The editor shows each key's scale (0–100, 0–1, yes/no…).
-3. Join conditions with **AND** (all hold) or **OR** (at least one holds).
+1. Click an arrow and open the **Specs** tab to see the **condition editor**.
+2. Choose the **key** (what the student produced, such as `q1.percent`, the percentage of correct answers on quiz `q1`), the **operator** (≥, <, =…) and the **value**. The editor shows each key's scale (0–100, 0–1, yes/no…). The key is a text: correct it right there, or click it to pick another from the list.
+3. For one more condition, click **Add condition**. Join them with **AND** (all hold) or **OR** (at least one holds).
 4. Whenever there are conditions, leave **one arrow without a condition last**: it is the "otherwise". A new arrow created after it goes in before it, with a condition for you to adjust.
 5. To change the order, use ↑ ↓ in the "Edges leaving this node" list.
 
@@ -236,7 +236,7 @@ The pattern is **Form → Score (AI) → AI text**:
 3. **AI text** with **"Written from the judgement"** pointing to the Score. The prompt only says *how* to write the comment (tone, length, what to praise); the grade is already decided.
 4. Arrows: Score → comment with the condition `s1.percent ≥ 0` (meaning "there was a judgement"), and Score → next step without a condition.
 
-In the inspector of the Score, the Choice and the Probability, `state` and each question start closed; click the name to open one. Each question has `key` (the name of the answer), `instructions` (what the AI answers) and `criteria` (the options, the levels, or what counts as yes and as no). When you change a `key` or the name of an option, the arrows and the texts that use it follow.
+In every step, the parts of the inspector start closed; click the name to open one. In the Score, the Choice and the Probability, each question has `key` (the name of the answer), `instructions` (what the AI answers) and `criteria` (the options, the levels, or what counts as yes and as no). When you change a `key` or the name of an option, the arrows and the texts that use it follow.
 
 An assessment counts whatever its confidence. To ask for a minimum, use the confidence in the arrow's condition, for example `s1.clarity-confidence ≥ 0.7`; whoever falls below leaves by the arrow without a condition.
 
@@ -257,10 +257,10 @@ In the **Preview** view you take the course as the student would, with the real 
 
 1. In **Settings → Preview AI**, paste your **OpenRouter key** and click **Store key**. It is kept encrypted by the system itself and is never shown to the editor's page; **Delete** removes it. The same section holds the **Generation** and **Judgement** models, with the same values as the player.
 2. The AI texts are generated on the spot; the AI's grades and choices are made as on the server, with the same model and the same limits.
-3. On the second bar, **Node** opens the step on screen in the inspector, without leaving the preview; the id of the step is shown beside it. While the inspector is open, it follows the student from step to step, also when they review an earlier one. **Info** and **Resources** show the course in place of the step, until you click **Node**. On the start screen, the inspector shows the course's information. To start over, use the player's own button.
+3. On the second bar, **Node** opens the step on screen in the inspector, without leaving the preview; the id of the step is shown beside it. While the inspector is open, it follows the student from step to step, also when they review an earlier one. **Info** and **Resources** show the course in place of the step, until you click **Node**. On the start screen, the inspector shows the course's information. To start over, use the player's own button: the course starts again as it is on screen, saved or not, without the answers of the test and with what you changed by hand in **Storage**.
 4. The button at the right end of the preview's bar opens and closes the **Calls, state, path and console** panel (it starts closed):
    - **Calls**: every call to the AI, with model, tokens, cost and time. Click one to see what was sent and the answer.
-   - **State**: everything the student has produced so far. In the **State** window you can download the state as JSON and upload a file: check the text and click **Apply** for the preview to go on from there.
+   - **State**: everything the student has produced so far. The **Storage** window (on the top bar) shows only the stored keys and their values, `ctx.` ones included. You can edit them, download them as JSON and upload a file: check the text and click **Apply** for the preview to go on, on the same step.
    - **Path**: each step, the arrow taken and the condition that decided it; the path also shows in green on the map. Use **Back to node** to test another branch without redoing everything.
    - **Console**: what the course writes to the browser's console and the errors it leaves unhandled, including those of an HTML page, each line with the time and the step it came from. Use it to understand why a simulation doesn't work.
 5. If you edit the course with the preview open, click **Apply changes** to reload while keeping the student where they are. Saving the file does the same.

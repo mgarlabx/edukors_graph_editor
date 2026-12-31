@@ -11,9 +11,9 @@ import { isPreviewTab, useEditor } from "../store/editor";
 import { usePrefs } from "../store/prefs";
 import { useUi } from "../store/ui";
 import { useResizable } from "../ui/resize";
-import { currentState, usePreview, type CallLog, type ConsoleLevel, type PlayerState } from "./session";
+import { currentState, usePreview, withWritten, type CallLog, type ConsoleLevel, type PlayerState } from "./session";
 import { previewHtml } from "./shim";
-import { responseKeys, testContextValue } from "../course/graphSettings";
+import { contextOf, responseKeys, startState, testContextValue, testContextVars } from "../course/graphSettings";
 import { currentThisGraph, useCurrentThisGraph } from "../store/thisGraph";
 import { ActionDialog, type ActionRequest } from "./ActionDialog";
 import { buildViewer } from "../app/export";
@@ -42,11 +42,19 @@ const LEVELS: ConsoleLevel[] = ["log", "info", "warn", "error", "debug"];
 /** The first time the preview opens with no key, it asks for one (plan 5.5); once per session. */
 let askedForKey = false;
 
+/** The context the player is handed: the test context as written, or with the ctx. keys changed by hand in the storage. */
+const contextNow = (testContext: string, changes: Parameters<typeof withWritten>[1]) =>
+  [...Object.keys(changes.written), ...changes.erased].some((key) => key.startsWith("ctx."))
+    ? contextOf(withWritten(testContextVars(testContext) as PlayerState["vars"], changes))
+    : testContextValue(testContext);
+
 export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
   const course = useEditor((s) => s.course)!;
   const hasKey = usePrefs((s) => s.hasKey);
   const reload = usePreview((s) => s.reload);
   const seed = usePreview((s) => s.seed);
+  const written = usePreview((s) => s.written);
+  const erased = usePreview((s) => s.erased);
   const lang = usePreview((s) => s.lang);
   const tab = useEditor((s) => s.tab);
   useInspector();
@@ -68,12 +76,14 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
   const changed = frozen !== course || frozenContext !== testContext;
   const courseRef = useRef(frozen);
   courseRef.current = frozen;
+  const restartRef = useRef(() => {});
 
   // The page is rebuilt on restart, on "back to node", on a language change and
   // when the author asks for the edited course -- never behind their back.
   const html = useMemo(
-    // The player is handed the test context (Settings → This course), as a host hands it the student's.
-    () => previewHtml(frozen, { seed, lang, manualJudges: !hasKey, theme: currentTheme(), context: testContextValue(frozenContext) }),
+    // The player is handed the test context (Settings → This course), as a host hands it the student's, with the ctx.
+    // keys changed by hand in the storage: it puts the context's in place of every ctx. key of the state.
+    () => previewHtml(frozen, { seed, lang, manualJudges: !hasKey, theme: currentTheme(), context: contextNow(frozenContext, { written, erased }) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [reload, frozen, frozenContext, hasKey],
   );
@@ -152,6 +162,7 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
           response: "",
         });
       }
+      if (m?.edukors === "restart") restartRef.current();
       if (m?.edukors === "escape") void stopPresenting();
       if (m?.edukors === "ai" && typeof m.id === "number") {
         const reply = await answer(courseRef.current, currentState(usePreview.getState()), m.body ?? "{}");
@@ -172,6 +183,18 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
     setFrozen(now);
     setFrozenContext(testContext);
   };
+  // A new student in the course as it is on screen, saved or not: the answers go, what was written by hand in the storage stays.
+  const restart = () => {
+    const now = useEditor.getState().course;
+    if (!now) return;
+    const session = usePreview.getState();
+    const before = currentState(session);
+    const start = startState(now, before?.lang ?? session.lang, testContext);
+    session.restart({ ...start, isLanguageChosen: before?.isLanguageChosen === true, vars: withWritten(start.vars, session) });
+    setFrozen(now);
+    setFrozenContext(testContext);
+  };
+  restartRef.current = restart;
   const applyRef = useRef(applyEdits);
   applyRef.current = applyEdits;
   useEffect(() => {

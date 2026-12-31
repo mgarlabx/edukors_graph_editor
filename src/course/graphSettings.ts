@@ -108,6 +108,23 @@ export const testContextValue = (testContext: string): Record<string, unknown> |
   return parsed.ok ? parsed.value : null;
 };
 
+/** The context that gives these 'ctx.' keys back: what the player is handed when the storage was changed by hand. */
+export function contextOf(vars: Record<string, unknown>): Record<string, unknown> {
+  const root: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(vars)) {
+    if (!key.startsWith(CTX)) continue;
+    const names = key.slice(CTX.length).split(".");
+    const last = names.pop()!;
+    let at = root;
+    for (const name of names) {
+      const inner = at[name];
+      at = (inner && typeof inner === "object" && !Array.isArray(inner) ? inner : (at[name] = {})) as Record<string, unknown>;
+    }
+    at[last] = value;
+  }
+  return root;
+}
+
 /** The keys of the test context, for the condition editor and the {{STORAGE: …}} completion. */
 export function contextKeys(testContext: string): KeyInfo[] {
   return Object.entries(testContextVars(testContext)).map(([key, v]) => valueKey(key, "ctx", v, key.slice(CTX.length)));
