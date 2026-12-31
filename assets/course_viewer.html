@@ -75,8 +75,6 @@
   #stage.dragging{cursor:grabbing}
   svg{width:100%;height:100%;display:block;user-select:none}
   .node-hit{cursor:pointer}
-  .still .node-hit{cursor:inherit}
-  .still .node-hit:hover .node-box{stroke:inherit}
   .node-box{fill:var(--surface);stroke:#C3CEd8;stroke-width:1.25}
   .node-hit:hover .node-box{stroke:#93A5B3}
   .node-hit.sel .node-box{stroke:var(--select);stroke-width:2.25}
@@ -294,7 +292,7 @@ let lang = null;       // idioma escolhido
 let model = null;      // { nodes, edges, byId, layout, issues }
 let selected = null;
 let showLinks = true;  // the "Goes to" and "Comes from" of the panel (render's options)
-let still = false;     // the steps take no clicks: only the view moves (render's options)
+let still = false;     // a click on a step only tells the page that frames this one (render's options)
 
 /* ---- localized text ---- */
 function t(list){
@@ -614,7 +612,7 @@ function draw(){
   model.nodes.forEach(n => {
     if(n._x === undefined) return;
     const meta = TYPES[n.type] || {label:n.type, color:"#7A8B98", short:n.type};
-    const g = el("g",{class:"node-hit", transform:`translate(${n._x},${n._y})`, ...(still ? {} : {tabindex:"0", role:"button"})});
+    const g = el("g",{class:"node-hit", transform:`translate(${n._x},${n._y})`, tabindex:"0", role:"button"});
     g.dataset.id = n.id;
 
     g.appendChild(el("rect",{x:0,y:0,width:NW,height:NH,rx:11,class:"node-box"}));
@@ -646,10 +644,8 @@ function draw(){
     ti.textContent = n.id + " — " + meta.label + "\n" + t(n.title);
     g.appendChild(ti);
 
-    if(!still){
-      g.addEventListener("click", ev => { ev.stopPropagation(); select(n.id); });
-      g.addEventListener("keydown", ev => { if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); select(n.id); } });
-    }
+    if(!still) g.addEventListener("click", ev => { ev.stopPropagation(); select(n.id); });
+    g.addEventListener("keydown", ev => { if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); (still ? pick : select)(n.id); } });
     gN.appendChild(g);
   });
 
@@ -736,21 +732,29 @@ function fit(animate){
   applyView();
 }
 
+// Tells the page that frames this one which step was clicked.
+function pick(id){
+  if(window.parent !== window) window.parent.postMessage({edukors:"map-node", node:id}, "*");
+}
+
 let drag = null;
 stage.addEventListener("pointerdown", e => {
-  if(!still && e.target.closest(".node-hit")) return;
-  drag = {x:e.clientX, y:e.clientY, vx:view.x, vy:view.y};
+  const hit = e.target.closest(".node-hit");
+  if(!still && hit) return;
+  drag = {x:e.clientX, y:e.clientY, vx:view.x, vy:view.y, node: e.button === 0 && hit ? hit.dataset.id : null, moved:false};
   stage.classList.add("dragging");
   stage.setPointerCapture(e.pointerId);
 });
 stage.addEventListener("pointermove", e => {
   if(!drag) return;
+  if(Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
   view.x = drag.vx + (e.clientX - drag.x);
   view.y = drag.vy + (e.clientY - drag.y);
   applyView();
 });
 ["pointerup","pointercancel"].forEach(ev => stage.addEventListener(ev, e => {
   if(drag && Math.abs(e.clientX-drag.x) < 3 && Math.abs(e.clientY-drag.y) < 3) select(null);
+  if(ev === "pointerup" && drag && drag.node && !drag.moved) pick(drag.node);
   drag = null; stage.classList.remove("dragging");
 }));
 stage.addEventListener("wheel", e => {

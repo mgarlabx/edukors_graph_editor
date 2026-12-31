@@ -26,6 +26,7 @@ import {
 import { useEditor } from "../store/editor";
 import { positionsOf, type Position } from "../store/layout";
 import { useUi } from "../store/ui";
+import { openSidebar } from "../common/sidebar";
 import { usePreview, currentState } from "../preview/session";
 import { edgeTypes, type FlowEdge } from "./edges";
 import { nodeTypes, type CourseNodeData, type SectionData } from "./nodes";
@@ -286,7 +287,7 @@ export function Canvas() {
   // A click on a node or a link opens the inspector to edit what was picked; only its button closes it again.
   // A section is not edited there, so it leaves the panel alone; a drag never reaches here (d3-drag eats the click).
   const openInspector = useCallback((_: unknown, item: { type?: string }) => {
-    if (item.type !== "section") useUi.setState({ inspector: true });
+    if (item.type !== "section") openSidebar(true);
   }, []);
 
   // A right click on two or more nodes picked: align them, or spread them out evenly. One step to undo.

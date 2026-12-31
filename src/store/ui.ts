@@ -35,8 +35,6 @@ interface UiState {
   showProblemsOf(node: string | null): void;
   /** the AI agent, at the right end of the window, beside whatever else is open */
   agent: boolean;
-  /** the inspector, at the right of the stage; hidden, the stage takes its width */
-  inspector: boolean;
   /** the preview's side panel (calls, state, path, console); hidden, the player takes its width */
   previewSide: boolean;
   /** the preview alone on screen, in full screen: no toolbar, tabs, bar or panels (app/present.ts) */
@@ -57,8 +55,8 @@ interface UiState {
   close(): void;
   toggleBottom(panel: Exclude<BottomPanel, null>): void;
   toggleAgent(open?: boolean): void;
-  /** Opens or closes the panel beside the stage: the preview's on the preview, else the inspector. The agent has its own button. */
-  toggleSidebar(preview?: boolean): void;
+  /** Opens or closes the preview's side panel. The inspector's is Common's (common/sidebar.ts), and the agent has its own button. */
+  togglePreviewSide(): void;
   setPresenting(on: boolean): void;
 }
 
@@ -72,7 +70,6 @@ export const useUi = create<UiState>()((set) => ({
   problemsNode: null,
   showProblemsOf: (node) => set(node ? { problemsNode: node, bottom: "problems" } : { problemsNode: null }),
   agent: false,
-  inspector: false,
   // The preview's panel (calls, state, path, console) starts closed; its button in the preview bar opens it.
   previewSide: false,
   presenting: false,
@@ -87,7 +84,7 @@ export const useUi = create<UiState>()((set) => ({
   close: () => set({ modal: null }),
   toggleBottom: (panel) => set((s) => ({ bottom: s.bottom === panel ? null : panel })),
   toggleAgent: (open) => set((s) => ({ agent: open ?? !s.agent })),
-  toggleSidebar: (preview = false) => set((s) => (preview ? { previewSide: !s.previewSide } : { inspector: !s.inspector })),
+  togglePreviewSide: () => set((s) => ({ previewSide: !s.previewSide })),
   setPresenting: (presenting) => set({ presenting }),
 }));
 
