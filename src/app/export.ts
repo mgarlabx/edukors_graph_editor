@@ -49,7 +49,7 @@ const jsLiteral = (data: unknown) =>
   JSON.stringify(data).replace(/<\//g, "<\\/").split(LS).join("\\u2028").split(PS).join("\\u2029");
 
 /** build_viewer.py: the map. */
-/** `still`: the steps take no clicks (the preview with map, where the inspector is the place to see one). */
+/** `still`: a click on a step opens nothing there, it only tells the page around it (the preview with map). */
 export const buildViewer = (course: Course, { still = false } = {}): string => {
   let html = viewerTemplate;
   if (!html.includes("</body>") || !html.includes("function render(")) throw new Error("the template does not look like the course viewer");

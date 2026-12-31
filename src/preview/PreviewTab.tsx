@@ -18,7 +18,7 @@ import { currentThisGraph, useCurrentThisGraph } from "../store/thisGraph";
 import { ActionDialog, type ActionRequest } from "./ActionDialog";
 import { buildViewer } from "../app/export";
 import { answer } from "./host";
-import { followPreview, onCover, shownNode } from "./follow";
+import { followPreview, onCover, openOnMap, shownNode } from "./follow";
 import { BarTools } from "../common/ViewBar";
 import { Tool } from "../common/Tool";
 import { chooseEdge, summarize } from "../course/condition";
@@ -264,7 +264,7 @@ export function PreviewTab({ withMap = false }: { withMap?: boolean }) {
               </span>
             )}
             {changed && <Tool id="apply" className="is-main" icon={<RefreshIcon />} label={t("preview.reload")} onClick={applyEdits} />}
-            <Tool id="calls" icon={<SidebarIcon />} label={t("preview.calls")} pressed={sideOpen} onClick={() => useUi.getState().toggleSidebar(true)} />
+            <Tool id="calls" icon={<SidebarIcon />} label={t("preview.calls")} pressed={sideOpen} onClick={() => useUi.getState().togglePreviewSide()} />
           </BarTools>
         )}
         <div className={`preview-stage ${withMap ? "with-map" : ""} ${withMap && alone ? `alone-${alone}` : ""}`}>
@@ -327,7 +327,7 @@ function useInspector() {
  * history, lang}}, what assets/player-map.js sends on the server -- and again
  * when it says it is ready. Each half has a button that gives it the whole
  * stage; the other is hidden, never removed, so the player goes on running and
- * the map keeps its view.
+ * the map keeps its view. A click on a step opens it on the author's map.
  */
 function CourseMap({ course, alone, setAlone }: { course: Course; alone: Half | null; setAlone: (half: Half | null) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -346,7 +346,9 @@ function CourseMap({ course, alone, setAlone }: { course: Course; alone: Half | 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) return;
-      if ((event.data as { edukors?: string })?.edukors === "map-ready") send(currentState(usePreview.getState()));
+      const data = event.data as { edukors?: string; node?: unknown } | null;
+      if (data?.edukors === "map-ready") send(currentState(usePreview.getState()));
+      if (data?.edukors === "map-node" && typeof data.node === "string") openOnMap(data.node);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);

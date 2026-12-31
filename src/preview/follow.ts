@@ -4,6 +4,7 @@
  * info on the cover. Info or Resources asked for in the bar stay until the
  * author asks for the node.
  */
+import { openSidebar } from "../common/sidebar";
 import { isPreviewTab, useEditor } from "../store/editor";
 import { useUi } from "../store/ui";
 import { currentState, usePreview, type PlayerState, type Screen } from "./session";
@@ -40,4 +41,17 @@ export function followPreview() {
   if (!id || !course?.nodes.some((n) => n.id === id)) return;
   if (selection.edge === null && selection.nodes.length === 1 && selection.nodes[0] === id) return;
   select({ nodes: [id], edge: null });
+}
+
+/**
+ * A step clicked on the map beside the player: the Map view, with that step selected and the inspector open.
+ * One the edited course no longer has is left alone.
+ */
+export function openOnMap(id: string) {
+  if (!isShown()) return;
+  const { course, reveal } = useEditor.getState();
+  if (!course?.nodes.some((n) => n.id === id)) return;
+  useUi.getState().setPart(null);
+  openSidebar(true);
+  reveal({ node: id });
 }

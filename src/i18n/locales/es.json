@@ -522,7 +522,7 @@
   "insp.feedback": "Retroalimentación",
   "insp.fieldN": "Campo {n}",
   "insp.fieldType": "Tipo de campo",
-  "insp.from": "Escrito a partir del juicio (from)",
+  "insp.from": "From",
   "insp.fromHint": "Tras el prompt el nodo recibe el state juzgado y el juicio completo. El prompt dice cómo escribir, nunca vuelve a juzgar.",
   "insp.fromNone": "— ninguno —",
   "insp.goToNode": "Ir al nodo",

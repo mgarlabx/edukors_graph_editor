@@ -201,9 +201,9 @@ interface FoldState {
 }
 const FoldContext = createContext<FoldState>({ open: new Set(), toggle: () => undefined, arrange: () => undefined });
 
-/** The part of the inspector whose folding groups start closed: what is opened stays open until another part comes in. */
+/** The part of the inspector whose folding groups start closed, but for a step's identification: what is opened or closed stays so until another part comes in. */
 export function Folds({ children }: { children: React.ReactNode }) {
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [open, setOpen] = useState<Set<string>>(new Set(["identity"]));
   const toggle = (id: string, on?: boolean) =>
     setOpen((now) => {
       const next = new Set(now);

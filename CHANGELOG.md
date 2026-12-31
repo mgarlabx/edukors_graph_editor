@@ -6,10 +6,13 @@ Each version has its own section, written before the tag, **always in English**:
 
 - **Storage, in place of State:** the button on the top bar is now **Storage**, and its window shows only the stored keys and values, without the student's place, path and answers. What you apply there holds for `ctx.` keys too, which used to go back to those of the test context. State files downloaded before (`-state.json`) are not in this format.
 - **Start over takes the course as it is on screen,** saved or not. The answers of the test are erased; what you changed by hand in **Storage** stays.
-- **Inspector: every step starts with all its parts closed,** each time it is selected. A question or a field just added comes open.
+- **Inspector: every step starts with its Data tab open and the parts of the other tabs closed,** each time it is selected. A question or a field just added comes open.
 - **Conditions: the key is a text you can correct,** such as `ctx.completed.0123` to `ctx.completed.4567`, with the course's keys to pick from. The operator and the value stay when the new key is not one the course produces. **Add condition** joins another one with AND, in place of the "group" link beside a comparison; "invert" is gone. **Group** still nests one group in another.
 - **Conditions: `true`, `false` and numbers** written for a key the course does not produce are saved as such, not as text.
 - **New courses** come with the author "to be provided", in the course's language, instead of an empty one, which is an error.
+- **Preview with map: click a step to edit it.** The editor goes to the Map view, with the step selected and the inspector open.
+- **From:** the field that ties an AI text to a judgement is now called just "From", as in the course file, in every language.
+- **Fixed: a click on a step or an arrow of the map opens the inspector,** when it is closed.
 
 ## 26.12.30
 

@@ -522,7 +522,7 @@
   "insp.feedback": "Feedback",
   "insp.fieldN": "Field {n}",
   "insp.fieldType": "Field type",
-  "insp.from": "Written from the judgement (from)",
+  "insp.from": "From",
   "insp.fromHint": "After the prompt the node receives the judged state and the full judgement. The prompt says how to write, never judges again.",
   "insp.fromNone": "— none —",
   "insp.goToNode": "Go to the node",

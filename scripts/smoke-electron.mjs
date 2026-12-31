@@ -90,6 +90,7 @@ try {
   check("the sidebar starts closed", await page.evaluate(() => document.querySelector('.toolbar [data-command="sidebar"]')?.getAttribute("aria-pressed") !== "true"));
   await page.click(`.react-flow__node[data-id="${ids[0]}"]`, { force: true });
   await page.waitForTimeout(300);
+  check("a click on a step of the map opens the inspector on it", (await page.isVisible(".graph-sidebar .inspector")) && (await page.textContent(".inspector .insp-head .insp-tag").catch(() => "")) === ids[0]);
   const editable = await page.evaluate(() => ["cut", "copy", "paste", "duplicate", "delete"].filter((k) => document.querySelector(`.toolbar [data-command="${k}"]`)?.getAttribute("aria-disabled") !== "true"));
   check("a node selected: cut, copy, paste, duplicate and delete available", editable.length === 5, editable.join(","));
   check("one tab, marked as not saved (an import)", await page.evaluate(() => EdukorsDocuments.list().length === 1 && EdukorsDocuments.isModified(EdukorsDocuments.active())));
@@ -187,6 +188,25 @@ try {
     check(`the inspector follows the step on screen (${view})`, !!onScreen && picked.includes(other) && now.includes(onScreen) && now !== picked, `${other} -> ${onScreen}`);
   }
 
+  // A step clicked on the map beside the player opens on the author's map, with the inspector.
+  await go("tab-map-player");
+  if (await page.isVisible(".graph-sidebar .inspector")) await page.click('.view-bar [data-tool="sidebar"]');
+  await page.waitForTimeout(600);
+  const beside = await (await page.$("iframe.preview-map"))?.contentFrame();
+  const spot = await beside?.locator(`.node-hit[data-id="${other}"]`).boundingBox();
+  const sent = () => page.$$eval(".react-flow__node.selected", (all) => all.map((e) => e.dataset.id));
+  const at = [spot.x + spot.width / 2, spot.y + spot.height / 2];
+  await page.mouse.move(...at);
+  await page.mouse.down();
+  await page.mouse.move(at[0] + 25, at[1] + 15, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const dragged = await page.isVisible("iframe.preview-map");
+  await page.mouse.click(at[0] + 25, at[1] + 15);
+  await page.waitForSelector("iframe.preview-map", { state: "hidden", timeout: 3000 }).catch(() => undefined);
+  await page.waitForTimeout(500);
+  check("preview with map: a drag only moves the map, a click opens the step on the Map view with the inspector", dragged && !(await page.isVisible("iframe.preview-map")) && String(await sent()) === other && (await page.isVisible(".graph-sidebar .inspector")) && (await inspected()).includes(other), JSON.stringify([dragged, await page.isVisible("iframe.preview-map"), await sent(), await page.isVisible(".graph-sidebar .inspector"), (await inspected()).slice(0, 40)]));
+
   // The inspector of the steps the AI judges, and of a form: everything starts closed; a question's key and an option's
   // name are followed by the edge that reads them; what is opened goes along when questions change places.
   const add = async (type) => {
@@ -260,17 +280,17 @@ try {
   check("form: the fields start closed, a new one comes open and stays so when it moves", closed.length === 2 && !closed.some((f) => f.includes("(open)")) && added[2].endsWith("(open)") && moved[1].includes("field-1 (open)") && !moved[2].includes("(open)"), JSON.stringify([closed, added, moved]));
   if (process.env.GRAPH_SHOT_DIR) await page.screenshot({ path: join(process.env.GRAPH_SHOT_DIR, "form.png"), timeout: 5000 }).catch(() => undefined);
 
-  // Every type of step starts with all of its groups closed, in the three tabs.
+  // Every type of step starts with its data open, and the groups of the other two tabs closed.
   const loose = [];
   for (const type of ["static-md", "static-html", "static-html-advanced", "dynamic-md", "bool", "quiz", "action"]) {
     await add(type);
     for (const tab of [1, 2, 3]) {
       await page.click(`.inspector .insp-tabs [role="tab"]:nth-child(${tab})`);
       const now = await folds();
-      if (!now.length || now.some((f) => f.includes("(open)")) || (await page.locator(".inspector .insp-groups .field").count())) loose.push(`${type} ${tab}: ${now}`);
+      if (tab === 1 ? now.length !== 1 || !now[0].includes("(open)") : !now.length || now.some((f) => f.includes("(open)")) || (await page.locator(".inspector .insp-groups .field").count())) loose.push(`${type} ${tab}: ${now}`);
     }
   }
-  check("every step starts with its groups closed, and nothing outside them", !loose.length, loose.join(" | "));
+  check("every step starts with its data open and its other groups closed, and nothing outside them", !loose.length, loose.join(" | "));
 
   // The condition of an edge: the key is a text to correct, with the known ones to pick; a second one joins it with "and".
   const from = (await course()).edges[0];
