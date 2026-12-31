@@ -23,7 +23,9 @@
  *   6. an action step finds a host (window.edukorsHost) that runs no service:
  *      the request goes to the editor, which shows it and answers with the
  *      response the author gives (preview/ActionDialog.tsx). Nothing leaves the
- *      computer.
+ *      computer;
+ *   7. "Start over", once confirmed, is the editor's: it builds the player again
+ *      with the course as it is on screen, saved or not.
  *
  * window.claude.complete is defined to fail, so a step whose call failed shows
  * the player's own "try again" notice rather than a placeholder text.
@@ -316,6 +318,16 @@ const shimSource = (seed: PlayerState | null, theme: "system" | "light" | "dark"
     delete actions[m.id];
     resolve(m.response === undefined ? null : m.response);
   });
+
+  // -- 7. starting over -------------------------------------------------------
+  // Taken before the player sees the click.
+  window.addEventListener('click', function (event) {
+    var button = event.target && event.target.closest ? event.target.closest('[data-action="restart-confirm"]') : null;
+    if (!button) { return; }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    parentWindow.postMessage({ edukors: 'restart' }, '*');
+  }, true);
 })();
 `;
 

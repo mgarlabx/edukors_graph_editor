@@ -257,11 +257,83 @@ try {
   const added = await folds();
   await panel("field 1").locator(".insp-group-head .row-tools button").first().click();
   const moved = await folds();
-  check("form: the fields start closed, a new one comes open and stays so when it moves", closed.length === 1 && !closed[0].includes("(open)") && added[1].endsWith("(open)") && moved[0].includes("field-1 (open)") && !moved[1].includes("(open)"), JSON.stringify([closed, added, moved]));
+  check("form: the fields start closed, a new one comes open and stays so when it moves", closed.length === 2 && !closed.some((f) => f.includes("(open)")) && added[2].endsWith("(open)") && moved[1].includes("field-1 (open)") && !moved[2].includes("(open)"), JSON.stringify([closed, added, moved]));
   if (process.env.GRAPH_SHOT_DIR) await page.screenshot({ path: join(process.env.GRAPH_SHOT_DIR, "form.png"), timeout: 5000 }).catch(() => undefined);
 
-  // The preview's side panel: the first tab says only what it shows.
+  // Every type of step starts with all of its groups closed, in the three tabs.
+  const loose = [];
+  for (const type of ["static-md", "static-html", "static-html-advanced", "dynamic-md", "bool", "quiz", "action"]) {
+    await add(type);
+    for (const tab of [1, 2, 3]) {
+      await page.click(`.inspector .insp-tabs [role="tab"]:nth-child(${tab})`);
+      const now = await folds();
+      if (!now.length || now.some((f) => f.includes("(open)")) || (await page.locator(".inspector .insp-groups .field").count())) loose.push(`${type} ${tab}: ${now}`);
+    }
+  }
+  check("every step starts with its groups closed, and nothing outside them", !loose.length, loose.join(" | "));
+
+  // The condition of an edge: the key is a text to correct, with the known ones to pick; a second one joins it with "and".
+  const from = (await course()).edges[0];
+  await go("fit"); // the map draws only what is in view
+  await page.waitForTimeout(800);
+  await page.locator(".react-flow__edge").first().dispatchEvent("click");
+  await page.click('.inspector .insp-tabs [role="tab"]:nth-child(2)');
+  const more = page.locator(".inspector .btn", { hasText: "+" });
+  const edgeNow = async () => (await course()).edges.find((e) => e.from === from.from && e.to === from.to);
+  if (!(await page.locator(".cond-key input").count())) await more.first().click();
+  const condKey = page.locator(".cond-key input");
+  await condKey.first().fill("ctx.completed.0123");
+  await condKey.first().press("Enter");
+  await condKey.first().fill("ctx.completed.4567");
+  await condKey.first().press("Tab");
+  await page.locator(".cond-value").first().fill("true");
+  const corrected = (await edgeNow()).when;
+  const single = !("and" in corrected) && !("or" in corrected);
+  if (single) await page.locator(".condition > .btn").click();
+  const joined = (await edgeNow()).when;
+  check("edge: the key of a condition is corrected by hand, and another condition joins it", single && corrected.key === "ctx.completed.4567" && corrected.value === true && same(joined.and?.[0], corrected) && joined.and.length === 2, JSON.stringify([corrected, joined]));
+  if (process.env.GRAPH_SHOT_DIR) await page.screenshot({ path: join(process.env.GRAPH_SHOT_DIR, "edge.png"), timeout: 5000 }).catch(() => undefined);
+
+  // The storage window shows the vars alone; starting over takes the course on screen and keeps what was written by hand.
   await go("tab-preview");
+  const storage = async (text) => {
+    await go("state");
+    await page.locator(".modal-actions .btn-primary").click();
+    const box = page.locator("textarea.state-text");
+    const now = JSON.parse(await box.inputValue());
+    if (text) {
+      await box.fill(JSON.stringify(text(now)));
+      await page.locator(".modal-actions .btn-primary").click();
+      await box.waitFor({ state: "detached" });
+    }
+    await page.keyboard.press("Escape");
+    if (await page.locator("textarea.state-text").count()) await page.locator(".modal header button, .modal-head button").first().click();
+    return now;
+  };
+  const inPlayer = async (selector) => {
+    for (let i = 0; i < 40; i++) {
+      for (const f of page.frames()) {
+        if (!f.url().startsWith("graph-frame:")) continue;
+        const hit = await f.evaluate((s) => { const e = document.querySelector(s); e?.click(); return !!e; }, selector).catch(() => false);
+        if (hit) return true;
+      }
+      await page.waitForTimeout(150);
+    }
+    return false;
+  };
+  const vars = await storage((now) => ({ ...now, "ctx.completed.4567": true, "f1.typed": "x" }));
+  await page.waitForTimeout(800);
+  const written = await storage();
+  const stale = await page.locator('[data-tool="apply"]').count();
+  await inPlayer('[data-action="start"]');
+  const asked = (await inPlayer('[data-action="restart"]')) && (await inPlayer('[data-action="restart-confirm"]'));
+  await page.waitForFunction(() => !document.querySelector('[data-tool="apply"]')).catch(() => undefined);
+  await page.waitForTimeout(800);
+  const restarted = await storage();
+  check("storage: the vars alone, and what is written there holds, ctx. keys included", !("vars" in vars) && !("currentId" in vars) && written["ctx.completed.4567"] === true && written["f1.typed"] === "x", JSON.stringify([vars, written]));
+  check("start over: the course on screen, not saved, and only what was written by hand", stale === 1 && asked && !(await page.locator('[data-tool="apply"]').count()) && same(Object.entries(restarted).sort(), [["ctx.completed.4567", true], ["f1.typed", "x"]]), JSON.stringify([stale, asked, restarted]));
+
+  // The preview's side panel: the first tab says only what it shows.
   if (!(await page.$(".preview-side"))) await page.click('[data-tool="calls"]').catch(() => undefined);
   const tabs = await page.$$eval(".preview-side [role=tab]", (all) => all.map((e) => e.textContent));
   const tooltip = await page.$eval('[data-tool="calls"]', (e) => e.getAttribute("aria-label")).catch(() => "");

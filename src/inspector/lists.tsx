@@ -3,9 +3,9 @@ import type { CourseNode } from "../schema/types";
 import { describe, enumDescription, tip } from "../schema/describe";
 import { emptyLoc } from "../course/nodeTypes";
 import { courseLangs, useEditor } from "../store/editor";
-import { Field, NumberInput, Section, TextInput } from "../ui/controls";
+import { Field, NumberInput, TextInput } from "../ui/controls";
 import { LocalizedField, RowTools, StorageTextarea, move } from "./fields";
-import { FoldGroup, Group, useFolds, useNodeEdit } from "./common";
+import { FoldGroup, LocalizedFold, useFolds, useNodeEdit } from "./common";
 import { t } from "../i18n";
 
 const NAME = /^[a-z][a-z0-9-]*$/;
@@ -17,24 +17,38 @@ type Opt = { value: string; label: unknown; correct?: boolean };
 export function QuizForm({ node }: { node: CourseNode }) {
   const course = useEditor((s) => s.course)!;
   const edit = useNodeEdit(node.id);
+  const folds = useFolds();
   const langs = courseLangs(course);
   const items: Record<string, unknown>[] = Array.isArray(node.content?.items) ? node.content.items : [];
   const base = `node:${node.id}/content/items`;
+
+  const places = items.map((_, i) => i);
 
   return (
     <>
       {items.map((q, i) => {
         const options: Opt[] = Array.isArray(q.options) ? (q.options as Opt[]) : [];
         return (
-          <Section
+          <FoldGroup
             key={i}
+            id={`question ${i}`}
             title={`${t("insp.questionN", { n: i + 1 })}${q.key ? ` · ${q.key}` : ""}`}
             actions={
               <RowTools
                 index={i}
                 count={items.length}
-                onMove={(to) => edit((n) => (n.content.items = move(n.content.items, i, to)), "move-q")}
-                onRemove={items.length > 1 ? () => edit((n) => n.content.items.splice(i, 1), "remove-q") : undefined}
+                onMove={(to) => {
+                  folds.arrange("question", move(places, i, to));
+                  edit((n) => (n.content.items = move(n.content.items, i, to)), "move-q");
+                }}
+                onRemove={
+                  items.length > 1
+                    ? () => {
+                        folds.arrange("question", places.filter((at) => at !== i));
+                        edit((n) => n.content.items.splice(i, 1), "remove-q");
+                      }
+                    : undefined
+                }
               />
             }
           >
@@ -102,12 +116,13 @@ export function QuizForm({ node }: { node: CourseNode }) {
               </div>
             </Field>
             <LocalizedField path={`${base}/${i}/feedback`} label={t("insp.feedback")} help={tip("quizQuestion", "feedback")} kind="markdown" optional minRows={2} />
-          </Section>
+          </FoldGroup>
         );
       })}
       <button
         className="btn"
-        onClick={() =>
+        onClick={() => {
+          folds.toggle(`question ${items.length}`, true);
           edit(
             (n) =>
               n.content.items.push({
@@ -118,8 +133,8 @@ export function QuizForm({ node }: { node: CourseNode }) {
                 ],
               }),
             "add-q",
-          )
-        }
+          );
+        }}
       >
         + {t("insp.addQuestion")}
       </button>
@@ -141,9 +156,7 @@ export function FormForm({ node }: { node: CourseNode }) {
 
   return (
     <>
-      <Group>
-        <LocalizedField path={`node:${node.id}/content/instructions`} label={t("insp.instructions")} help={tip("formContent", "instructions")} kind="markdown" optional minRows={5} />
-      </Group>
+      <LocalizedFold id="instructions" path={`node:${node.id}/content/instructions`} label={t("insp.instructions")} help={tip("formContent", "instructions")} kind="markdown" optional minRows={5} />
       {items.map((f, i) => {
         const type = String(f.type ?? "text-line");
         const options: Opt[] = Array.isArray(f.options) ? (f.options as Opt[]) : [];

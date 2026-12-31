@@ -126,7 +126,7 @@ Haga clic en el texto de un paso para abrir el inspector en él.
 
 ## 5. Crear un curso, paso a paso
 
-1. **Nuevo curso.** Haga clic en **Nuevo** en la barra superior (o en el ＋ junto a las pestañas de curso). Sin nada seleccionado, complete en el inspector el título, el autor y, si quiere, la descripción y un aviso (disclaimer), que el estudiante lee antes de empezar.
+1. **Nuevo curso.** Haga clic en **Nuevo** en la barra superior (o en el ＋ junto a las pestañas de curso). Sin nada seleccionado, complete en el inspector el título, el autor y, si quiere, la descripción y un aviso (disclaimer), que el estudiante lee antes de empezar. El autor viene como "por informar": cámbielo por el nombre correcto.
 2. **Agregue pasos.** Haga clic en **Insertar nodo** en la barra superior y elija *Texto*: el paso nuevo aparece debajo del seleccionado y ya viene seleccionado. Escriba el título en el inspector. El contenido aparece allí solo para lectura: haga clic en ✎ (o en el propio texto) para abrirlo en el editor de contenido.
 3. **Conecte los pasos.** Arrastre desde el círculo de abajo de un paso hasta otro. Eso crea una flecha.
 4. **Marque el inicio.** El primer paso del curso tiene la insignia ▶. Para cambiarlo, marque "Este es el nodo de inicio del curso" en el paso que quiera.
@@ -180,9 +180,9 @@ Los medios incluidos aumentan el archivo del curso: prefiera imágenes pequeñas
 
 Cuando de un paso sale más de una flecha, el estudiante sigue **la primera cuya condición se cumple**. Las flechas están numeradas en ese orden.
 
-1. Haga clic en una flecha para ver el **editor de condiciones**.
-2. Elija la **clave** (lo que produjo el estudiante, como `q1.percent`, el porcentaje de aciertos del cuestionario `q1`), el **operador** (≥, <, =…) y el **valor**. El editor muestra la escala de cada clave (0–100, 0–1, sí/no…).
-3. Una condiciones con **Y** (todas se cumplen) u **O** (al menos una se cumple).
+1. Haga clic en una flecha y abra la pestaña **Especificaciones** para ver el **editor de condiciones**.
+2. Elija la **clave** (lo que produjo el estudiante, como `q1.percent`, el porcentaje de aciertos del cuestionario `q1`), el **operador** (≥, <, =…) y el **valor**. El editor muestra la escala de cada clave (0–100, 0–1, sí/no…). La clave es un texto: corríjala ahí mismo o haga clic en ella para elegir otra de la lista.
+3. Para una condición más, haga clic en **Añadir condición**. Únalas con **Y** (todas se cumplen) u **O** (al menos una se cumple).
 4. Siempre que haya condiciones, deje **una flecha sin condición al final**: es el "en otro caso". Una flecha nueva creada después de ella entra antes, con una condición para que usted la ajuste.
 5. Para cambiar el orden, use ↑ ↓ en la lista "Aristas que salen de este nodo".
 
@@ -236,7 +236,7 @@ El patrón es **Formulario → Nota (IA) → Texto con IA**:
 3. **Texto con IA** con **"Escrito a partir del juicio"** apuntando a la Nota. El prompt dice solo *cómo* escribir el comentario (tono, extensión, qué elogiar); la nota ya está decidida.
 4. Flechas: Nota → comentario con la condición `s1.percent ≥ 0` (quiere decir "hubo juicio"), y Nota → paso siguiente sin condición.
 
-En el inspector de la Nota, la Elección y la Probabilidad, `state` y cada pregunta empiezan cerrados; haga clic en el nombre para abrirlos. Cada pregunta tiene `key` (el nombre de la respuesta), `instructions` (lo que la IA responde) y `criteria` (las opciones, los niveles o lo que cuenta como sí y como no). Al cambiar una `key` o el nombre de una opción, las flechas y los textos que la usan la siguen.
+En todo paso, las partes del inspector empiezan cerradas; haga clic en el nombre para abrirlas. En la Nota, la Elección y la Probabilidad, cada pregunta tiene `key` (el nombre de la respuesta), `instructions` (lo que la IA responde) y `criteria` (las opciones, los niveles o lo que cuenta como sí y como no). Al cambiar una `key` o el nombre de una opción, las flechas y los textos que la usan la siguen.
 
 La evaluación vale con cualquier confianza. Para exigir un mínimo, use la confianza en la condición de la flecha, por ejemplo `s1.claridad-confidence ≥ 0.7`; quien quede por debajo sale por la flecha sin condición.
 
@@ -257,10 +257,10 @@ En la vista **Vista previa** usted hace el curso como el estudiante, con la IA r
 
 1. En **Configuración → IA en la vista previa**, pegue su **Clave de OpenRouter** y haga clic en **Guardar clave**. Queda guardada cifrada por el propio sistema y nunca se muestra a la página del editor; **Borrar** la elimina. En la misma sección están los modelos de **Generación** y de **Juicio**, con los mismos valores que el player.
 2. Los textos con IA se generan en el momento; las notas y elecciones de la IA se hacen como en el servidor, con el mismo modelo y los mismos límites.
-3. En la segunda barra, **Node** abre en el inspector el paso en pantalla, sin salir de la vista previa; el id del paso aparece al lado. Con el inspector abierto, este sigue al estudiante de paso en paso, también cuando revisa uno anterior. **Info** y **Resources** muestran el curso en lugar del paso, hasta que usted haga clic en **Node**. En la pantalla inicial, el inspector muestra la información del curso. Para reiniciar, use el botón del propio player.
+3. En la segunda barra, **Node** abre en el inspector el paso en pantalla, sin salir de la vista previa; el id del paso aparece al lado. Con el inspector abierto, este sigue al estudiante de paso en paso, también cuando revisa uno anterior. **Info** y **Resources** muestran el curso en lugar del paso, hasta que usted haga clic en **Node**. En la pantalla inicial, el inspector muestra la información del curso. Para reiniciar, use el botón del propio player: el curso vuelve a empezar como está en pantalla, aunque no se haya guardado, sin las respuestas de la prueba y con lo que usted haya cambiado a mano en **Almacenamiento**.
 4. El botón del extremo derecho de la barra de la vista previa abre y cierra el panel **Llamadas, estado, camino y consola** (empieza cerrado):
    - **Llamadas**: cada llamada a la IA, con modelo, tokens, costo y tiempo. Haga clic para ver lo que se envió y la respuesta.
-   - **Estado**: todo lo que el estudiante ya produjo. En la ventana **Estado** puede descargar el estado en JSON y subir un archivo: revise el texto y haga clic en **Aplicar** para que la vista previa continúe desde ahí.
+   - **Estado**: todo lo que el estudiante ya produjo. La ventana **Almacenamiento** (en la barra superior) muestra solo las claves guardadas y sus valores, también las `ctx.`. Puede editarlos, descargarlos en JSON y subir un archivo: revise el texto y haga clic en **Aplicar** para que la vista previa continúe en el mismo paso.
    - **Camino**: cada paso, la flecha tomada y la condición que la decidió; el camino también aparece en verde en el mapa. Use **Volver al nodo** para probar otra rama sin rehacerlo todo.
    - **Consola**: lo que el curso escribe en la consola del navegador y los errores que no maneja, también los de una página HTML, cada línea con la hora y el paso del que vino. Úsela para entender por qué una simulación no funciona.
 5. Si edita el curso con la vista previa abierta, haga clic en **Aplicar cambios** para recargar manteniendo al estudiante donde está. Guardar el archivo hace lo mismo.

@@ -76,6 +76,9 @@ interface PreviewState {
   /** bumped to rebuild the iframe; seed is the state it starts from */
   reload: number;
   seed: PlayerState | null;
+  /** what the author wrote in the storage by hand, and the keys they took out: kept when the student starts over */
+  written: Vars;
+  erased: string[];
   /** what the player shows: its cover, or a step (an earlier one when the student reviews it) */
   screen: Screen;
   record(state: PlayerState, step: Step | null): void;
@@ -85,7 +88,8 @@ interface PreviewState {
   /** `at`: when the course wrote it, in ms */
   logConsole(entry: Omit<ConsoleEntry, "id" | "at"> & { at: number }, doc?: string | null): void;
   clearConsole(): void;
-  restart(): void;
+  writeStorage(state: PlayerState, vars: Vars): void;
+  restart(seed?: PlayerState | null): void;
   goBack(node: string): void;
   setLang(lang: string | null): void;
   setScreen(screen: Screen): void;
@@ -93,9 +97,9 @@ interface PreviewState {
 }
 
 /** What a course's preview keeps while its tab is in the background. */
-export type PreviewSession = Pick<PreviewState, "states" | "steps" | "calls" | "console" | "notJudged" | "lang" | "seed" | "screen">;
+export type PreviewSession = Pick<PreviewState, "states" | "steps" | "calls" | "console" | "notJudged" | "lang" | "seed" | "written" | "erased" | "screen">;
 
-const emptySession = (): PreviewSession => ({ states: [], steps: [], calls: [], console: [], notJudged: [], lang: null, seed: null, screen: COVER });
+const emptySession = (): PreviewSession => ({ states: [], steps: [], calls: [], console: [], notJudged: [], lang: null, seed: null, written: {}, erased: [], screen: COVER });
 
 const parked = new Map<string, PreviewSession>();
 
@@ -112,6 +116,8 @@ export const usePreview = create<PreviewState>()((set, get) => ({
   lang: null,
   reload: 0,
   seed: null,
+  written: {},
+  erased: [],
   screen: COVER,
 
   record(state, step) {
@@ -137,9 +143,23 @@ export const usePreview = create<PreviewState>()((set, get) => ({
     set({ console: [] });
   },
 
-  /** A new student: the console starts over with them. */
-  restart() {
-    set((s) => ({ states: [], steps: [], console: [], seed: null, screen: COVER, reload: s.reload + 1 }));
+  /** `vars` in the place of the storage of `state`: the player goes on from there, on the same step. */
+  writeStorage(state, vars) {
+    const changed = Object.entries(vars).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(state.vars[key]));
+    const gone = Object.keys(state.vars).filter((key) => !(key in vars));
+    set((s) => ({
+      written: { ...Object.fromEntries(Object.entries(s.written).filter(([key]) => !gone.includes(key))), ...Object.fromEntries(changed) },
+      erased: [...new Set([...s.erased, ...gone])].filter((key) => !(key in vars)),
+      seed: { ...state, vars },
+      steps: s.steps.filter((_, i) => i < state.history.length),
+      screen: COVER,
+      reload: s.reload + 1,
+    }));
+  },
+
+  /** A new student, from `seed` when there is one: the console starts over with them. */
+  restart(seed = null) {
+    set((s) => ({ states: [], steps: [], console: [], seed, screen: COVER, reload: s.reload + 1 }));
   },
 
   /** Back to the last time the student stood on a node, with what they had then. */
@@ -170,6 +190,12 @@ export const usePreview = create<PreviewState>()((set, get) => ({
   },
 }));
 
+/** What the author changed in the storage by hand, over `vars`. */
+export const withWritten = (vars: Vars, { written, erased }: Pick<PreviewState, "written" | "erased">): Vars => ({
+  ...Object.fromEntries(Object.entries(vars).filter(([key]) => !erased.includes(key))),
+  ...written,
+});
+
 export const currentState = (s: { states: PlayerState[] }) => s.states[s.states.length - 1] ?? null;
 
 /** A change to the session of a tab, on screen or parked. */
@@ -187,7 +213,7 @@ function touch(doc: string | null | undefined, change: (s: PreviewSession) => Pa
  */
 export function switchSession(doc: string | null) {
   const s = usePreview.getState();
-  if (s.doc) parked.set(s.doc, { states: s.states, steps: s.steps, calls: s.calls, console: s.console, notJudged: s.notJudged, lang: s.lang, seed: s.seed, screen: s.screen });
+  if (s.doc) parked.set(s.doc, { states: s.states, steps: s.steps, calls: s.calls, console: s.console, notJudged: s.notJudged, lang: s.lang, seed: s.seed, written: s.written, erased: s.erased, screen: s.screen });
   const next = (doc && parked.get(doc)) || emptySession();
   if (doc) parked.delete(doc);
   usePreview.setState({ ...next, doc, seed: currentState(next) ?? next.seed, screen: COVER, reload: s.reload + 1 });

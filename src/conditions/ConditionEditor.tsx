@@ -5,17 +5,17 @@
  * value box takes the shape of the key (a number, one of the options, true or
  * false, a text); and the editor warns where the player would never agree with
  * the author -- `eq` on a number the AI produced, a level compared against a
- * percentage. There is no `not` in the format: "invert" flips the operator to
- * its opposite and, for a group, applies De Morgan.
+ * percentage.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Condition, Operator } from "../schema/types";
 import { useEditor } from "../store/editor";
 import { enumDescription } from "../schema/describe";
-import { isNumeric, keysOfCourse, OPERATOR_SYMBOL, OPPOSITE, operatorsFor, scaleLabel, type KeyInfo } from "../course/keys";
+import { isNumeric, keysOfCourse, OPERATOR_SYMBOL, operatorsFor, scaleLabel, type KeyInfo } from "../course/keys";
 import { IconButton } from "../ui/controls";
 import { contextKeys, responseKeys } from "../course/graphSettings";
 import { useCurrentThisGraph } from "../store/thisGraph";
+import { onLeave } from "../store/docs";
 import { t } from "../i18n";
 
 type Cmp = { key: string; operator: Operator; value: string | number | boolean };
@@ -23,13 +23,6 @@ type Cmp = { key: string; operator: Operator; value: string | number | boolean }
 const isGroup = (c: Condition): c is { and: Condition[] } | { or: Condition[] } => "and" in c || "or" in c;
 const joinerOf = (c: Condition) => ("and" in c ? "and" : "or");
 const childrenOf = (c: Condition): Condition[] => ("and" in c ? c.and : "or" in c ? c.or : []);
-
-export const invert = (c: Condition): Condition => {
-  if ("and" in c) return { or: c.and.map(invert) };
-  if ("or" in c) return { and: c.or.map(invert) };
-  const cmp = c as Cmp;
-  return { ...cmp, operator: OPPOSITE[cmp.operator] ?? cmp.operator };
-};
 
 const blank = (keys: KeyInfo[]): Cmp => {
   const k = keys[0];
@@ -61,6 +54,11 @@ export function ConditionEditor({ value, onChange }: { value: Condition; onChang
   return (
     <div className="condition">
       <ConditionNode value={value} onChange={onChange} keys={keys} depth={0} />
+      {!isGroup(value) && (
+        <button className="btn btn-small" onClick={() => onChange({ and: [value, blank(keys)] })}>
+          + {t("edges.addCondition")}
+        </button>
+      )}
     </div>
   );
 }
@@ -79,7 +77,7 @@ function ConditionNode({
   depth: number;
 }) {
   if (!isGroup(value))
-    return <ComparisonRow value={value as Cmp} onChange={onChange} onRemove={onRemove} keys={keys} onWrap={() => onChange({ and: [value, blank(keys)] })} />;
+    return <ComparisonRow value={value as Cmp} onChange={onChange} onRemove={onRemove} keys={keys} />;
 
   const joiner = joinerOf(value);
   const children = childrenOf(value);
@@ -96,9 +94,6 @@ function ConditionNode({
         </div>
         <span className="muted small">{joiner === "and" ? t("cond.allHint") : t("cond.anyHint")}</span>
         <span className="spacer" />
-        <button className="link" onClick={() => onChange(invert(value))} title={t("cond.invertHint")}>
-          {t("cond.invert")}
-        </button>
         {children.length === 1 && (
           <button className="link" onClick={() => onChange(children[0])}>
             {t("cond.unwrap")}
@@ -125,7 +120,7 @@ function ConditionNode({
       </div>
       <div className="row">
         <button className="btn btn-small" onClick={() => setChildren([...children, blank(keys)])}>
-          + {t("cond.addComparison")}
+          + {t("edges.addCondition")}
         </button>
         <button className="btn btn-small" onClick={() => setChildren([...children, { [joiner === "and" ? "or" : "and"]: [blank(keys), blank(keys)] } as Condition])}>
           + {t("cond.addGroup")}
@@ -135,13 +130,90 @@ function ConditionNode({
   );
 }
 
-/** "Another key…" in the list: a key typed by hand, such as one an action's service answers and its test response lacks. */
-const OTHER = "\u0000other";
 /** A key a condition may test, as the schema writes it. */
 const VALID_KEY = /^(?:(dm|dh|q|f|b|c|s|n)[0-9]+\.[a-z][a-z0-9-]*|(?:ctx|a[0-9]+)(\.[a-z0-9][a-z0-9-]*)+)$/;
 
-function ComparisonRow({ value, onChange, onRemove, onWrap, keys }: { value: Cmp; onChange: (c: Condition) => void; onRemove?: () => void; onWrap: () => void; keys: KeyInfo[] }) {
-  const [typing, setTyping] = useState<string | null>(null);
+/**
+ * The key as a text to correct, with the known ones to pick: a click or ↓ lists them all, typing narrows them. Taken when
+ * the box is left, with Enter or picked; none in the list is active until an arrow picks it, so Enter takes what is written.
+ */
+function KeyInput({ value, keys, onTake }: { value: string; keys: KeyInfo[]; onTake: (key: string) => void }) {
+  const [text, setText] = useState(value);
+  const [filter, setFilter] = useState<string | null>(null);
+  const [active, setActive] = useState(-1);
+  const taken = useRef(value);
+  useEffect(() => {
+    taken.current = value;
+    setText(value);
+  }, [value]);
+  const matches = filter === null ? [] : keys.filter((k) => k.key.toLowerCase().includes(filter.trim().toLowerCase()));
+  const list = (next: string | null) => {
+    setFilter(next);
+    setActive(-1);
+  };
+  const take = (next: string) => {
+    list(null);
+    const key = next.trim();
+    setText(key || taken.current);
+    if (!key || key === taken.current) return;
+    taken.current = key;
+    onTake(key);
+  };
+  // Also before the course is saved, exported or shown in another view.
+  const latest = useRef(() => {});
+  latest.current = () => take(text);
+  useEffect(() => onLeave(() => latest.current()), []);
+  return (
+    <div className="storage-box cond-key">
+      <input
+        className="input mono"
+        spellCheck={false}
+        value={text}
+        title={text}
+        placeholder={t("cond.pickKey")}
+        aria-label={t("cond.pickKey")}
+        onClick={() => filter === null && list("")}
+        onChange={(e) => {
+          setText(e.target.value);
+          list(e.target.value);
+        }}
+        onBlur={() => take(text)}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === "ArrowDown" && filter === null) list("");
+          else if (e.key === "ArrowDown" && matches.length) setActive((a) => (a + 1) % matches.length);
+          else if (e.key === "ArrowUp" && matches.length) setActive((a) => (a <= 0 ? matches.length : a) - 1);
+          else if (e.key === "Enter") take(active === -1 ? text : (matches[active]?.key ?? text));
+          else if (e.key === "Escape" && filter !== null) list(null);
+          else return;
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+      />
+      {matches.length > 0 && (
+        <div className="autocomplete" role="listbox" aria-label={t("cond.pickKey")} onMouseDown={(e) => e.preventDefault()}>
+          {matches.map((k, i) => (
+            <button
+              key={k.key}
+              type="button"
+              role="option"
+              tabIndex={-1}
+              aria-selected={i === active}
+              ref={(el) => void (i === active && el?.scrollIntoView({ block: "nearest" }))}
+              className={`autocomplete-item ${i === active ? "is-active" : ""}`}
+              onClick={() => take(k.key)}
+            >
+              <code>{k.key}</code>
+              <span className="muted">{scaleLabel(k)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ComparisonRow({ value, onChange, onRemove, keys }: { value: Cmp; onChange: (c: Condition) => void; onRemove?: () => void; keys: KeyInfo[] }) {
   const info = keys.find((k) => k.key === value.key);
   const ops = info ? operatorsFor(info.scale) : (["eq", "ne", "gt", "gte", "lt", "lte", "contains", "not-contains"] as Operator[]);
   const allOps = ops.includes(value.operator) ? ops : [...ops, value.operator];
@@ -155,50 +227,16 @@ function ComparisonRow({ value, onChange, onRemove, onWrap, keys }: { value: Cmp
   if (info?.scale === "bool" && typeof value.value !== "boolean") warnings.push(t("cond.warnBool"));
   const untested = !info && /^a[0-9]+\./.test(value.key) && VALID_KEY.test(value.key);
   if (!info && value.key && !untested) warnings.push(t(VALID_KEY.test(value.key) ? "cond.warnUnknownKey" : "cond.warnInvalidKey"));
-  const commit = () => {
-    const key = (typing ?? "").trim();
-    setTyping(null);
-    if (key && key !== value.key) onChange({ key, operator: value.operator, value: value.value });
+  const take = (key: string) => {
+    const k = keys.find((x) => x.key === key);
+    const nextOps = k ? operatorsFor(k.scale) : [value.operator];
+    onChange({ key, operator: nextOps.includes(value.operator) ? value.operator : nextOps[0], value: k ? defaultValue(k) : value.value });
   };
 
   return (
     <div className="cond-row">
       <div className="cond-fields">
-        {typing !== null ? (
-          <input
-            className="input cond-key"
-            autoFocus
-            spellCheck={false}
-            value={typing}
-            placeholder="a1.success"
-            aria-label={t("cond.otherKey")}
-            onChange={(e) => setTyping(e.target.value)}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") commit();
-              if (e.key === "Escape") setTyping(null);
-            }}
-          />
-        ) : (
-          <select
-            className="input cond-key"
-            value={value.key}
-            onChange={(e) => {
-              if (e.target.value === OTHER) return setTyping(info ? "" : value.key);
-              const k = keys.find((x) => x.key === e.target.value);
-              const nextOps = k ? operatorsFor(k.scale) : ops;
-              onChange({ key: e.target.value, operator: nextOps.includes(value.operator) ? value.operator : nextOps[0], value: defaultValue(k) });
-            }}
-          >
-            {!info && <option value={value.key}>{value.key || t("cond.pickKey")}</option>}
-            {keys.map((k) => (
-              <option key={k.key} value={k.key}>
-                {k.key} · {scaleLabel(k)}
-              </option>
-            ))}
-            <option value={OTHER}>{t("cond.otherKey")}</option>
-          </select>
-        )}
+        <KeyInput value={value.key} keys={keys} onTake={take} />
         <select className="input cond-op" value={value.operator} onChange={(e) => onChange({ ...value, operator: e.target.value as Operator })} title={enumDescription("comparison", "operator", value.operator)}>
           {allOps.map((op) => (
             <option key={op} value={op} title={enumDescription("comparison", "operator", op)}>
@@ -206,13 +244,7 @@ function ComparisonRow({ value, onChange, onRemove, onWrap, keys }: { value: Cmp
             </option>
           ))}
         </select>
-        <ValueInput info={info} loose={untested} value={value.value} onChange={(v) => onChange({ ...value, value: v })} />
-        <button className="link" onClick={() => onChange({ ...value, operator: OPPOSITE[value.operator] })} title={t("cond.invertHint")}>
-          ¬
-        </button>
-        <button className="link" onClick={onWrap} title={t("cond.wrapHint")}>
-          {t("cond.wrap")}
-        </button>
+        <ValueInput info={info} loose={!info} value={value.value} onChange={(v) => onChange({ ...value, value: v })} />
         {onRemove && (
           <IconButton title={t("insp.remove")} onClick={onRemove} className="danger">
             ×

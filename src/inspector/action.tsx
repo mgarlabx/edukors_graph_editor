@@ -9,9 +9,9 @@ import { tip } from "../schema/describe";
 import { useEditor } from "../store/editor";
 import { setTestResponse, useTestResponse } from "../store/thisGraph";
 import { formatJson, parseTestResponse } from "../course/graphSettings";
-import { Field, Help, Section, TextInput } from "../ui/controls";
+import { Field, TextInput } from "../ui/controls";
 import { RowTools, StorageTextarea, move } from "./fields";
-import { useNodeEdit } from "./common";
+import { FoldGroup, useNodeEdit } from "./common";
 import { t } from "../i18n";
 
 const TestContextEditor = lazy(() => import("../prefs/TestContextEditor"));
@@ -24,16 +24,15 @@ export function ActionForm({ node }: { node: CourseNode }) {
   const service = typeof node.content?.service === "string" ? node.content.service : "";
   return (
     <>
-      <Section title={t("insp.actionService")}>
+      <FoldGroup id="service" title={t("insp.actionService")} help={tip("actionContent", "service")}>
         <Field
-          label={t("insp.actionService")}
-          help={tip("actionContent", "service")}
+          label=""
           error={service && !SERVICE.test(service) ? t("insp.actionServiceInvalid") : undefined}
           hint={t("insp.actionServiceHint")}
         >
-          <TextInput value={service} pattern={SERVICE} placeholder="discussion.post" spellCheck={false} onChange={(v) => edit((n) => (n.content.service = v), "service")} />
+          <TextInput aria-label={t("insp.actionService")} value={service} pattern={SERVICE} placeholder="discussion.post" spellCheck={false} onChange={(v) => edit((n) => (n.content.service = v), "service")} />
         </Field>
-      </Section>
+      </FoldGroup>
       <ParametersEditor node={node} />
       <TestResponse node={node} />
     </>
@@ -84,7 +83,7 @@ function ParametersEditor({ node }: { node: CourseNode }) {
   };
 
   return (
-    <Section title={<>{t("insp.actionParameters")} <Help text={tip("actionContent", "parameters")} /></>}>
+    <FoldGroup id="parameters" title={t("insp.actionParameters")} help={tip("actionContent", "parameters")} count={rows.length}>
       {!rows.length && <p className="muted small">{t("insp.actionNoParameters")}</p>}
       {rows.map((row, i) => (
         <div key={i} className="state-row action-parameter">
@@ -115,7 +114,7 @@ function ParametersEditor({ node }: { node: CourseNode }) {
       >
         + {t("insp.actionAddParameter")}
       </button>
-    </Section>
+    </FoldGroup>
   );
 }
 
@@ -126,10 +125,10 @@ function TestResponse({ node }: { node: CourseNode }) {
   const parsed = parseTestResponse(node.id, text);
   if (!docId) return null;
   return (
-    <Section title={t("insp.testResponse")}>
+    <FoldGroup id="test-response" title={t("insp.testResponse")}>
       <p className="notice small">{t("insp.testResponseHint")}</p>
       <Field
-        label={t("insp.testResponse")}
+        label=""
         error={parsed.ok ? undefined : t(`insp.testResponse.${parsed.error}`, { error: parsed.detail })}
         actions={
           <>
@@ -171,6 +170,6 @@ function TestResponse({ node }: { node: CourseNode }) {
           </ul>
         </>
       )}
-    </Section>
+    </FoldGroup>
   );
 }

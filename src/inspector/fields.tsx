@@ -55,9 +55,11 @@ interface LocalizedProps {
   owner?: string;
   /** a node's content (kind markdown or html) or a prompt: shown here, written in the full-screen editor */
   fullEditor?: boolean;
+  /** its group already has the name and the help */
+  bare?: boolean;
 }
 
-export function LocalizedField({ path, label, help, kind, optional, open, minRows, owner: ownerGiven, fullEditor }: LocalizedProps) {
+export function LocalizedField({ path, label, help, kind, optional, open, minRows, owner: ownerGiven, fullEditor, bare }: LocalizedProps) {
   const owner = ownerGiven ?? (path.startsWith("node:") ? path.slice(5).split("/")[0] : undefined);
   const course = useEditor((s) => s.course)!;
   const update = useEditor((s) => s.update);
@@ -71,7 +73,7 @@ export function LocalizedField({ path, label, help, kind, optional, open, minRow
   if (!list) {
     if (!optional) return null;
     return (
-      <Field label={label} help={help}>
+      <Field label={bare ? "" : label} help={bare ? undefined : help}>
         <button className="btn btn-small" onClick={() => update((c) => setText(c, path, [{ lang: source, text: "" }]), "add-field")}>
           + {t("insp.add", { what: label })}
         </button>
@@ -102,16 +104,18 @@ export function LocalizedField({ path, label, help, kind, optional, open, minRow
   return (
     <Field
       label={
-        label && (
+        label &&
+        !bare && (
           <>
             {label} {langMark}
           </>
         )
       }
-      help={help}
+      help={bare ? undefined : help}
       actions={
-        full && (
+        full ? (
           <>
+            {bare && langMark}
             <span className="peek-meta">
               {kind === "html" ? "HTML" : "Markdown"}
               {value.trim() && ` · ${t("insp.words", { n: words(value) })}`}
@@ -120,6 +124,8 @@ export function LocalizedField({ path, label, help, kind, optional, open, minRow
               <EditIcon size={15} />
             </IconButton>
           </>
+        ) : (
+          bare && langMark
         )
       }
       hint={

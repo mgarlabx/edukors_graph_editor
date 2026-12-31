@@ -21,12 +21,15 @@ export function ExtrasField({
   onChange,
   owner,
   help,
+  bare = false,
 }: {
   value: unknown;
   /** undefined: take the extras away */
   onChange: (next: Extras | undefined) => void;
   owner: string;
   help?: string;
+  /** its group already has the name */
+  bare?: boolean;
 }) {
   const style = useEditor((s) => s.style);
   const [open, setOpen] = useState(false);
@@ -36,9 +39,11 @@ export function ExtrasField({
   return (
     <Field
       label={
-        <>
-          {t("extras.label")} <span className="muted small">({t("insp.optional")})</span>
-        </>
+        !bare && (
+          <>
+            {t("extras.label")} <span className="muted small">({t("insp.optional")})</span>
+          </>
+        )
       }
       help={help}
       actions={

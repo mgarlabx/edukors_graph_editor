@@ -1,6 +1,6 @@
 /**
- * The student's state in this graph, as JSON: what the preview's player holds now (where they are, the path, the
- * variables and the answers). Shown as a tree that
+ * The student's storage in this graph, as JSON: the variables the preview's player holds now (the `vars` of its state,
+ * without that name; where they are, the path and the answers are not shown and do not change). Shown as a tree that
  * opens and closes, or as text to change by hand; applied, the preview picks up from it. Copied or downloaded whole; a
  * file uploaded lands in the text, and changes the preview only when applied.
  */
@@ -110,7 +110,7 @@ export function StateModal() {
   const picker = useRef<HTMLInputElement>(null);
 
   const data = useMemo(
-    () => playerState() as unknown as Json,
+    () => playerState().vars as unknown as Json,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [course, states, seed],
   );
@@ -131,7 +131,7 @@ export function StateModal() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${slug(titleOf(course)) || "course"}-state.json`;
+    a.download = `${slug(titleOf(course)) || "course"}-storage.json`;
     document.body.append(a);
     a.click();
     a.remove();
@@ -156,22 +156,8 @@ export function StateModal() {
       return setError((e as Error).message);
     }
     if (!value || typeof value !== "object" || Array.isArray(value)) return setError(t("state.notObject"));
-    const state = value as Partial<PlayerState>;
-    if (!Array.isArray(state.history) || !state.history.every((h) => typeof h === "string")) return setError(t("state.badField", { field: "history" }));
-    if (state.vars !== undefined && (typeof state.vars !== "object" || state.vars === null || Array.isArray(state.vars))) return setError(t("state.badField", { field: "vars" }));
-    if (state.answers !== undefined && (typeof state.answers !== "object" || state.answers === null || Array.isArray(state.answers))) return setError(t("state.badField", { field: "answers" }));
-    const ids = new Set(course.nodes.map((n) => n.id));
-    if (state.currentId !== null && !(typeof state.currentId === "string" && ids.has(state.currentId))) return setError(t("state.badField", { field: "currentId" }));
-    const next: PlayerState = {
-      lang: typeof state.lang === "string" ? state.lang : course.info["source-language"],
-      isLanguageChosen: state.isLanguageChosen === true,
-      currentId: state.currentId ?? null,
-      history: state.history,
-      vars: (state.vars as PlayerState["vars"]) ?? {},
-      answers: (state.answers as PlayerState["answers"]) ?? {},
-    };
-    // The preview picks up from here; its path keeps the steps this history still covers.
-    usePreview.setState((s) => ({ seed: next, steps: s.steps.filter((_, i) => i < next.history.length), screen: { cover: true, reviewing: null }, reload: s.reload + 1 }));
+    // The preview picks up from here, on the same step.
+    usePreview.getState().writeStorage(playerState(), value as PlayerState["vars"]);
     setEditing(null);
     setError("");
     flash(t("state.applied"));

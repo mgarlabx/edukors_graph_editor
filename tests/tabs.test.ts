@@ -8,7 +8,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { isDirty, useEditor } from "../src/store/editor";
 import { activateDoc, activateNth, cycleDoc, dirtyDocs, docState, dropDoc, onLeave, openDoc, patchDoc, useDocs } from "../src/store/docs";
-import { usePreview } from "../src/preview/session";
+import { contextOf } from "../src/course/graphSettings";
+import { usePreview, withWritten } from "../src/preview/session";
 import { pasteClip, readClip, selectionClip, textSelected } from "../src/app/clipboard";
 import { docLabel } from "../src/app/files";
 import { duplicateNodes, pasteNodes } from "../src/course/ops";
@@ -133,6 +134,21 @@ describe("tabs", () => {
     // a new student starts a new console
     usePreview.getState().restart();
     expect(usePreview.getState().console).toEqual([]);
+  });
+
+  it("the storage written by hand holds when the student starts over, and the answers go", () => {
+    openDoc(full(), { path: null, saved: true });
+    const preview = usePreview.getState;
+    const state = { lang: "en", currentId: "f2", history: ["f1"], vars: { "f1.name": "Ana", "ctx.old": 1, "ctx.kept": 2 }, answers: { f1: {} } };
+    preview().record(state, null);
+    preview().writeStorage(state, { "f1.name": "Ana", "ctx.kept": 2, "ctx.completed.4567": true });
+    expect(preview().seed).toMatchObject({ currentId: "f2", history: ["f1"], answers: { f1: {} } });
+    // from the test context, less what was taken out, plus what was written
+    expect(withWritten({ "ctx.old": 1, "ctx.kept": 2 }, preview())).toEqual({ "ctx.kept": 2, "ctx.completed.4567": true });
+    expect(contextOf(withWritten({ "ctx.kept": 2 }, preview()))).toEqual({ kept: 2, completed: { "4567": true } });
+    // taken out again, it is no longer kept
+    preview().writeStorage({ ...state, vars: preview().seed!.vars }, {});
+    expect(withWritten({ "ctx.old": 1, "ctx.kept": 2 }, preview())).toEqual({});
   });
 
   it("a tab is named after its file, or its course's title until it has one", () => {

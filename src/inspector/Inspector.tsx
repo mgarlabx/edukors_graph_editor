@@ -3,7 +3,7 @@ import { useEditor } from "../store/editor";
 import { useUi } from "../store/ui";
 import { usePrefs } from "../store/prefs";
 import { useResizable } from "../ui/resize";
-import { Folds, Group, NodeAdvanced, NodeGeneral, NodeHeader, Part, Tab } from "./common";
+import { Folds, NodeAdvanced, NodeGeneral, NodeHeader, Part, Tab } from "./common";
 import { AdvancedForm } from "./resources";
 import { BoolForm, DynamicForm, StaticForm } from "./simple";
 import { FormForm, QuizForm } from "./lists";
@@ -33,6 +33,7 @@ export function Inspector() {
   const course = useEditor((s) => s.course);
   const selection = useEditor((s) => s.selection);
   const part = useUi((s) => s.part);
+  const docId = useEditor((s) => s.docId);
 
   if (!course) return null;
   if (selection.edge !== null && !selection.nodes.length)
@@ -61,7 +62,7 @@ export function Inspector() {
   const style = TYPE_STYLE[node.type];
   return (
     <Shell>
-      <Folds key={node.id}>
+      <Folds key={`${docId} ${node.id}`}>
         <div className="inspector-body">
         <NodeHeader node={node} />
         <Tab id="data">
@@ -69,22 +70,10 @@ export function Inspector() {
         </Tab>
         <Tab id="spec">
           <Part icon={style.icon} color={style.color} title={t(`type.${node.type}`)} tags={[node.type]} description={typeDescription(node.type)}>
-            {(node.type === "static-md" || node.type === "static-html") && (
-              <Group>
-                <StaticForm node={node} />
-              </Group>
-            )}
+            {(node.type === "static-md" || node.type === "static-html") && <StaticForm node={node} />}
             {isAdvanced(node.type) && <AdvancedForm node={node} />}
-            {(node.type === "dynamic-md" || node.type === "dynamic-html") && (
-              <Group>
-                <DynamicForm node={node} />
-              </Group>
-            )}
-            {node.type === "bool" && (
-              <Group>
-                <BoolForm node={node} />
-              </Group>
-            )}
+            {(node.type === "dynamic-md" || node.type === "dynamic-html") && <DynamicForm node={node} />}
+            {node.type === "bool" && <BoolForm node={node} />}
             {node.type === "quiz" && <QuizForm node={node} />}
             {node.type === "form" && <FormForm node={node} />}
             {isJudge(node.type) && <JudgeForm node={node} />}

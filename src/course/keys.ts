@@ -139,16 +139,6 @@ export const operatorsFor = (s: Scale): Operator[] => {
   return ["contains", "not-contains", "eq", "ne"];
 };
 
-export const OPPOSITE: Record<Operator, Operator> = {
-  eq: "ne",
-  ne: "eq",
-  gt: "lte",
-  gte: "lt",
-  lt: "gte",
-  lte: "gt",
-  contains: "not-contains",
-  "not-contains": "contains",
-};
 
 export const OPERATOR_SYMBOL: Record<Operator, string> = {
   eq: "=",
